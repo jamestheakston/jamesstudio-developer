@@ -23,7 +23,20 @@ export async function onRequestPost(context) {
       }
     });
 
-    const keys = await validateResponse.json();
+    let keys;
+    try {
+      keys = await validateResponse.json();
+    } catch (jsonError) {
+      return new Response(JSON.stringify({
+        message: `Failed to validate API key: ${jsonError.message}`,
+        error_code: 500,
+        function: 'ai_chat',
+        details: jsonError.stack || jsonError.toString()
+      }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
 
     if (!keys || keys.length === 0) {
       return new Response(JSON.stringify({ message: 'The API key is missing or invalid.', error_code: 401 }), {
@@ -74,7 +87,20 @@ export async function onRequestPost(context) {
         }
       });
 
-      const convs = await convResponse.json();
+      let convs;
+      try {
+        convs = await convResponse.json();
+      } catch (jsonError) {
+        return new Response(JSON.stringify({
+          message: `Failed to fetch conversation: ${jsonError.message}`,
+          error_code: 500,
+          function: 'ai_chat',
+          details: jsonError.stack || jsonError.toString()
+        }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
 
       if (!convs || convs.length === 0) {
         return new Response(JSON.stringify({ message: 'Conversation not found', error_code: 404 }), {
@@ -101,7 +127,13 @@ export async function onRequestPost(context) {
         }
       });
 
-      const messages = await msgsResponse.json();
+      let messages;
+      try {
+        messages = await msgsResponse.json();
+      } catch (jsonError) {
+        console.error('Error parsing messages from Supabase:', jsonError);
+        messages = [];
+      }
     } else {
       // Create new conversation
       secretCode = Math.random().toString(36).substring(2, 12).toUpperCase();
@@ -120,7 +152,20 @@ export async function onRequestPost(context) {
         })
       });
 
-      const newConvs = await createConvResponse.json();
+      let newConvs;
+      try {
+        newConvs = await createConvResponse.json();
+      } catch (jsonError) {
+        return new Response(JSON.stringify({
+          message: `Failed to create conversation: ${jsonError.message}`,
+          error_code: 500,
+          function: 'ai_chat',
+          details: jsonError.stack || jsonError.toString()
+        }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
       conversation = newConvs[0];
     }
 
@@ -167,7 +212,13 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
         }
       });
 
-      const history = await msgsResponse.json();
+      let history;
+      try {
+        history = await msgsResponse.json();
+      } catch (jsonError) {
+        console.error('Error parsing history from Supabase:', jsonError);
+        history = [];
+      }
       history.forEach(msg => {
         apiMessages.push({
           role: msg.role,
@@ -236,7 +287,20 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
       });
     }
 
-    const groqData = await groqResponse.json();
+    let groqData;
+    try {
+      groqData = await groqResponse.json();
+    } catch (jsonError) {
+      return new Response(JSON.stringify({
+        message: `Failed to parse Groq API response: ${jsonError.message}`,
+        error_code: 500,
+        function: 'ai_chat',
+        details: jsonError.stack || jsonError.toString()
+      }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
     let aiResponse = groqData.choices[0]?.message?.content || 'Sorry, I could not generate a response.';
 
     // Server-side safety: remove EMAIL tags with wrong "to" field
