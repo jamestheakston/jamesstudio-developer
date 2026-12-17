@@ -35,11 +35,20 @@ export async function onRequestPost(context) {
     const keyId = keys[0].id;
     const userId = keys[0].user_id;
 
-    const body = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch (jsonError) {
+      return new Response(JSON.stringify({ message: 'Invalid JSON in request body', error_code: 400 }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     const { message, conversation_id, _secret } = body;
 
-    if (!message) {
-      return new Response(JSON.stringify({ message: 'Message is required', error_code: 400 }), {
+    if (!message || typeof message !== 'string') {
+      return new Response(JSON.stringify({ message: 'Message is required and must be a string', error_code: 400 }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' }
       });
