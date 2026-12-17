@@ -164,22 +164,31 @@ export async function onRequestPost(context) {
       // Create new conversation
       secretCode = Math.random().toString(36).substring(2, 12).toUpperCase();
 
+      const convBody = JSON.stringify({
+        user_id: userId,
+        title: message.substring(0, 50),
+        secret_code: secretCode
+      });
+
+      console.log('Creating conversation with body:', convBody);
+
       const createConvResponse = await fetch(`${supabaseUrl}/rest/v1/conversations`, {
         method: 'POST',
         headers: {
           'apikey': supabaseKey,
           'Authorization': `Bearer ${supabaseKey}`,
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Prefer': 'return=representation'
         },
-        body: JSON.stringify({
-          user_id: userId,
-          title: message.substring(0, 50),
-          secret_code: secretCode
-        })
+        body: convBody
       });
+
+      console.log('Conversation creation response status:', createConvResponse.status);
+      console.log('Conversation creation response headers:', Object.fromEntries(createConvResponse.headers.entries()));
 
       if (!createConvResponse.ok) {
         const errorText = await createConvResponse.text();
+        console.error('Conversation creation error:', errorText);
         return new Response(JSON.stringify({
           message: `Failed to create conversation: Supabase returned ${createConvResponse.status}`,
           error_code: 500,
@@ -191,15 +200,19 @@ export async function onRequestPost(context) {
         });
       }
 
+      const responseText = await createConvResponse.text();
+      console.log('Conversation creation response body:', responseText);
+
       let newConvs;
       try {
-        newConvs = await createConvResponse.json();
+        newConvs = JSON.parse(responseText);
       } catch (jsonError) {
+        console.error('Failed to parse conversation response:', jsonError, 'Response was:', responseText);
         return new Response(JSON.stringify({
           message: `Failed to parse conversation creation response: ${jsonError.message}`,
           error_code: 500,
           function: 'ai_chat',
-          details: jsonError.stack || jsonError.toString()
+          details: `Response body: "${responseText}" - ${jsonError.stack || jsonError.toString()}`
         }), {
           status: 500,
           headers: { 'Content-Type': 'application/json' }
