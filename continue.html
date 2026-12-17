@@ -215,7 +215,8 @@
             document.title = `Continue to ${app} | James Studio Developer`;
         } else {
             document.getElementById('heading').textContent = 'Choose an action to continue';
-            document.getElementById('appName').style.display = 'none';
+            const appNameEl = document.getElementById('appName');
+            if (appNameEl) appNameEl.style.display = 'none';
             document.title = 'Continue | James Studio Developer';
         }
 
