@@ -881,25 +881,54 @@
                 if (commits.length === 0) {
                     list.innerHTML = '<p style="text-align: center; padding: 20px; color: var(--muted);">No commits found.</p>';
                 } else {
-                    let html = '';
+                    // Group commits by date
+                    const groupedByDate = {};
                     
                     commits.forEach(commit => {
-                        const date = new Date(commit.commit.committer.date).toLocaleDateString('en-GB', {
+                        const dateObj = new Date(commit.commit.committer.date);
+                        const dateKey = dateObj.toLocaleDateString('en-GB', {
                             day: 'numeric',
-                            month: 'short',
+                            month: 'long',
                             year: 'numeric'
                         });
                         
-                        html += `
-                            <div class="commit-item">
-                                <div class="commit-message">${commit.commit.message.split('\n')[0]}</div>
-                                <div class="commit-meta">
-                                    <span class="commit-hash">${commit.sha.substring(0, 7)}</span>
-                                    <span style="margin-left: 8px;">${date}</span>
-                                    <a href="${commit.html_url}" target="_blank" style="margin-left: 8px; color: var(--accent);">View →</a>
+                        if (!groupedByDate[dateKey]) {
+                            groupedByDate[dateKey] = [];
+                        }
+                        
+                        groupedByDate[dateKey].push({
+                            message: commit.commit.message.split('\n')[0],
+                            hash: commit.sha.substring(0, 7),
+                            time: dateObj.toLocaleTimeString('en-GB', {
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            }),
+                            url: commit.html_url
+                        });
+                    });
+                    
+                    let html = '';
+                    
+                    // Sort dates in descending order
+                    const sortedDates = Object.keys(groupedByDate).sort((a, b) => {
+                        return new Date(b) - new Date(a);
+                    });
+                    
+                    sortedDates.forEach(date => {
+                        html += `<div style="font-weight: 600; margin: 20px 0 12px; font-size: 14px; color: var(--fg);">${date}</div>`;
+                        
+                        groupedByDate[date].forEach(commit => {
+                            html += `
+                                <div class="commit-item">
+                                    <div class="commit-message">${commit.message}</div>
+                                    <div class="commit-meta">
+                                        <span class="commit-hash">${commit.hash}</span>
+                                        <span style="margin-left: 8px;">${commit.time}</span>
+                                        <a href="${commit.url}" target="_blank" style="margin-left: 8px; color: var(--accent);">View →</a>
+                                    </div>
                                 </div>
-                            </div>
-                        `;
+                            `;
+                        });
                     });
                     
                     list.innerHTML = html;
