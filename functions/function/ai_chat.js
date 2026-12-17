@@ -76,8 +76,6 @@ export async function onRequestPost(context) {
       });
     }
 
-    const groqApiKey = env.GROQ_API_KEY;
-
     // Build messages array for Groq API
     const apiMessages = [
       {
@@ -102,7 +100,7 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
     const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${groqApiKey}`,
+        'Authorization': `Bearer ${env.GROQ_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
