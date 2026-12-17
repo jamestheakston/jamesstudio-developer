@@ -40,36 +40,32 @@ export async function onRequestPost(context) {
       const siteResponse = await fetch('https://jamesstudio.uk');
       const html = await siteResponse.text();
 
-      // Parse projects from HTML - look for the Portfolio section
-      const portfolioMatches = html.match(/02 \/ Portfolio[\s\S]*?Just some of the incredible businesses we've worked with/);
+      // Parse projects from HTML - look for project cards
+      const projectBlocks = html.match(/<!-- Project \d+ -->[\s\S]*?<\/a>/g);
       
-      if (portfolioMatches) {
-        const portfolioSection = portfolioMatches[0];
-        
-        // Extract project cards using pattern
-        const projectBlocks = portfolioSection.match(/\[([^\]]+)\][\s\S]*?### ([^\n]+)[\s\S]*?(\d{4})/g);
-        
-        if (projectBlocks) {
-          projectBlocks.forEach((block, index) => {
-            const nameMatch = block.match(/### ([^\n]+)/);
-            const yearMatch = block.match(/(\d{4})/);
-            const typeMatch = block.match(/\[([^\]]+)\]/);
+      if (projectBlocks) {
+        projectBlocks.forEach((block, index) => {
+          const nameMatch = block.match(/<h3[^>]*>([^<]+)<\/h3>/);
+          const typeMatch = block.match(/<span[^>]*text-xs uppercase font-semibold[^>]*>([^<]+)<\/span>/);
+          const yearMatch = block.match(/<span[^>]*>\s*(\d{4})\s*<\/span>/);
+          const linkMatch = block.match(/href="([^"]+)"/);
+          
+          if (nameMatch) {
+            const name = nameMatch[1].trim();
+            const type = typeMatch ? typeMatch[1].trim() : 'Website';
+            const year = yearMatch ? yearMatch[1] : '2026';
+            const link = linkMatch ? linkMatch[1] : '';
             
-            if (nameMatch && yearMatch) {
-              const name = nameMatch[1].trim();
-              const year = yearMatch[1];
-              const type = typeMatch ? typeMatch[1].trim() : 'Website';
-              
-              projects.push({
-                id: index + 1,
-                name: name,
-                type: type,
-                year: year,
-                status: 'completed'
-              });
-            }
-          });
-        }
+            projects.push({
+              id: index + 1,
+              name: name,
+              type: type,
+              year: year,
+              link: `https://jamesstudio.uk${link}`,
+              status: 'completed'
+            });
+          }
+        });
       }
     } catch (fetchError) {
       console.error('Error fetching projects from site:', fetchError);

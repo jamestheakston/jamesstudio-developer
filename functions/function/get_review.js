@@ -51,33 +51,26 @@ export async function onRequestPost(context) {
       const html = await siteResponse.text();
 
       // Parse testimonials from HTML
-      const testimonialMatches = html.match(/Client Testimonial[\s\S]*?Just some of the incredible businesses we've worked with/);
+      const testimonialBlocks = html.match(/<div class="testimonial-slide[\s\S]*?<\/div>\s*<\/div>/g);
       
-      if (testimonialMatches) {
-        const testimonialSection = testimonialMatches[0];
-        
-        // Extract individual testimonials using pattern
-        const testimonialBlocks = testimonialSection.match(/>[^<]+<\/blockquote>\s*—\s*([^<]+)/g);
-        
-        if (testimonialBlocks) {
-          testimonialBlocks.forEach((block, index) => {
-            const contentMatch = block.match(/>[^<]+<\/blockquote>/);
-            const authorMatch = block.match(/—\s*([^<]+)/);
+      if (testimonialBlocks) {
+        testimonialBlocks.forEach((block, index) => {
+          const contentMatch = block.match(/<p[^>]*>([\s\S]*?)<\/p>/);
+          const authorMatch = block.match(/<cite[^>]*>([\s\S]*?)<\/cite>/);
+          
+          if (contentMatch && authorMatch) {
+            const content = contentMatch[1].replace(/\s+/g, ' ').trim();
+            const author = authorMatch[1].replace(/<[^>]+>/g, '').replace(/—/g, '').trim();
             
-            if (contentMatch && authorMatch) {
-              const content = contentMatch[0].replace(/^>|<\/blockquote>$/g, '').trim();
-              const author = authorMatch[1].trim();
-              
-              reviews.push({
-                id: index + 1,
-                author: author,
-                rating: 5,
-                content: content,
-                date: '2026'
-              });
-            }
-          });
-        }
+            reviews.push({
+              id: index + 1,
+              author: author,
+              rating: 5,
+              content: content,
+              date: '2026'
+            });
+          }
+        });
       }
     } catch (fetchError) {
       console.error('Error fetching reviews from site:', fetchError);
