@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign Up | James Studio Developer</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --bg: #ffffff;
@@ -187,5 +188,53 @@
             </div>
         </div>
     </div>
+
+    <script>
+        const supabaseUrl = 'https://pkqkqijmohbvfxxnzhyy.supabase.co';
+        const supabaseKey = 'sb_publishable_Raqakv5Z4U8Wr7zmzIvLDA_TsnBSFyS';
+        const SupabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+        const form = document.querySelector('form');
+        const nameInput = document.getElementById('name');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const submitBtn = form.querySelector('button[type="submit"]');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Creating account...';
+
+            const email = emailInput.value;
+            const password = passwordInput.value;
+            const name = nameInput.value;
+
+            const { data, error } = await SupabaseClient.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: {
+                        full_name: name,
+                    }
+                }
+            });
+
+            if (error) {
+                alert(error.message);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Create account';
+            } else {
+                // Check if email confirmation is required
+                if (data.user && !data.session) {
+                    alert('Please check your email to confirm your account.');
+                    window.location.href = 'signin.html';
+                } else {
+                    // Redirect to dashboard
+                    window.location.href = 'app.html';
+                }
+            }
+        });
+    </script>
 </body>
 </html>

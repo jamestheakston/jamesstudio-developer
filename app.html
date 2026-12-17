@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | James Studio Developer</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --bg-soft: #f7f9f7;
+            --fg: #0b0f0c;
+            --muted: #5a625c;
+            --faint: #9aa29c;
+            --line: #e6eae7;
+            --accent: #16b364;
+            --accent-ink: #0b7a42;
+            --accent-tint: #e9f7ef;
+            --card: #ffffff;
+            --btn-bg: #0b0f0c;
+            --btn-fg: #ffffff;
+            --shadow: 0 30px 80px -30px rgba(10, 60, 30, .28), 0 2px 6px rgba(10, 30, 15, .05);
+            --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+            --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #090c0a;
+                --bg-soft: #0e130f;
+                --fg: #f1f5f2;
+                --muted: #a2aca4;
+                --faint: #6c756e;
+                --line: #1f2822;
+                --accent: #2fd57e;
+                --accent-ink: #5be39a;
+                --accent-tint: #112a1c;
+                --card: #0f1511;
+                --btn-bg: #f1f5f2;
+                --btn-fg: #0b0f0c;
+                color-scheme: dark;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        body { 
+            background: var(--bg); 
+            color: var(--fg); 
+            font-family: var(--sans); 
+            font-size: 15px; 
+            line-height: 1.55;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        a { color: inherit; text-decoration: none; }
+        .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; width: 100%; }
+        h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -0.02em; margin: 0; }
+
+        .nav { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+        .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; letter-spacing: -0.01em; }
+        .brand small { font-weight: 500; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-size: 11.5px; }
+        .brand-mark { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), #b4ee6a); display: grid; place-items: center; color: #04210f; font: 600 12px var(--serif); }
+        .nav-right { display: flex; gap: 10px; align-items: center; }
+        .btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 10px; font-weight: 500; font-size: 14.5px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; font-family: inherit; }
+        .btn:hover { border-color: var(--faint); }
+        .btn-sm { height: 36px; padding: 0 14px; font-size: 13.5px; }
+
+        .dashboard { display: grid; grid-template-columns: 220px 1fr; gap: 32px; padding: 40px 0; min-height: calc(100vh - 68px); }
+        
+        .sidebar { padding-right: 16px; }
+        .sidebar-logo { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--fg); font-size: 16px; margin-bottom: 24px; }
+        .sidebar-label { font: 500 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 8px 0 4px; }
+        .sidebar-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; cursor: pointer; color: var(--muted); transition: all 0.2s; }
+        .sidebar-item:hover { background: var(--bg-soft); color: var(--fg); }
+        .sidebar-item.active { background: var(--accent-tint); color: var(--accent-ink); font-weight: 500; }
+
+        .main-content { padding-top: 8px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .section-title { font-size: 28px; font-weight: 500; }
+        .generate-btn { background: var(--accent); color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+        .generate-btn:hover { opacity: 0.9; }
+
+        .keys-list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+        .key-item { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+        .key-item:last-child { border-bottom: none; }
+        .key-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+        .key-code { flex: 1; font: 400 14px var(--sans); color: var(--fg); letter-spacing: 1px; }
+        .key-badge { font-size: 12px; color: var(--muted); padding: 4px 10px; background: var(--bg-soft); border-radius: 6px; }
+        .key-date { font-size: 12px; color: var(--faint); }
+        .key-actions { display: flex; gap: 8px; }
+        .key-action-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); font-size: 12px; cursor: pointer; }
+        .key-action-btn:hover { border-color: var(--faint); }
+
+        .usage-card { margin-top: 32px; padding: 24px; background: var(--bg-soft); border-radius: 12px; border: 1px solid var(--line); }
+        .usage-label { font-size: 12px; font-weight: 500; color: var(--fg); margin-bottom: 8px; }
+        .usage-value { display: flex; align-items: end; gap: 8px; }
+        .usage-number { font-size: 32px; font-weight: 600; font-family: var(--serif); color: var(--fg); }
+        .usage-total { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+        .usage-bar { height: 8px; background: var(--line); border-radius: 4px; margin-top: 12px; overflow: hidden; }
+        .usage-fill { height: 100%; background: var(--accent); border-radius: 4px; width: 28%; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+        .empty-state h3 { font-size: 20px; margin-bottom: 8px; color: var(--fg); }
+
+        @media (max-width: 768px) {
+            .dashboard { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .section-header { flex-direction: column; align-items: flex-start; gap: 16px; }
+            .key-item { flex-wrap: wrap; }
+            .key-actions { width: 100%; justify-content: flex-end; }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header class="nav">
+            <a class="brand" href="index.html"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
+            <div class="nav-right">
+                <span id="userEmail" style="font-size: 14px; color: var(--muted);"></span>
+                <button class="btn btn-sm" id="signOutBtn">Sign out</button>
+            </div>
+        </header>
+    </div>
+
+    <div class="wrap">
+        <div class="dashboard">
+            <aside class="sidebar">
+                <div class="sidebar-logo"><span class="brand-mark" style="width:18px;height:18px;font-size:10px;border-radius:6px">J</span>Dashboard</div>
+                <div class="sidebar-label">Overview</div>
+                <div class="sidebar-item active">API Keys</div>
+                <div class="sidebar-item">Reviews</div>
+                <div class="sidebar-item">Projects</div>
+                <div class="sidebar-item">Forms</div>
+                <div class="sidebar-item">AI Chat</div>
+                <div class="sidebar-label">Settings</div>
+                <div class="sidebar-item">Profile</div>
+                <div class="sidebar-item">Billing</div>
+                <div class="sidebar-item">Team</div>
+            </aside>
+
+            <main class="main-content">
+                <div class="section-header">
+                    <h1 class="section-title">API Keys</h1>
+                    <button class="generate-btn" id="generateKeyBtn">+ Generate API key</button>
+                </div>
+                <p style="color: var(--muted); margin-bottom: 24px;">Manage your API keys for accessing the James Studio API.</p>
+
+                <div class="keys-list" id="keysList">
+                    <div class="empty-state">
+                        <h3>No API keys yet</h3>
+                        <p>Generate your first API key to start using the James Studio API.</p>
+                    </div>
+                </div>
+
+                <div class="usage-card">
+                    <div class="usage-label">Usage this month</div>
+                    <div class="usage-value">
+                        <span class="usage-number" id="usageCount">0</span>
+                        <span class="usage-total">/ 10,000 requests</span>
+                    </div>
+                    <div class="usage-bar">
+                        <div class="usage-fill" id="usageFill"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const supabaseUrl = 'https://pkqkqijmohbvfxxnzhyy.supabase.co';
+        const supabaseKey = 'sb_publishable_Raqakv5Z4U8Wr7zmzIvLDA_TsnBSFyS';
+        const SupabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+        // Check authentication
+        async function checkAuth() {
+            const { data: { session } } = await SupabaseClient.auth.getSession();
+            
+            if (!session) {
+                window.location.href = 'signin.html';
+                return;
+            }
+
+            document.getElementById('userEmail').textContent = session.user.email;
+            loadApiKeys();
+        }
+
+        // Load API keys (mock data - replace with actual Supabase query)
+        async function loadApiKeys() {
+            const keysList = document.getElementById('keysList');
+            
+            // Mock data - replace with actual Supabase query
+            const keys = [
+                { id: 1, key: 'js_prod_••••••••••••••', type: 'Production', created: '2d ago' },
+                { id: 2, key: 'js_dev_••••••••••••••', type: 'Development', created: '1w ago' },
+            ];
+
+            if (keys.length === 0) {
+                keysList.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No API keys yet</h3>
+                        <p>Generate your first API key to start using the James Studio API.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            keysList.innerHTML = keys.map(key => `
+                <div class="key-item">
+                    <div class="key-dot"></div>
+                    <div class="key-code">${key.key}</div>
+                    <span class="key-badge">${key.type}</span>
+                    <span class="key-date">Created ${key.created}</span>
+                    <div class="key-actions">
+                        <button class="key-action-btn" onclick="showKey('${key.id}')">Show</button>
+                        <button class="key-action-btn" onclick="copyKey('${key.key}')">Copy</button>
+                        <button class="key-action-btn" onclick="deleteKey('${key.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Generate new API key
+        document.getElementById('generateKeyBtn').addEventListener('click', async () => {
+            const newKey = 'js_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+            
+            // Add to mock data - replace with actual Supabase insert
+            alert(`New API key generated: ${newKey}\n\nSave this key securely. You won't see it again.`);
+            loadApiKeys();
+        });
+
+        // Show full key
+        function showKey(id) {
+            alert('Full key: js_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15));
+        }
+
+        // Copy key
+        function copyKey(key) {
+            navigator.clipboard.writeText(key.replace('••••••••••••••', Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15)));
+            alert('Key copied to clipboard');
+        }
+
+        // Delete key
+        function deleteKey(id) {
+            if (confirm('Are you sure you want to delete this API key?')) {
+                loadApiKeys();
+            }
+        }
+
+        // Sign out
+        document.getElementById('signOutBtn').addEventListener('click', async () => {
+            await SupabaseClient.auth.signOut();
+            window.location.href = 'signin.html';
+        });
+
+        // Initialize
+        checkAuth();
+    </script>
+</body>
+</html>
