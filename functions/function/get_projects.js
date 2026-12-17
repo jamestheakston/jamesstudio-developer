@@ -11,8 +11,8 @@ export async function onRequestPost(context) {
   }
 
   const apiKey = authHeader.replace('Bearer ', '');
-  const supabaseUrl = env.SUPABASE_URL || 'https://pkqkqijmohbvfxxnzhyy.supabase.co';
-  const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || 'YOUR_SERVICE_ROLE_KEY';
+  const supabaseUrl = env.SUPABASE_URL || import.meta.env.SUPABASE_URL || 'https://pkqkqijmohbvfxxnzhyy.supabase.co';
+  const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || import.meta.env.SUPABASE_SERVICE_ROLE_KEY || 'YOUR_SERVICE_ROLE_KEY';
   
   try {
     // Validate API key
