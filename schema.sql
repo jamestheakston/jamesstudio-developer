@@ -101,11 +101,74 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+-- Create conversations table for AI chat
+CREATE TABLE IF NOT EXISTS public.conversations (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    title TEXT DEFAULT 'New Conversation',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Create messages table for conversation history
+CREATE TABLE IF NOT EXISTS public.messages (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    conversation_id UUID REFERENCES public.conversations(id) ON DELETE CASCADE NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
+    content TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Create indexes for conversations and messages
+CREATE INDEX IF NOT EXISTS idx_conversations_user_id ON public.conversations(user_id);
+CREATE INDEX IF NOT EXISTS idx_messages_conversation_id ON public.messages(conversation_id);
+CREATE INDEX IF NOT EXISTS idx_messages_created_at ON public.messages(created_at);
+
+-- Enable RLS for conversations and messages
+ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+
+-- RLS policies for conversations
+CREATE POLICY "Users can view own conversations"
+    ON public.conversations FOR SELECT
+    USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can create own conversations"
+    ON public.conversations FOR INSERT
+    WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update own conversations"
+    ON public.conversations FOR UPDATE
+    USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete own conversations"
+    ON public.conversations FOR DELETE
+    USING (auth.uid() = user_id);
+
+-- RLS policies for messages
+CREATE POLICY "Users can view messages from own conversations"
+    ON public.messages FOR SELECT
+    USING (
+        conversation_id IN (
+            SELECT id FROM public.conversations WHERE user_id = auth.uid()
+        )
+    );
+
+CREATE POLICY "Users can insert messages to own conversations"
+    ON public.messages FOR INSERT
+    WITH CHECK (
+        conversation_id IN (
+            SELECT id FROM public.conversations WHERE user_id = auth.uid()
+        )
+    );
+
+-- Grant permissions
+GRANT ALL ON TABLE public.conversations TO authenticated;
+GRANT ALL ON TABLE public.messages TO authenticated;
+
 -- Grant execute permissions to authenticated users
 GRANT EXECUTE ON FUNCTION generate_api_key() TO authenticated;
 GRANT EXECUTE ON FUNCTION increment_request_count(TEXT) TO authenticated;
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT ALL ON TABLE public.api_keys TO authenticated;
 GRANT ALL ON TABLE public.api_usage TO authenticated;
-GRANT USAGE, SELECT ON SEQUENCE public.api_keys_id_seq TO authenticated;
-GRANT USAGE, SELECT ON SEQUENCE public.api_usage_id_seq TO authenticated;
