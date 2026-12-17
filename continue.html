@@ -220,11 +220,8 @@
             document.title = 'Continue | James Studio Developer';
         }
 
-        // Set redirect destination for sign-in/sign-up
-        const redirectUrl = app === 'Dashboard' ? 'app.html' : 'index.html';
-
-        document.getElementById('signinBtn').href = `signin.html?redirect=${encodeURIComponent(redirectUrl)}`;
-        document.getElementById('signupBtn').href = `signup.html?redirect=${encodeURIComponent(redirectUrl)}`;
+        document.getElementById('signinBtn').href = 'signin.html';
+        document.getElementById('signupBtn').href = 'signup.html';
 
         // Animated background pattern
         const canvas = document.getElementById('pattern-canvas');
