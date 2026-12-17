@@ -154,6 +154,80 @@
         @media (prefers-reduced-motion: reduce) {
             #pattern-canvas { display: none; }
         }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: var(--shadow);
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            color: var(--fg);
+        }
+
+        .modal-message {
+            font-size: 14px;
+            color: var(--muted);
+            margin-bottom: 20px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .modal-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--fg);
+        }
+
+        .modal-btn:hover {
+            border-color: var(--faint);
+        }
+
+        .modal-btn-primary {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+        }
+
+        .modal-btn-primary:hover {
+            opacity: 0.9;
+        }
     </style>
 </head>
 <body>
@@ -212,10 +286,52 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-title" id="modalTitle"></div>
+            <div class="modal-message" id="modalMessage"></div>
+            <div class="modal-actions" id="modalActions"></div>
+        </div>
+    </div>
+
     <script>
         const supabaseUrl = 'https://pkqkqijmohbvfxxnzhyy.supabase.co';
         const supabaseKey = 'sb_publishable_Raqakv5Z4U8Wr7zmzIvLDA_TsnBSFyS';
         const SupabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+        // Modal functions
+        function showModal(title, message, actions = []) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            
+            const actionsContainer = document.getElementById('modalActions');
+            actionsContainer.innerHTML = '';
+            
+            if (actions.length === 0) {
+                const btn = document.createElement('button');
+                btn.className = 'modal-btn modal-btn-primary';
+                btn.textContent = 'OK';
+                btn.onclick = hideModal;
+                actionsContainer.appendChild(btn);
+            } else {
+                actions.forEach(action => {
+                    const btn = document.createElement('button');
+                    btn.className = action.primary ? 'modal-btn modal-btn-primary' : 'modal-btn';
+                    btn.textContent = action.label;
+                    btn.onclick = () => {
+                        hideModal();
+                        if (action.onClick) action.onClick();
+                    };
+                    actionsContainer.appendChild(btn);
+                });
+            }
+            
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function hideModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+        }
 
         // Check authentication
         async function checkAuth() {
@@ -352,12 +468,12 @@
 
                 if (insertError) throw insertError;
 
-                alert(`New API key generated: ${newKey}\n\nSave this key securely. You won't see it again.`);
+                showModal('API Key Generated', `New API key: ${newKey}\n\nSave this key securely. You won't see it again.`);
                 loadApiKeys();
 
             } catch (error) {
                 console.error('Error generating key:', error);
-                alert('Failed to generate API key. Please try again.');
+                showModal('Error', 'Failed to generate API key. Please try again.');
             } finally {
                 btn.disabled = false;
                 btn.textContent = '+ Generate API key';
@@ -366,31 +482,49 @@
 
         // Show full key
         function showKey(keyValue) {
-            alert(`Full key: ${keyValue}`);
+            showModal('API Key', keyValue);
         }
 
         // Copy key
         function copyKey(key) {
             navigator.clipboard.writeText(key);
-            alert('Key copied to clipboard');
+            showModal('Copied', 'Key copied to clipboard');
         }
 
         // Delete key
         async function deleteKey(id) {
-            if (confirm('Are you sure you want to delete this API key? This action cannot be undone.')) {
-                try {
-                    const { error } = await SupabaseClient
-                        .from('api_keys')
-                        .delete()
-                        .eq('id', id);
+            const confirmed = await new Promise(resolve => {
+                showModal(
+                    'Delete API Key',
+                    'Are you sure you want to delete this API key? This action cannot be undone.',
+                    [
+                        {
+                            label: 'Cancel',
+                            onClick: () => resolve(false)
+                        },
+                        {
+                            label: 'Delete',
+                            primary: true,
+                            onClick: () => resolve(true)
+                        }
+                    ]
+                );
+            });
 
-                    if (error) throw error;
+            if (!confirmed) return;
 
-                    loadApiKeys();
-                } catch (error) {
-                    console.error('Error deleting key:', error);
-                    alert('Failed to delete API key. Please try again.');
-                }
+            try {
+                const { error } = await SupabaseClient
+                    .from('api_keys')
+                    .delete()
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                loadApiKeys();
+            } catch (error) {
+                console.error('Error deleting key:', error);
+                showModal('Error', 'Failed to delete API key. Please try again.');
             }
         }
 
@@ -499,6 +633,13 @@
         window.addEventListener('resize', resize);
         resize();
         drawPattern();
+
+        // Close modal when clicking overlay
+        document.getElementById('modalOverlay').addEventListener('click', (e) => {
+            if (e.target.id === 'modalOverlay') {
+                hideModal();
+            }
+        });
     </script>
 </body>
 </html>
