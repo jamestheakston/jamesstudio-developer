@@ -104,6 +104,7 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
+            margin-bottom: 32px;
         }
 
         .btn {
@@ -122,6 +123,11 @@
             cursor: pointer;
             font-family: inherit;
             transition: all 0.2s;
+        }
+
+        .btn svg {
+            width: 18px;
+            height: 18px;
         }
 
         .btn:hover {
@@ -178,11 +184,21 @@
 
     <div class="container">
         <div class="card">
-            <h1>Choose an action to continue to <span class="app-name" id="appName">Dashboard</span></h1>
+            <h1 id="heading">Choose an action to continue to <span class="app-name" id="appName">Dashboard</span></h1>
             <p>Sign in to your account or create a new one to continue.</p>
             <div class="actions">
-                <a class="btn btn-primary" id="signinBtn">Sign in</a>
-                <a class="btn" id="signupBtn">Sign up</a>
+                <a class="btn btn-primary" id="signinBtn">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                    </svg>
+                    Sign in
+                </a>
+                <a class="btn" id="signupBtn">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                    </svg>
+                    Sign up
+                </a>
             </div>
             <a class="back-link" href="index.html">← Back to home</a>
         </div>
@@ -191,11 +207,17 @@
     <script>
         // Get app parameter from URL
         const urlParams = new URLSearchParams(window.location.search);
-        const app = urlParams.get('app') || 'Dashboard';
+        const app = urlParams.get('app');
 
         // Update page title and content
-        document.getElementById('appName').textContent = app;
-        document.title = `Continue to ${app} | James Studio Developer`;
+        if (app) {
+            document.getElementById('appName').textContent = app;
+            document.title = `Continue to ${app} | James Studio Developer`;
+        } else {
+            document.getElementById('heading').textContent = 'Choose an action to continue';
+            document.getElementById('appName').style.display = 'none';
+            document.title = 'Continue | James Studio Developer';
+        }
 
         // Set redirect destination for sign-in/sign-up
         const redirectUrl = app === 'Dashboard' ? 'app.html' : 'index.html';
