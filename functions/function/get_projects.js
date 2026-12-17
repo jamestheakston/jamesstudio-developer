@@ -107,7 +107,13 @@ export async function onRequestPost(context) {
     });
 
   } catch (error) {
-    return new Response(JSON.stringify({ message: 'Something went wrong on our side.', error_code: 500 }), {
+    console.error('get_projects function error:', error);
+    return new Response(JSON.stringify({
+      message: `Internal server error in get_projects: ${error.message}`,
+      error_code: 500,
+      function: 'get_projects',
+      details: error.stack || error.toString()
+    }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });

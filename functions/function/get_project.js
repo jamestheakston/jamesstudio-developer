@@ -25,6 +25,34 @@ export async function onRequestPost(context) {
   const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY;
   
   try {
+    let body;
+    try {
+      body = await request.json();
+    } catch (jsonError) {
+      return new Response(JSON.stringify({
+        message: 'Invalid JSON in request body',
+        error_code: 400,
+        function: 'get_project',
+        details: jsonError.message
+      }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    const { id } = body;
+
+    if (!id) {
+      return new Response(JSON.stringify({
+        message: 'The request body is missing a required parameter: id',
+        error_code: 400,
+        function: 'get_project'
+      }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     // Validate API key
     const validateResponse = await fetch(`${supabaseUrl}/rest/v1/api_keys?key_value=eq.${apiKey}&is_active=eq.true&select=id,user_id`, {
       headers: {
@@ -121,7 +149,13 @@ export async function onRequestPost(context) {
     });
 
   } catch (error) {
-    return new Response(JSON.stringify({ message: 'Something went wrong on our side.', error_code: 500 }), {
+    console.error('get_project function error:', error);
+    return new Response(JSON.stringify({
+      message: `Internal server error in get_project: ${error.message}`,
+      error_code: 500,
+      function: 'get_project',
+      details: error.stack || error.toString()
+    }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });

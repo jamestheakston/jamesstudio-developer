@@ -313,8 +313,13 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
     });
 
   } catch (error) {
-    console.error('Chat function error:', error);
-    return new Response(JSON.stringify({ message: `Internal server error: ${error.message}`, error_code: 500 }), {
+    console.error('ai_chat function error:', error);
+    return new Response(JSON.stringify({
+      message: `Internal server error in ai_chat: ${error.message}`,
+      error_code: 500,
+      function: 'ai_chat',
+      details: error.stack || error.toString()
+    }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });

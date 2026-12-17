@@ -102,7 +102,13 @@ export async function onRequestPost(context) {
     });
 
   } catch (error) {
-    return new Response(JSON.stringify({ message: 'Something went wrong on our side.', error_code: 500 }), {
+    console.error('get_reviews function error:', error);
+    return new Response(JSON.stringify({
+      message: `Internal server error in get_reviews: ${error.message}`,
+      error_code: 500,
+      function: 'get_reviews',
+      details: error.stack || error.toString()
+    }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     });
