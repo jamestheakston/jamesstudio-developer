@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Continue | James Studio Developer</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+    <style>
+        :root {
+            --bg: #ffffff;
+            --bg-soft: #f7f9f7;
+            --fg: #0b0f0c;
+            --muted: #5a625c;
+            --faint: #9aa29c;
+            --line: #e6eae7;
+            --accent: #16b364;
+            --accent-ink: #0b7a42;
+            --accent-tint: #e9f7ef;
+            --card: #ffffff;
+            --btn-bg: #0b0f0c;
+            --btn-fg: #ffffff;
+            --shadow: 0 30px 80px -30px rgba(10, 60, 30, .28), 0 2px 6px rgba(10, 30, 15, .05);
+            --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+            --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #090c0a;
+                --bg-soft: #0e130f;
+                --fg: #f1f5f2;
+                --muted: #a2aca4;
+                --faint: #6c756e;
+                --line: #1f2822;
+                --accent: #2fd57e;
+                --accent-ink: #5be39a;
+                --accent-tint: #112a1c;
+                --card: #0f1511;
+                --btn-bg: #f1f5f2;
+                --btn-fg: #0b0f0c;
+                color-scheme: dark;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        body { 
+            background: var(--bg); 
+            color: var(--fg); 
+            font-family: var(--sans); 
+            font-size: 15px; 
+            line-height: 1.55;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        a { color: inherit; text-decoration: none; }
+        .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; width: 100%; }
+        h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -0.02em; margin: 0; }
+
+        .nav { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+        .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; letter-spacing: -0.01em; }
+        .brand small { font-weight: 500; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-size: 11.5px; }
+        .brand-mark { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), #b4ee6a); display: grid; place-items: center; color: #04210f; font: 600 12px var(--serif); }
+
+        .container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 24px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 48px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .card h1 {
+            font-size: 28px;
+            margin-bottom: 12px;
+            color: var(--fg);
+        }
+
+        .card p {
+            color: var(--muted);
+            margin-bottom: 32px;
+            line-height: 1.6;
+        }
+
+        .card .app-name {
+            font-weight: 500;
+            color: var(--fg);
+        }
+
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 44px;
+            padding: 0 20px;
+            border-radius: 10px;
+            font-weight: 500;
+            font-size: 14.5px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--fg);
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            border-color: var(--faint);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .back-link {
+            margin-top: 24px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .back-link:hover {
+            color: var(--fg);
+        }
+
+        #pattern-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #pattern-canvas { display: none; }
+        }
+
+        @media (max-width: 768px) {
+            .card { padding: 32px 24px; }
+            .card h1 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="pattern-canvas"></canvas>
+    <div class="wrap">
+        <header class="nav">
+            <a class="brand" href="index.html"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
+        </header>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h1>Choose an action to continue to <span class="app-name" id="appName">Dashboard</span></h1>
+            <p>Sign in to your account or create a new one to continue.</p>
+            <div class="actions">
+                <a class="btn btn-primary" id="signinBtn">Sign in</a>
+                <a class="btn" id="signupBtn">Sign up</a>
+            </div>
+            <a class="back-link" href="index.html">← Back to home</a>
+        </div>
+    </div>
+
+    <script>
+        // Get app parameter from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const app = urlParams.get('app') || 'Dashboard';
+
+        // Update page title and content
+        document.getElementById('appName').textContent = app;
+        document.title = `Continue to ${app} | James Studio Developer`;
+
+        // Set redirect destination for sign-in/sign-up
+        const redirectUrl = app === 'Dashboard' ? 'app.html' : 'index.html';
+
+        document.getElementById('signinBtn').href = `signin.html?redirect=${encodeURIComponent(redirectUrl)}`;
+        document.getElementById('signupBtn').href = `signup.html?redirect=${encodeURIComponent(redirectUrl)}`;
+
+        // Animated background pattern
+        const canvas = document.getElementById('pattern-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let lines = [];
+        let time = 0;
+        
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            initLines();
+        }
+
+        function initLines() {
+            lines = [];
+            const numLines = 60;
+            
+            for (let i = 0; i < numLines; i++) {
+                lines.push({
+                    offset: i * 0.02,
+                    amplitude: 40 + Math.random() * 60,
+                    frequency: 0.002 + Math.random() * 0.001,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.0001 + Math.random() * 0.0001
+                });
+            }
+        }
+
+        function getGradientColor(t) {
+            const r1 = 22, g1 = 179, b1 = 100;
+            const r2 = 163, g2 = 230, b2 = 53;
+            
+            const r = Math.round(r1 + (r2 - r1) * t);
+            const g = Math.round(g1 + (g2 - g1) * t);
+            const b = Math.round(b1 + (b2 - b1) * t);
+            
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function drawPattern() {
+            ctx.clearRect(0, 0, width, height);
+            
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            
+            if (!prefersReducedMotion) {
+                time += 0.016;
+            }
+
+            lines.forEach((line, i) => {
+                ctx.beginPath();
+                
+                const startX = 0;
+                const startY = height * 0.8;
+                const endX = width;
+                const endY = height * 0.2;
+                
+                const progress = i / lines.length;
+                const color = getGradientColor(progress);
+                
+                for (let x = 0; x <= width; x += 5) {
+                    const t = x / width;
+                    const baseY = startY + (endY - startY) * t;
+                    
+                    if (!prefersReducedMotion) {
+                        const wave = Math.sin(x * line.frequency + time + line.phase) * line.amplitude;
+                        const twist = Math.sin(t * Math.PI * 2 + time * 0.3 + line.offset) * 20;
+                        const y = baseY + wave * (1 - t * 0.5) + twist;
+                        
+                        if (x === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    } else {
+                        if (x === 0) {
+                            ctx.moveTo(x, baseY);
+                        } else {
+                            ctx.lineTo(x, baseY);
+                        }
+                    }
+                }
+                
+                const edgeFade = Math.sin(progress * Math.PI);
+                ctx.strokeStyle = color;
+                ctx.globalAlpha = edgeFade * 0.15;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            });
+
+            requestAnimationFrame(drawPattern);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+        drawPattern();
+    </script>
+</body>
+</html>

@@ -232,6 +232,10 @@
         const supabaseKey = 'sb_publishable_Raqakv5Z4U8Wr7zmzIvLDA_TsnBSFyS';
         const SupabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
+        // Get redirect parameter from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const redirectUrl = urlParams.get('redirect') || 'app.html';
+
         const form = document.querySelector('form');
         const emailInput = document.getElementById('email');
         const passwordInput = document.getElementById('password');
@@ -256,8 +260,8 @@
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Sign in';
             } else {
-                // Redirect to dashboard
-                window.location.href = 'app.html';
+                // Redirect to destination
+                window.location.href = redirectUrl;
             }
         });
 

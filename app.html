@@ -319,7 +319,7 @@
             const { data: { session } } = await SupabaseClient.auth.getSession();
             
             if (!session) {
-                window.location.href = 'signin.html';
+                window.location.href = 'continue.html?app=Dashboard';
                 return;
             }
 
