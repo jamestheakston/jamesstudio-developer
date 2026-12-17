@@ -67,10 +67,6 @@ h1 { font-size: clamp(44px, 6vw, 72px); line-height: 1.04; margin: 22px 0 22px; 
 .sub { color: var(--muted); font-size: 17px; max-width: 450px; margin: 0 0 28px; }
 .sub b { color: var(--fg); font-weight: 600; }
 .cta { display: flex; gap: 10px; flex-wrap: wrap; }
-.install { display: inline-flex; align-items: center; gap: 12px; margin-top: 26px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); font: 400 13px var(--mono); max-width: 100%; }
-.install span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.install .prompt { color: var(--accent-ink); }
-.copy { height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: 500 12px var(--sans); cursor: pointer; flex: none; }
 
 /* API reference mockup */
 .mock { position: absolute; z-index: 2; right: 0; top: 220px; width: min(600px, 50%); height: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); display: grid; grid-template-columns: 160px 1fr; overflow: hidden; }
@@ -123,7 +119,6 @@ section.block { padding: 110px 0 0; }
 .code-tabs button[aria-selected="true"] { color: #fff; }
 .code pre { margin: 0; padding: 16px 18px 20px; overflow-x: auto; font: 400 12.5px/1.7 var(--mono); }
 .code .c { color: var(--code-dim); } .code .s { color: var(--code-str); } .code .k { color: var(--code-key); } .code .v { color: var(--code-kw); }
-.code .copy { background: transparent; color: var(--code-fg); border-color: rgba(255,255,255,.14); }
 
 .eps { margin-top: 44px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--card); }
 .ep { display: grid; grid-template-columns: 70px minmax(0, 260px) 1fr; gap: 16px; align-items: center; padding: 15px 22px; border-top: 1px solid var(--line); }
@@ -196,7 +191,6 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
           <a class="btn" href="https://docs.jamesstudio.uk">View Docs</a>
         </div>
-        <div class="install"><span><span class="prompt">$</span> npm install @jamesstudio/sdk</span><button class="copy" type="button" data-copy="npm install @jamesstudio/sdk">Copy</button></div>
       </div>
 
       <div class="mock" aria-label="Dashboard preview">
@@ -355,13 +349,6 @@ curl -X POST https://developer.jamesstudio.uk/function/hello_world \
   themeBtn.addEventListener('click', () => {
     isDark = !isDark;
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-  });
-  document.querySelectorAll('[data-copy]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      navigator.clipboard.writeText(btn.dataset.copy);
-      btn.textContent = 'Copied!';
-      setTimeout(() => btn.textContent = 'Copy', 1500);
-    });
   });
 </script>
 </body></html>
