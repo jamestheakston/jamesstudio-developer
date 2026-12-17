@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <title>Privacy Policy | James Studio Developer</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+    <style>
+        :root {
+            --bg: #ffffff;
+            --bg-soft: #f7f9f7;
+            --fg: #0b0f0c;
+            --muted: #5a625c;
+            --line: #e6eae7;
+            --accent: #16b364;
+            --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+            --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #090c0a;
+                --bg-soft: #0e130f;
+                --fg: #f1f5f2;
+                --muted: #a2aca4;
+                --line: #1f2822;
+                color-scheme: dark;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        body { 
+            background: var(--bg); 
+            color: var(--fg); 
+            font-family: var(--sans); 
+            font-size: 15px; 
+            line-height: 1.7;
+            margin: 0;
+            padding: 0;
+        }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .wrap { max-width: 800px; margin: 0 auto; padding: 60px 24px; }
+        h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -0.02em; margin-top: 0; }
+        h1 { font-size: 36px; margin-bottom: 24px; }
+        h2 { font-size: 24px; margin-top: 48px; margin-bottom: 16px; }
+        h3 { font-size: 18px; margin-top: 32px; margin-bottom: 12px; }
+        p { margin-bottom: 16px; }
+        ul { margin-bottom: 16px; padding-left: 24px; }
+        li { margin-bottom: 8px; }
+        .back-link { margin-bottom: 32px; display: inline-block; color: var(--muted); }
+        .back-link:hover { color: var(--fg); }
+
+        #pattern-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #pattern-canvas { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="pattern-canvas"></canvas>
+    <div class="wrap">
+        <a class="back-link" href="index.html">← Back to home</a>
+        <h1>Privacy Policy</h1>
+        <p><strong>Last updated:</strong> December 2026</p>
+
+        <h2>1. Introduction</h2>
+        <p>James Studio Developer ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and protect your personal information when you use our developer platform and API services.</p>
+
+        <h2>2. Information We Collect</h2>
+        <p>We collect the following types of personal information:</p>
+        <ul>
+            <li><strong>Account Information:</strong> Email address, name (if provided), and authentication data when you create an account.</li>
+            <li><strong>API Keys:</strong> API keys you generate for accessing our services.</li>
+            <li><strong>Usage Data:</strong> API request logs, including endpoints called, timestamps, and usage statistics.</li>
+            <li><strong>Conversation Data:</strong> AI chat messages and conversation history when using the ai_chat endpoint.</li>
+            <li><strong>Technical Data:</strong> IP address, browser type, device information, and usage patterns.</li>
+        </ul>
+
+        <h2>3. How We Use Your Information</h2>
+        <p>We use your personal information for the following purposes:</p>
+        <ul>
+            <li>To provide and maintain our developer platform and API services</li>
+            <li>To authenticate users and protect against unauthorized access</li>
+            <li>To track API usage and enforce rate limits</li>
+            <li>To improve our services and develop new features</li>
+            <li>To respond to support requests and inquiries</li>
+            <li>To comply with legal obligations</li>
+        </ul>
+
+        <h2>4. Data Storage and Security</h2>
+        <p>Your data is stored securely using Supabase, which employs industry-standard security measures including:</p>
+        <ul>
+            <li>Encryption at rest and in transit</li>
+            <li>Row Level Security (RLS) to ensure users can only access their own data</li>
+            <li>Regular security audits and updates</li>
+            <li>Secure authentication protocols</li>
+        </ul>
+        <p>API keys are stored using secure random generation and are masked in the dashboard interface.</p>
+
+        <h2>5. Data Retention</h2>
+        <p>We retain your personal information for as long as necessary to provide our services, unless a longer retention period is required or permitted by law. You may request deletion of your account and associated data at any time.</p>
+
+        <h2>6. Your Rights Under GDPR</h2>
+        <p>If you are located in the European Economic Area (EEA), you have the following rights under the General Data Protection Regulation (GDPR):</p>
+        <ul>
+            <li><strong>Right to Access:</strong> Request a copy of your personal data</li>
+            <li><strong>Right to Rectification:</strong> Request correction of inaccurate data</li>
+            <li><strong>Right to Erasure:</strong> Request deletion of your personal data</li>
+            <li><strong>Right to Restrict Processing:</strong> Limit how we process your data</li>
+            <li><strong>Right to Data Portability:</strong> Receive your data in a structured format</li>
+            <li><strong>Right to Object:</strong> Object to processing of your data</li>
+        </ul>
+        <p>To exercise these rights, contact us at hello@jamesstudio.uk</p>
+
+        <h2>7. Third-Party Services</h2>
+        <p>We use the following third-party services:</p>
+        <ul>
+            <li><strong>Supabase:</strong> Database and authentication services</li>
+            <li><strong>Groq:</strong> AI chat functionality</li>
+            <li><strong>Cloudflare:</strong> Hosting and CDN services</li>
+        </ul>
+        <p>These services have their own privacy policies, and we encourage you to review them.</p>
+
+        <h2>8. International Data Transfers</h2>
+        <p>Your data may be transferred to and processed in countries other than your country of residence. We ensure appropriate safeguards are in place to protect your data in accordance with GDPR requirements.</p>
+
+        <h2>9. Cookies</h2>
+        <p>We use cookies for authentication and to improve user experience. You can manage cookie preferences through your browser settings.</p>
+
+        <h2>10. Changes to This Policy</h2>
+        <p>We may update this Privacy Policy from time to time. We will notify you of any material changes by posting the new policy on this page.</p>
+
+        <h2>11. Contact Us</h2>
+        <p>If you have any questions about this Privacy Policy or our data practices, please contact us at:</p>
+        <p>Email: <a href="mailto:hello@jamesstudio.uk">hello@jamesstudio.uk</a><br>
+        Address: Manchester, UK</p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('pattern-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let lines = [];
+        let time = 0;
+        
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            initLines();
+        }
+
+        function initLines() {
+            lines = [];
+            const numLines = 60;
+            
+            for (let i = 0; i < numLines; i++) {
+                lines.push({
+                    offset: i * 0.02,
+                    amplitude: 40 + Math.random() * 60,
+                    frequency: 0.002 + Math.random() * 0.001,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.0001 + Math.random() * 0.0001
+                });
+            }
+        }
+
+        function getGradientColor(t) {
+            const r1 = 22, g1 = 179, b1 = 100;
+            const r2 = 163, g2 = 230, b2 = 53;
+            
+            const r = Math.round(r1 + (r2 - r1) * t);
+            const g = Math.round(g1 + (g2 - g1) * t);
+            const b = Math.round(b1 + (b2 - b1) * t);
+            
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function drawPattern() {
+            ctx.clearRect(0, 0, width, height);
+            
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            
+            if (!prefersReducedMotion) {
+                time += 0.016;
+            }
+
+            lines.forEach((line, i) => {
+                ctx.beginPath();
+                
+                const startX = 0;
+                const startY = height * 0.8;
+                const endX = width;
+                const endY = height * 0.2;
+                
+                const progress = i / lines.length;
+                const color = getGradientColor(progress);
+                
+                for (let x = 0; x <= width; x += 5) {
+                    const t = x / width;
+                    const baseY = startY + (endY - startY) * t;
+                    
+                    if (!prefersReducedMotion) {
+                        const wave = Math.sin(x * line.frequency + time + line.phase) * line.amplitude;
+                        const twist = Math.sin(t * Math.PI * 2 + time * 0.3 + line.offset) * 20;
+                        const y = baseY + wave * (1 - t * 0.5) + twist;
+                        
+                        if (x === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    } else {
+                        if (x === 0) {
+                            ctx.moveTo(x, baseY);
+                        } else {
+                            ctx.lineTo(x, baseY);
+                        }
+                    }
+                }
+                
+                const edgeFade = Math.sin(progress * Math.PI);
+                ctx.strokeStyle = color;
+                ctx.globalAlpha = edgeFade * 0.15;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            });
+
+            requestAnimationFrame(drawPattern);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+        drawPattern();
+    </script>
+</body>
+</html>
