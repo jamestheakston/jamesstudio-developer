@@ -33,51 +33,105 @@ export async function onRequestPost(context) {
     }
 
     const keyId = keys[0].id;
+    const userId = keys[0].user_id;
 
     const body = await request.json();
+    const { message, conversation_id, _secret } = body;
 
-    // Support both legacy { message } and new { messages: [...] } formats
-    let userMessages = [];
-    if (body.message) {
-      // Legacy format - single message
-      userMessages = [{ role: 'user', content: body.message }];
-    } else if (body.messages && Array.isArray(body.messages)) {
-      // New format - conversation history
-      userMessages = body.messages;
+    if (!message) {
+      return new Response(JSON.stringify({ message: 'Message is required', error_code: 400 }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    let conversation;
+    let secretCode;
+
+    // Check if resuming a conversation
+    if (conversation_id) {
+      if (!_secret || !_secret.code) {
+        return new Response(JSON.stringify({ message: 'Secret code is required to resume a conversation', error_code: 400 }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+
+      // Validate conversation and secret
+      const convResponse = await fetch(`${supabaseUrl}/rest/v1/conversations?id=eq.${conversation_id}&user_id=eq.${userId}&select=id,secret_code`, {
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`
+        }
+      });
+
+      const convs = await convResponse.json();
+
+      if (!convs || convs.length === 0) {
+        return new Response(JSON.stringify({ message: 'Conversation not found', error_code: 404 }), {
+          status: 404,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+
+      if (convs[0].secret_code !== _secret.code) {
+        return new Response(JSON.stringify({ message: 'Invalid secret code', error_code: 401 }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+
+      conversation = convs[0];
+      secretCode = _secret.code;
+
+      // Fetch conversation history
+      const msgsResponse = await fetch(`${supabaseUrl}/rest/v1/messages?conversation_id=eq.${conversation_id}&order=created_at`, {
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`
+        }
+      });
+
+      const messages = await msgsResponse.json();
     } else {
-      return new Response(JSON.stringify({ message: 'Message or messages array is required', error_code: 400 }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' }
+      // Create new conversation
+      secretCode = Math.random().toString(36).substring(2, 12).toUpperCase();
+
+      const createConvResponse = await fetch(`${supabaseUrl}/rest/v1/conversations`, {
+        method: 'POST',
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          user_id: userId,
+          title: message.substring(0, 50),
+          secret_code: secretCode
+        })
       });
+
+      const newConvs = await createConvResponse.json();
+      conversation = newConvs[0];
     }
 
-    // Validate messages server-side
-    const validMessages = [];
-    for (const msg of userMessages.slice(-10)) { // Take last 10 messages
-      if (typeof msg !== 'object' || msg === null) continue;
-      if (msg.role !== 'user' && msg.role !== 'assistant') continue;
-      if (typeof msg.content !== 'string') continue;
-      if (msg.content.length > 1000) continue; // Cap at 1000 chars
-      validMessages.push({ role: msg.role, content: msg.content });
-    }
-
-    if (validMessages.length === 0) {
-      return new Response(JSON.stringify({ message: 'No valid messages provided', error_code: 400 }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    }
-
-    if (!env.GROQ_API_KEY) {
-      console.error('GROQ_API_KEY not configured');
-      return new Response(JSON.stringify({ message: 'GROQ_API_KEY not configured', error_code: 500 }), {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    }
+    // Store user message
+    await fetch(`${supabaseUrl}/rest/v1/messages`, {
+      method: 'POST',
+      headers: {
+        'apikey': supabaseKey,
+        'Authorization': `Bearer ${supabaseKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        conversation_id: conversation.id,
+        role: 'user',
+        content: message
+      })
+    });
 
     // Build messages array for Groq API
-    const apiMessages = [
+    let apiMessages = [
       {
         role: 'system',
         content: `You are James Studio's assistant (UK web dev agency). Be concise, professional, and helpful.
@@ -92,9 +146,40 @@ INTERACTIVE TAGS (use sparingly, one per line, never explain to user):
 5. [FORM:[custom: Q: a, question, type; b, question, type]] - collect details (type: bool/open/no, max 5). Submit returns "FORM RESULT: a=val; b=val". Use answers to continue.
 
 Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invented tags. Tags outside tables/lists. If unsure, use plain text.`
-      },
-      ...validMessages
+      }
     ];
+
+    // Add conversation history (last 10 messages)
+    if (conversation_id) {
+      const msgsResponse = await fetch(`${supabaseUrl}/rest/v1/messages?conversation_id=eq.${conversation_id}&order=created_at&limit=10`, {
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`
+        }
+      });
+
+      const history = await msgsResponse.json();
+      history.forEach(msg => {
+        apiMessages.push({
+          role: msg.role,
+          content: msg.content
+        });
+      });
+    }
+
+    // Add current message
+    apiMessages.push({
+      role: 'user',
+      content: message
+    });
+
+    if (!env.GROQ_API_KEY) {
+      console.error('GROQ_API_KEY not configured');
+      return new Response(JSON.stringify({ message: 'GROQ_API_KEY not configured', error_code: 500 }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
 
     // Call Groq API with site context
     const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -153,6 +238,34 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
       return match; // Keep if it's the correct email
     });
 
+    // Store assistant response
+    await fetch(`${supabaseUrl}/rest/v1/messages`, {
+      method: 'POST',
+      headers: {
+        'apikey': supabaseKey,
+        'Authorization': `Bearer ${supabaseKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        conversation_id: conversation.id,
+        role: 'assistant',
+        content: aiResponse
+      })
+    });
+
+    // Update conversation updated_at
+    await fetch(`${supabaseUrl}/rest/v1/conversations?id=eq.${conversation.id}`, {
+      method: 'PATCH',
+      headers: {
+        'apikey': supabaseKey,
+        'Authorization': `Bearer ${supabaseKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        updated_at: new Date().toISOString()
+      })
+    });
+
     // Log usage
     await fetch(`${supabaseUrl}/rest/v1/api_usage`, {
       method: 'POST',
@@ -179,8 +292,12 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
       body: JSON.stringify({ p_key_value: apiKey })
     });
 
-    return new Response(JSON.stringify({ 
-      message: aiResponse 
+    return new Response(JSON.stringify({
+      conversation_id: conversation.id,
+      _secret: {
+        code: secretCode
+      },
+      reply: aiResponse
     }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' }
