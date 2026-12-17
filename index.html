@@ -1,0 +1,367 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>James Studio Developer</title>
+<meta name="claude:search" content="Developer documentation landing page for James Studio Developer. White page with a serif headline, API status pill, quickstart code samples, an API reference mockup card, endpoint list and SDK cards. Looks like a modern API docs home, similar to Stripe or Mintlify docs.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+/* Layout concept: static white docs-home hero, copy left, API reference card bleeding off bottom-right over a soft green glow; below it quickstart, endpoints, SDKs. */
+:root {
+  --bg: #ffffff; --bg-soft: #f7f9f7; --fg: #0b0f0c; --muted: #5a625c; --faint: #9aa29c; --line: #e6eae7;
+  --accent: #16b364; --accent-ink: #0b7a42; --accent-tint: #e9f7ef; --card: #ffffff;
+  --btn-bg: #0b0f0c; --btn-fg: #ffffff;
+  --code-bg: #0e1511; --code-fg: #d7e4db; --code-dim: #7d8c82; --code-str: #8be0ae; --code-key: #b4ee6a; --code-kw: #7cc4ff;
+  --shadow: 0 30px 80px -30px rgba(10, 60, 30, .28), 0 2px 6px rgba(10, 30, 15, .05);
+  --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #090c0a; --bg-soft: #0e130f; --fg: #f1f5f2; --muted: #a2aca4; --faint: #6c756e; --line: #1f2822;
+    --accent: #2fd57e; --accent-ink: #5be39a; --accent-tint: #112a1c; --card: #0f1511;
+    --btn-bg: #f1f5f2; --btn-fg: #0b0f0c; --code-bg: #060907;
+    --shadow: 0 30px 80px -30px rgba(0,0,0,.8), 0 2px 6px rgba(0,0,0,.4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #090c0a; --bg-soft: #0e130f; --fg: #f1f5f2; --muted: #a2aca4; --faint: #6c756e; --line: #1f2822;
+  --accent: #2fd57e; --accent-ink: #5be39a; --accent-tint: #112a1c; --card: #0f1511;
+  --btn-bg: #f1f5f2; --btn-fg: #0b0f0c; --code-bg: #060907;
+  --shadow: 0 30px 80px -30px rgba(0,0,0,.8), 0 2px 6px rgba(0,0,0,.4);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 1200px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; margin: 0; }
+
+.nav { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 600; letter-spacing: -0.01em; }
+.brand small { font-weight: 500; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-size: 11.5px; }
+.brand-mark { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), #b4ee6a); display: grid; place-items: center; color: #04210f; font: 600 12px var(--serif); }
+.nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; color: var(--muted); }
+.nav ul a:hover { color: var(--fg); }
+.nav-right { display: flex; gap: 10px; align-items: center; }
+.icon-btn { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 10px; font-weight: 500; font-size: 14.5px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; font-family: inherit; }
+.btn:hover { border-color: var(--faint); }
+.btn-dark { background: var(--btn-bg); color: var(--btn-fg); border-color: var(--btn-bg); }
+.btn-dark:hover { border-color: var(--btn-bg); opacity: .88; }
+.btn-sm { height: 36px; padding: 0 14px; font-size: 13.5px; }
+
+/* hero */
+.hero { position: relative; height: 700px; }
+.glow { position: absolute; left: 50%; top: -68px; width: 100vw; height: calc(100% + 68px); transform: translateX(-50%); overflow: hidden; pointer-events: none; }
+.glow::before { content: ""; position: absolute; right: -10%; top: 30%; width: 70%; height: 90%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent); }
+.hero-copy { position: relative; z-index: 2; padding-top: 56px; max-width: 540px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 12.5px; font-weight: 500; }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.pill .num { font-family: var(--mono); color: var(--accent-ink); background: var(--accent-tint); padding: 2px 7px; border-radius: 5px; font-size: 12px; }
+h1 { font-size: clamp(44px, 6vw, 72px); line-height: 1.04; margin: 22px 0 22px; }
+.sub { color: var(--muted); font-size: 17px; max-width: 450px; margin: 0 0 28px; }
+.sub b { color: var(--fg); font-weight: 600; }
+.cta { display: flex; gap: 10px; flex-wrap: wrap; }
+.install { display: inline-flex; align-items: center; gap: 12px; margin-top: 26px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); font: 400 13px var(--mono); max-width: 100%; }
+.install span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.install .prompt { color: var(--accent-ink); }
+.copy { height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: 500 12px var(--sans); cursor: pointer; flex: none; }
+
+/* API reference mockup */
+.mock { position: absolute; z-index: 2; right: 0; top: 220px; width: min(600px, 50%); height: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); display: grid; grid-template-columns: 160px 1fr; overflow: hidden; }
+
+.m-side { border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--muted); }
+.m-logo { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--fg); font-size: 14px; padding: 0 8px 14px; }
+.m-label { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 10px 8px 4px; }
+.m-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px; }
+.m-item.on { background: var(--accent-tint); color: var(--fg); }
+.verb { font: 500 9.5px var(--mono); color: var(--accent-ink); width: 28px; flex: none; }
+.verb.g { color: #2f7fd0; }
+.verb.d { color: #c2410c; }
+.m-item.dim { opacity: .45; }
+.m-main { padding: 14px 22px; min-width: 0; }
+.m-kicker { color: var(--accent-ink); font-size: 12px; font-weight: 500; }
+.m-title { font-size: 18px; font-weight: 600; margin: 6px 0 4px; letter-spacing: -0.01em; }
+.m-desc { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+.route { display: flex; align-items: center; gap: 8px; font: 400 12px var(--mono); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; margin-bottom: 12px; background: var(--bg-soft); min-width: 0; }
+.route b { color: #fff; background: var(--accent); border-radius: 4px; padding: 1px 6px; font-weight: 500; font-size: 10.5px; }
+.m-h { font-size: 12px; font-weight: 600; margin: 12px 0 6px; }
+.param { display: flex; gap: 8px; align-items: baseline; font-size: 12px; padding: 6px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.param code { font-family: var(--mono); font-size: 11.5px; color: var(--fg); }
+.param i { font: 400 10.5px var(--mono); color: var(--faint); font-style: normal; }
+.param em { color: #c2410c; font-style: normal; font: 400 10.5px var(--mono); }
+.param span { color: var(--muted); width: 100%; }
+
+.chat-fab { position: fixed; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: 500 13px var(--sans); cursor: pointer; box-shadow: 0 10px 30px -12px rgba(0,0,0,.3); }
+
+/* sections */
+section.block { padding: 110px 0 0; }
+.eyebrow { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+.block h2 { font-size: clamp(32px, 4vw, 48px); line-height: 1.08; margin: 12px 0 14px; max-width: 640px; }
+.lede { color: var(--muted); max-width: 520px; font-size: 16.5px; margin: 0; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px 34px; align-items: center; padding: 26px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--faint); font: 500 15px var(--sans); }
+.tools small { font: 500 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-right: 8px; }
+
+.qs { display: grid; grid-template-columns: 1fr 1.25fr; gap: 40px; margin-top: 44px; align-items: start; }
+.qs-steps { display: grid; gap: 0; }
+.qs-step { border-top: 1px solid var(--line); padding: 20px 0; }
+.qs-step:first-child { border-top: 1px solid var(--fg); }
+.qs-step .n { font: 500 12px var(--mono); color: var(--accent-ink); }
+.qs-step h3 { font-size: 24px; margin: 6px 0 6px; }
+.qs-step p { margin: 0; color: var(--muted); max-width: 360px; }
+.qs-step code, .lede code { font: 400 12.5px var(--mono); background: var(--accent-tint); color: var(--accent-ink); padding: 1px 6px; border-radius: 5px; }
+
+.code { background: var(--code-bg); color: var(--code-fg); border-radius: 14px; border: 1px solid color-mix(in srgb, var(--fg) 8%, var(--code-bg)); overflow: hidden; min-width: 0; }
+.code-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,.07); font: 400 12px var(--mono); color: var(--code-dim); }
+.code-tabs { display: flex; gap: 14px; }
+.code-tabs button { background: none; border: 0; padding: 0; font: inherit; color: var(--code-dim); cursor: pointer; }
+.code-tabs button[aria-selected="true"] { color: #fff; }
+.code pre { margin: 0; padding: 16px 18px 20px; overflow-x: auto; font: 400 12.5px/1.7 var(--mono); }
+.code .c { color: var(--code-dim); } .code .s { color: var(--code-str); } .code .k { color: var(--code-key); } .code .v { color: var(--code-kw); }
+.code .copy { background: transparent; color: var(--code-fg); border-color: rgba(255,255,255,.14); }
+
+.eps { margin-top: 44px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--card); }
+.ep { display: grid; grid-template-columns: 70px minmax(0, 260px) 1fr; gap: 16px; align-items: center; padding: 15px 22px; border-top: 1px solid var(--line); }
+.ep:first-child { border-top: 0; }
+.ep:hover { background: var(--bg-soft); }
+.ep .m { font: 500 11.5px var(--mono); color: var(--accent-ink); }
+.ep .m.g { color: #2f7fd0; } .ep .m.d { color: #c2410c; }
+.ep code { font: 400 13px var(--mono); overflow-wrap: anywhere; }
+.ep span { color: var(--muted); font-size: 14px; }
+
+.eps { margin-top: 44px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--card); }
+.ep { display: grid; grid-template-columns: 70px minmax(0, 260px) 1fr; gap: 16px; align-items: center; padding: 15px 22px; border-top: 1px solid var(--line); }
+.ep:first-child { border-top: 0; }
+.ep:hover { background: var(--bg-soft); }
+.ep .m { font: 500 11.5px var(--mono); color: var(--accent-ink); }
+.ep .m.g { color: #2f7fd0; } .ep .m.d { color: #c2410c; }
+
+.final { margin: 120px 0 0; border: 1px solid var(--line); border-radius: 20px; background: var(--bg-soft); padding: 64px 32px; display: flex; justify-content: space-between; gap: 32px; align-items: end; flex-wrap: wrap; }
+.final h2 { max-width: 560px; }
+.final h2 { max-width: 560px; }
+footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 36px 0 60px; color: var(--faint); font-size: 13px; }
+
+@media (max-width: 1000px) {
+  .nav ul { display: none; }
+  .hero { height: auto; }
+  .hero-copy { max-width: none; padding-bottom: 40px; }
+  .mock { position: relative; top: auto; right: auto; width: 100%; height: 380px; margin-top: 10px; border-radius: 16px; grid-template-columns: 150px 1fr; }
+
+  .qs { grid-template-columns: 1fr; }
+  .ep { grid-template-columns: 60px 1fr; }
+  .ep span { grid-column: 1 / -1; }
+  .ep span { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .mock { grid-template-columns: 1fr; height: 340px; }
+  .m-side, .m-search { display: none; }
+  .nav-right .btn { display: none; }
+  .btn { flex: 1 1 auto; justify-content: center; }
+  .final { padding: 40px 22px; }
+  section.block { padding-top: 80px; }
+}
+</style>
+
+<div class="wrap">
+  <header class="nav">
+    <a class="brand" href="#top"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
+    <ul>
+      <li><a href="#quickstart">Quickstart</a></li>
+      <li><a href="https://docs.jamesstudio.uk">View Docs</a></li>
+
+      <li><a href="#changelog">Changelog</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="icon-btn" id="theme" aria-label="Toggle light and dark theme">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <a class="btn btn-dark btn-sm" href="#quickstart">Get API key</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="hero">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <a class="pill" href="#changelog"><span class="dot"></span>All systems operational <span class="num">v1.0</span></a>
+        <h1>Interact with James Studio.</h1>
+        <p class="sub">The James Studio API allows a developer to programmatically interact with our website. You can view reviews, view projects, send forms, interact with our AI, and more.</p>
+        <div class="cta">
+          <a class="btn btn-dark" href="#quickstart">Start building
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
+          <a class="btn" href="https://docs.jamesstudio.uk">View Docs</a>
+        </div>
+        <div class="install"><span><span class="prompt">$</span> npm install @jamesstudio/sdk</span><button class="copy" type="button" data-copy="npm install @jamesstudio/sdk">Copy</button></div>
+      </div>
+
+      <div class="mock" aria-label="Dashboard preview">
+        <aside class="m-side">
+          <div class="m-logo"><span class="brand-mark" style="width:18px;height:18px;font-size:10px;border-radius:6px">J</span>Dashboard</div>
+          <div class="m-label">Overview</div>
+          <div class="m-item on">API Keys</div>
+          <div class="m-item">Reviews</div>
+          <div class="m-item">Projects</div>
+          <div class="m-item">Forms</div>
+          <div class="m-item">AI Chat</div>
+          <div class="m-label">Settings</div>
+          <div class="m-item">Profile</div>
+          <div class="m-item">Billing</div>
+          <div class="m-item">Team</div>
+        </aside>
+        <div class="m-main">
+          <div class="m-title">API Keys</div>
+          <div class="m-desc">Manage your API keys for accessing the James Studio API.</div>
+          
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:24px 0 16px;">
+            <div style="font-size:12px;color:var(--muted);">2 active keys</div>
+            <button style="background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;">+ Generate API key</button>
+          </div>
+
+          <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;">
+            <div style="padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;">
+              <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>
+              <div style="flex:1;font:400 13px var(--mono);color:var(--fg);">js_prod_••••••••••••••</div>
+              <span style="font-size:11px;color:var(--muted);padding:4px 8px;background:var(--bg-soft);border-radius:6px;">Production</span>
+              <span style="font-size:11px;color:var(--faint);">Created 2d ago</span>
+            </div>
+            <div style="padding:14px 16px;display:flex;align-items:center;gap:12px;">
+              <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>
+              <div style="flex:1;font:400 13px var(--mono);color:var(--fg);">js_dev_••••••••••••••</div>
+              <span style="font-size:11px;color:var(--muted);padding:4px 8px;background:var(--bg-soft);border-radius:6px;">Development</span>
+              <span style="font-size:11px;color:var(--faint);">Created 1w ago</span>
+            </div>
+          </div>
+
+          <div style="margin-top:20px;padding:16px;background:var(--bg-soft);border-radius:10px;border:1px solid var(--line);">
+            <div style="font-size:12px;font-weight:500;color:var(--fg);margin-bottom:8px;">Usage this month</div>
+            <div style="display:flex;align-items:end;gap:8px;">
+              <span style="font-size:28px;font-weight:600;font-family:var(--serif);color:var(--fg);">2,847</span>
+              <span style="font-size:13px;color:var(--muted);margin-bottom:4px;">/ 10,000 requests</span>
+            </div>
+            <div style="height:6px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden;">
+              <div style="height:100%;width:28%;background:var(--accent);border-radius:3px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tools" aria-label="Works with">
+      <small>Works with</small><span>Next.js</span><span>Astro</span><span>Node</span><span>Python</span><span>Go</span><span>cURL</span>
+    </div>
+
+    <section class="block" id="quickstart">
+      <div class="eyebrow">Quickstart</div>
+      <h2>Send your first request to the API.</h2>
+      <p class="lede">Get your API key and start interacting with James Studio programmatically.</p>
+      <div class="qs">
+        <div class="qs-steps">
+          <div class="qs-step"><div class="n">Step 1</div><h3>Get an API key</h3><p>Create a key in your dashboard to authenticate your requests.</p></div>
+          <div class="qs-step"><div class="n">Step 2</div><h3>Make a request</h3><p>Send a POST request to the function endpoint with your parameters.</p></div>
+          <div class="qs-step"><div class="n">Step 3</div><h3>Explore</h3><p>Check out the documentation for all available functions and features.</p></div>
+        </div>
+        <div class="code">
+          <div class="code-head">
+            <div class="code-tabs">
+              <button aria-selected="true">cURL</button>
+              <button>Node</button>
+              <button>Python</button>
+            </div>
+            <button class="copy" type="button">Copy</button>
+          </div>
+          <pre><span class="c"># Send your first request</span>
+curl -X POST https://developer.jamesstudio.uk/function/hello_world \
+  -H <span class="s">"Authorization: Bearer YOUR_API_KEY"</span> \
+  -H <span class="s">"Content-Type: application/json"</span></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="reference">
+      <div class="eyebrow">Functions</div>
+      <h2>Available API functions.</h2>
+      <p class="lede">All requests are POST requests to /function/{FUNCTION_NAME} with your API key.</p>
+      <div class="eps">
+        <div class="ep">
+          <span class="m">POST</span>
+          <code>/function/hello_world</code>
+          <span>Check that your API key is configured correctly</span>
+        </div>
+        <div class="ep">
+          <span class="m">POST</span>
+          <code>/function/get_reviews</code>
+          <span>List all reviews</span>
+        </div>
+        <div class="ep">
+          <span class="m">POST</span>
+          <code>/function/get_review</code>
+          <span>Get a single review by ID</span>
+        </div>
+        <div class="ep">
+          <span class="m">POST</span>
+          <code>/function/get_projects</code>
+          <span>List all projects</span>
+        </div>
+        <div class="ep">
+          <span class="m">POST</span>
+          <code>/function/get_project</code>
+          <span>Get a single project by ID</span>
+        </div>
+        <div class="ep">
+          <span class="m">POST</span>
+          <code>/function/submit_form</code>
+          <span>Submit a form on behalf of a user</span>
+        </div>
+        <div class="ep">
+          <span class="m">POST</span>
+          <code>/function/ai_chat</code>
+          <span>Send a message to the James Studio AI</span>
+        </div>
+      </div>
+      <a class="btn btn-dark" href="https://docs.jamesstudio.uk" style="margin-top:24px;">Read the docs
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+    </section>
+
+    <div class="final">
+      <div>
+        <div class="eyebrow">Ready to build?</div>
+        <h2>Get your free API key and start interacting with James Studio.</h2>
+      </div>
+      <a class="btn btn-dark" href="#quickstart">Get API key
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <span>© 2024 James Studio</span>
+    <div style="display:flex;gap:20px;">
+      <a href="#">Terms</a>
+      <a href="#">Privacy</a>
+      <a href="#">Status</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+  const themeBtn = document.getElementById('theme');
+  let isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  themeBtn.addEventListener('click', () => {
+    isDark = !isDark;
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  });
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      navigator.clipboard.writeText(btn.dataset.copy);
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 1500);
+    });
+  });
+</script>
+</body></html>
