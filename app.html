@@ -189,6 +189,68 @@
         .tester-response.success {
             border-color: var(--accent);
         }
+
+        .versions-section {
+            padding: 24px;
+        }
+
+        .versions-section h3 {
+            font-size: 18px;
+            margin-bottom: 16px;
+        }
+
+        .versions-section p {
+            color: var(--muted);
+            margin-bottom: 20px;
+        }
+
+        .commit-list {
+            background: var(--bg-soft);
+            border-radius: 8px;
+            padding: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .commit-item {
+            padding: 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .commit-item:last-child {
+            border-bottom: none;
+        }
+
+        .commit-message {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .commit-meta {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .commit-hash {
+            font-family: monospace;
+            background: var(--line);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--line);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
         .empty-state h3 { font-size: 20px; margin-bottom: 8px; color: var(--fg); }
 
         @media (max-width: 768px) {
@@ -334,6 +396,8 @@
                 <div class="sidebar-label">Overview</div>
                 <div class="sidebar-item active" data-section="api-keys">API Keys</div>
                 <div class="sidebar-item" data-section="test">Test</div>
+                <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
+                <div class="sidebar-item" id="olderVersionsBtn">Older Versions</div>
             </aside>
 
             <main class="main-content">
@@ -384,6 +448,24 @@
                         <div class="tester-response" id="testerResponse" style="display: none;"></div>
                     </div>
                 </div>
+
+                <div class="section" id="section-versions">
+                    <div class="section-header">
+                        <h1 class="section-title">Older Versions</h1>
+                    </div>
+                    <p style="color: var(--muted); margin-bottom: 24px;">View recent commits from the jamesstudio-developer repository.</p>
+
+                    <div class="versions-section">
+                        <div id="versionsLoading" style="text-align: center; padding: 40px;">
+                            <div class="loading-spinner"></div>
+                            <p style="margin-top: 16px; color: var(--muted);">Loading commits...</p>
+                        </div>
+                        <div id="versionsList" class="commit-list" style="display: none;"></div>
+                        <div id="versionsError" style="display: none; color: #ef4444; text-align: center; padding: 24px;">
+                            Failed to load commits from GitHub.
+                        </div>
+                    </div>
+                </div>
             </main>
         </div>
 
@@ -405,6 +487,17 @@
             <div class="modal-title" id="modalTitle"></div>
             <div class="modal-message" id="modalMessage"></div>
             <div class="modal-actions" id="modalActions"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="versionsModal">
+        <div class="modal">
+            <div class="modal-title">⚠️ Warning: Older Versions</div>
+            <div class="modal-message">Accessing earlier versions could put your API key and your users' accounts at risk. For more information, see <a href="https://docs.jamesstudio.uk" target="_blank" style="color: var(--accent);">docs.jamesstudio.uk</a>.</div>
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideVersionsModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="loadOlderVersions()">Continue</button>
+            </div>
         </div>
     </div>
 
@@ -750,6 +843,78 @@
             });
         });
 
+        // Older Versions warning modal
+        document.getElementById('olderVersionsBtn').addEventListener('click', () => {
+            document.getElementById('versionsModal').classList.add('active');
+        });
+
+        function hideVersionsModal() {
+            document.getElementById('versionsModal').classList.remove('active');
+        }
+
+        async function loadOlderVersions() {
+            hideVersionsModal();
+            
+            // Switch to versions section
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+            document.getElementById('olderVersionsBtn').classList.add('active');
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('section-versions').classList.add('active');
+
+            const loading = document.getElementById('versionsLoading');
+            const list = document.getElementById('versionsList');
+            const error = document.getElementById('versionsError');
+
+            loading.style.display = 'block';
+            list.style.display = 'none';
+            error.style.display = 'none';
+
+            try {
+                const response = await fetch('https://api.github.com/repos/jamestheakston/jamesstudio-developer/commits?per_page=20');
+                
+                if (!response.ok) {
+                    throw new Error('Failed to fetch commits');
+                }
+
+                const commits = await response.json();
+                
+                if (commits.length === 0) {
+                    list.innerHTML = '<p style="text-align: center; padding: 20px; color: var(--muted);">No commits found.</p>';
+                } else {
+                    let html = '';
+                    
+                    commits.forEach(commit => {
+                        const date = new Date(commit.commit.committer.date).toLocaleDateString('en-GB', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric'
+                        });
+                        
+                        html += `
+                            <div class="commit-item">
+                                <div class="commit-message">${commit.commit.message.split('\n')[0]}</div>
+                                <div class="commit-meta">
+                                    <span class="commit-hash">${commit.sha.substring(0, 7)}</span>
+                                    <span style="margin-left: 8px;">${date}</span>
+                                    <a href="${commit.html_url}" target="_blank" style="margin-left: 8px; color: var(--accent);">View →</a>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    list.innerHTML = html;
+                }
+
+                loading.style.display = 'none';
+                list.style.display = 'block';
+                
+            } catch (err) {
+                console.error('Error fetching commits:', err);
+                loading.style.display = 'none';
+                error.style.display = 'block';
+            }
+        }
+
         // Initialize
         checkAuth();
 
@@ -854,6 +1019,13 @@
         document.getElementById('modalOverlay').addEventListener('click', (e) => {
             if (e.target.id === 'modalOverlay') {
                 hideModal();
+            }
+        });
+
+        // Close versions modal when clicking overlay
+        document.getElementById('versionsModal').addEventListener('click', (e) => {
+            if (e.target.id === 'versionsModal') {
+                hideVersionsModal();
             }
         });
     </script>
