@@ -190,6 +190,36 @@
             border-color: var(--accent);
         }
 
+        .tester-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .tester-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .tester-field label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--muted);
+        }
+
+        .key-selector {
+            margin-bottom: 16px;
+        }
+
+        .key-selector label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--muted);
+            margin-bottom: 8px;
+            display: block;
+        }
+
         .versions-section {
             padding: 24px;
         }
@@ -434,15 +464,31 @@
                     <p style="color: var(--muted); margin-bottom: 24px;">Test API endpoints directly from the dashboard.</p>
 
                     <div class="api-tester">
+                        <div class="key-selector">
+                            <label>API Key</label>
+                            <select class="tester-select" id="testerKeySelect">
+                                <option value="">Select an API key...</option>
+                            </select>
+                        </div>
+
                         <div class="api-tester-label">Test API Endpoint</div>
                         <div class="tester-form">
-                            <select class="tester-select" id="testerEndpoint">
-                                <option value="hello_world">hello_world - Check API key</option>
-                                <option value="get_reviews">get_reviews - List reviews</option>
-                                <option value="get_projects">get_projects - List projects</option>
-                                <option value="ai_chat">ai_chat - Send message to AI</option>
-                            </select>
-                            <textarea class="tester-textarea" id="testerBody" placeholder='{"message": "Hello"}'></textarea>
+                            <div class="tester-field">
+                                <label>Endpoint</label>
+                                <select class="tester-select" id="testerEndpoint">
+                                    <option value="hello_world">hello_world - Check API key</option>
+                                    <option value="get_reviews">get_reviews - List reviews</option>
+                                    <option value="get_review">get_review - Get single review</option>
+                                    <option value="get_projects">get_projects - List projects</option>
+                                    <option value="get_project">get_project - Get single project</option>
+                                    <option value="submit_form">submit_form - Submit form</option>
+                                    <option value="ai_chat">ai_chat - Send message to AI</option>
+                                </select>
+                            </div>
+                            <div class="tester-field">
+                                <label>Request Body (JSON)</label>
+                                <textarea class="tester-textarea" id="testerBody" placeholder='{"message": "Hello"}'></textarea>
+                            </div>
                             <button class="tester-btn" id="testApiBtn">Send Request</button>
                         </div>
                         <div class="tester-response" id="testerResponse" style="display: none;"></div>
@@ -601,9 +647,17 @@
                     `;
                 }).join('');
 
-                // Store first key for API tester
+                // Populate API key selector for tester
+                const keySelect = document.getElementById('testerKeySelect');
+                keySelect.innerHTML = '<option value="">Select an API key...</option>';
+                keys.forEach(key => {
+                    const maskedKey = key.key_value.substring(0, 10) + '•••••••••••••••';
+                    keySelect.innerHTML += `<option value="${key.key_value}">${maskedKey} (${key.key_type})</option>`;
+                });
+
+                // Select first key by default
                 if (keys.length > 0) {
-                    window.firstApiKey = keys[0].key_value;
+                    keySelect.value = keys[0].key_value;
                 }
 
                 // Load usage stats
@@ -648,9 +702,10 @@
             const seconds = Math.floor((now - date) / 1000);
             
             if (seconds < 60) return 'just now';
-            if (seconds < 3600) return Math.floor(seconds / 60) + 'h ago';
-            if (seconds < 86400) return Math.floor(seconds / 3600) + 'd ago';
-            return Math.floor(seconds / 86400) + 'w ago';
+            if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
+            if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
+            if (seconds < 604800) return Math.floor(seconds / 86400) + 'd ago';
+            return Math.floor(seconds / 604800) + 'w ago';
         }
 
         // Generate new API key
@@ -765,20 +820,26 @@
                 return;
             }
 
+            // For get_review and get_project, ensure id field
+            if ((endpoint === 'get_review' || endpoint === 'get_project') && !body.id) {
+                body.id = 1;
+            }
+
             // For ai_chat, ensure message field
             if (endpoint === 'ai_chat' && !body.message) {
                 body.message = 'Hello, what services do you offer?';
             }
 
-            // Get first API key
-            if (!window.firstApiKey) {
-                responseDiv.textContent = 'No API key available. Generate one first.';
+            // Get selected API key
+            const selectedKey = document.getElementById('testerKeySelect').value;
+            if (!selectedKey) {
+                responseDiv.textContent = 'Please select an API key first.';
                 responseDiv.className = 'tester-response error';
                 responseDiv.style.display = 'block';
                 return;
             }
 
-            const apiKey = window.firstApiKey;
+            const apiKey = selectedKey;
 
             btn.disabled = true;
             btn.textContent = 'Sending...';
@@ -811,18 +872,29 @@
         // Update placeholder based on endpoint
         document.getElementById('testerEndpoint').addEventListener('change', (e) => {
             const textarea = document.getElementById('testerBody');
-            switch (e.target.value) {
+            const endpoint = e.target.value;
+            
+            switch (endpoint) {
                 case 'hello_world':
-                    textarea.placeholder = '{}';
+                    textarea.value = '{}';
                     break;
                 case 'get_reviews':
-                    textarea.placeholder = '{}';
+                    textarea.value = '{}';
+                    break;
+                case 'get_review':
+                    textarea.value = '{\n  "id": 1\n}';
                     break;
                 case 'get_projects':
-                    textarea.placeholder = '{}';
+                    textarea.value = '{}';
+                    break;
+                case 'get_project':
+                    textarea.value = '{\n  "id": 1\n}';
+                    break;
+                case 'submit_form':
+                    textarea.value = '{\n  "form_id": "contact",\n  "data": {\n    "name": "John Doe",\n    "email": "john@example.com"\n  }\n}';
                     break;
                 case 'ai_chat':
-                    textarea.placeholder = '{"message": "Hello, what services do you offer?"}';
+                    textarea.value = '{\n  "message": "Hello, what services do you offer?"\n}';
                     break;
             }
         });
