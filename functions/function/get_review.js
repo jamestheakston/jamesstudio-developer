@@ -44,14 +44,46 @@ export async function onRequestPost(context) {
 
     const keyId = keys[0].id;
 
-    // Mock data - replace with actual database query
-    const reviews = {
-      1: { id: 1, author: 'John Doe', rating: 5, content: 'Excellent work!', date: '2024-01-15' },
-      2: { id: 2, author: 'Jane Smith', rating: 4, content: 'Great communication.', date: '2024-01-10' },
-      3: { id: 3, author: 'Bob Wilson', rating: 5, content: 'Highly recommended.', date: '2024-01-05' },
-    };
+    // Fetch reviews from jamesstudio.uk
+    let reviews = [];
+    try {
+      const siteResponse = await fetch('https://jamesstudio.uk');
+      const html = await siteResponse.text();
 
-    const review = reviews[id];
+      // Parse testimonials from HTML
+      const testimonialMatches = html.match(/Client Testimonial[\s\S]*?Just some of the incredible businesses we've worked with/);
+      
+      if (testimonialMatches) {
+        const testimonialSection = testimonialMatches[0];
+        
+        // Extract individual testimonials using pattern
+        const testimonialBlocks = testimonialSection.match(/>[^<]+<\/blockquote>\s*—\s*([^<]+)/g);
+        
+        if (testimonialBlocks) {
+          testimonialBlocks.forEach((block, index) => {
+            const contentMatch = block.match(/>[^<]+<\/blockquote>/);
+            const authorMatch = block.match(/—\s*([^<]+)/);
+            
+            if (contentMatch && authorMatch) {
+              const content = contentMatch[0].replace(/^>|<\/blockquote>$/g, '').trim();
+              const author = authorMatch[1].trim();
+              
+              reviews.push({
+                id: index + 1,
+                author: author,
+                rating: 5,
+                content: content,
+                date: '2026'
+              });
+            }
+          });
+        }
+      }
+    } catch (fetchError) {
+      console.error('Error fetching reviews from site:', fetchError);
+    }
+
+    const review = reviews.find(r => r.id === parseInt(id));
 
     if (!review) {
       return new Response(JSON.stringify({ message: 'The requested resource does not exist.', error_code: 404 }), {

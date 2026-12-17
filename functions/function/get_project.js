@@ -44,14 +44,48 @@ export async function onRequestPost(context) {
 
     const keyId = keys[0].id;
 
-    // Mock data - replace with actual database query
-    const projects = {
-      1: { id: 1, name: 'E-commerce Platform', status: 'completed', date: '2024-01-15', description: 'Full e-commerce solution with payment integration.' },
-      2: { id: 2, name: 'Portfolio Website', status: 'in_progress', date: '2024-01-10', description: 'Personal portfolio with project showcase.' },
-      3: { id: 3, name: 'Blog Integration', status: 'completed', date: '2024-01-05', description: 'CMS integration for blog content management.' },
-    };
+    // Fetch projects from jamesstudio.uk
+    let projects = [];
+    try {
+      const siteResponse = await fetch('https://jamesstudio.uk');
+      const html = await siteResponse.text();
 
-    const project = projects[id];
+      // Parse projects from HTML - look for the Portfolio section
+      const portfolioMatches = html.match(/02 \/ Portfolio[\s\S]*?Just some of the incredible businesses we've worked with/);
+      
+      if (portfolioMatches) {
+        const portfolioSection = portfolioMatches[0];
+        
+        // Extract project cards using pattern
+        const projectBlocks = portfolioSection.match(/\[([^\]]+)\][\s\S]*?### ([^\n]+)[\s\S]*?(\d{4})/g);
+        
+        if (projectBlocks) {
+          projectBlocks.forEach((block, index) => {
+            const nameMatch = block.match(/### ([^\n]+)/);
+            const yearMatch = block.match(/(\d{4})/);
+            const typeMatch = block.match(/\[([^\]]+)\]/);
+            
+            if (nameMatch && yearMatch) {
+              const name = nameMatch[1].trim();
+              const year = yearMatch[1];
+              const type = typeMatch ? typeMatch[1].trim() : 'Website';
+              
+              projects.push({
+                id: index + 1,
+                name: name,
+                type: type,
+                year: year,
+                status: 'completed'
+              });
+            }
+          });
+        }
+      }
+    } catch (fetchError) {
+      console.error('Error fetching projects from site:', fetchError);
+    }
+
+    const project = projects.find(p => p.id === parseInt(id));
 
     if (!project) {
       return new Response(JSON.stringify({ message: 'The requested resource does not exist.', error_code: 404 }), {

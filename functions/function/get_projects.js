@@ -34,12 +34,48 @@ export async function onRequestPost(context) {
 
     const keyId = keys[0].id;
 
-    // Mock data - replace with actual database query
-    const projects = [
-      { id: 1, name: 'E-commerce Platform', status: 'completed', date: '2024-01-15' },
-      { id: 2, name: 'Portfolio Website', status: 'in_progress', date: '2024-01-10' },
-      { id: 3, name: 'Blog Integration', status: 'completed', date: '2024-01-05' },
-    ];
+    // Fetch projects from jamesstudio.uk
+    let projects = [];
+    try {
+      const siteResponse = await fetch('https://jamesstudio.uk');
+      const html = await siteResponse.text();
+
+      // Parse projects from HTML - look for the Portfolio section
+      const portfolioMatches = html.match(/02 \/ Portfolio[\s\S]*?Just some of the incredible businesses we've worked with/);
+      
+      if (portfolioMatches) {
+        const portfolioSection = portfolioMatches[0];
+        
+        // Extract project cards using pattern
+        const projectBlocks = portfolioSection.match(/\[([^\]]+)\][\s\S]*?### ([^\n]+)[\s\S]*?(\d{4})/g);
+        
+        if (projectBlocks) {
+          projectBlocks.forEach((block, index) => {
+            const nameMatch = block.match(/### ([^\n]+)/);
+            const yearMatch = block.match(/(\d{4})/);
+            const typeMatch = block.match(/\[([^\]]+)\]/);
+            
+            if (nameMatch && yearMatch) {
+              const name = nameMatch[1].trim();
+              const year = yearMatch[1];
+              const type = typeMatch ? typeMatch[1].trim() : 'Website';
+              
+              projects.push({
+                id: index + 1,
+                name: name,
+                type: type,
+                year: year,
+                status: 'completed'
+              });
+            }
+          });
+        }
+      }
+    } catch (fetchError) {
+      console.error('Error fetching projects from site:', fetchError);
+      // Return empty array if fetch fails
+      projects = [];
+    }
 
     // Log usage
     await fetch(`${supabaseUrl}/rest/v1/api_usage`, {
