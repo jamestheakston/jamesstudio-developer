@@ -473,21 +473,23 @@
 
                         <div class="api-tester-label">Test API Endpoint</div>
                         <div class="tester-form">
-                            <div class="tester-field">
-                                <label>Endpoint</label>
-                                <select class="tester-select" id="testerEndpoint">
-                                    <option value="hello_world">hello_world - Check API key</option>
-                                    <option value="get_reviews">get_reviews - List reviews</option>
-                                    <option value="get_review">get_review - Get single review</option>
-                                    <option value="get_projects">get_projects - List projects</option>
-                                    <option value="get_project">get_project - Get single project</option>
-                                    <option value="submit_form">submit_form - Submit form</option>
-                                    <option value="ai_chat">ai_chat - Send message to AI</option>
-                                </select>
-                            </div>
-                            <div class="tester-field">
-                                <label>Request Body (JSON)</label>
-                                <textarea class="tester-textarea" id="testerBody" placeholder='{"message": "Hello"}'></textarea>
+                            <div class="tester-row">
+                                <div class="tester-field">
+                                    <label>Endpoint</label>
+                                    <select class="tester-select" id="testerEndpoint">
+                                        <option value="hello_world">hello_world - Check API key</option>
+                                        <option value="get_reviews">get_reviews - List reviews</option>
+                                        <option value="get_review">get_review - Get single review</option>
+                                        <option value="get_projects">get_projects - List projects</option>
+                                        <option value="get_project">get_project - Get single project</option>
+                                        <option value="submit_form">submit_form - Submit form</option>
+                                        <option value="ai_chat">ai_chat - Send message to AI</option>
+                                    </select>
+                                </div>
+                                <div class="tester-field">
+                                    <label>Request Body (JSON)</label>
+                                    <textarea class="tester-textarea" id="testerBody" placeholder='{"message": "Hello"}'></textarea>
+                                </div>
                             </div>
                             <button class="tester-btn" id="testApiBtn">Send Request</button>
                         </div>
