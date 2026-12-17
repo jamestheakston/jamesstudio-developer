@@ -40,8 +40,8 @@ export async function onRequestPost(context) {
       const siteResponse = await fetch('https://jamesstudio.uk');
       const html = await siteResponse.text();
 
-      // Parse testimonials from HTML
-      const testimonialBlocks = html.match(/<div class="testimonial-slide[\s\S]*?<\/div>\s*<\/div>/g);
+      // Parse testimonials from HTML - match each testimonial-slide block
+      const testimonialBlocks = html.match(/<div class="testimonial-slide[^>]*>[\s\S]*?<\/blockquote>/g);
       
       if (testimonialBlocks) {
         testimonialBlocks.forEach((block, index) => {
