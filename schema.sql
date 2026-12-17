@@ -174,8 +174,8 @@ GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT ALL ON TABLE public.api_keys TO authenticated;
 GRANT ALL ON TABLE public.api_usage TO authenticated;
 
--- Migration: Add secret_code column to conversations table
--- Run this if the table already exists without this column
+-- IMPORTANT: Run this migration to add secret_code column to existing conversations table
+-- This is safe to run even if the column already exists
 DO $$
 BEGIN
     IF NOT EXISTS (

@@ -23,12 +23,25 @@ export async function onRequestPost(context) {
       }
     });
 
+    if (!validateResponse.ok) {
+      const errorText = await validateResponse.text();
+      return new Response(JSON.stringify({
+        message: `Failed to validate API key: Supabase returned ${validateResponse.status}`,
+        error_code: 500,
+        function: 'ai_chat',
+        details: errorText
+      }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     let keys;
     try {
       keys = await validateResponse.json();
     } catch (jsonError) {
       return new Response(JSON.stringify({
-        message: `Failed to validate API key: ${jsonError.message}`,
+        message: `Failed to parse API key validation response: ${jsonError.message}`,
         error_code: 500,
         function: 'ai_chat',
         details: jsonError.stack || jsonError.toString()
@@ -87,12 +100,25 @@ export async function onRequestPost(context) {
         }
       });
 
+      if (!convResponse.ok) {
+        const errorText = await convResponse.text();
+        return new Response(JSON.stringify({
+          message: `Failed to fetch conversation: Supabase returned ${convResponse.status}`,
+          error_code: 500,
+          function: 'ai_chat',
+          details: errorText
+        }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+
       let convs;
       try {
         convs = await convResponse.json();
       } catch (jsonError) {
         return new Response(JSON.stringify({
-          message: `Failed to fetch conversation: ${jsonError.message}`,
+          message: `Failed to parse conversation fetch response: ${jsonError.message}`,
           error_code: 500,
           function: 'ai_chat',
           details: jsonError.stack || jsonError.toString()
@@ -152,12 +178,25 @@ export async function onRequestPost(context) {
         })
       });
 
+      if (!createConvResponse.ok) {
+        const errorText = await createConvResponse.text();
+        return new Response(JSON.stringify({
+          message: `Failed to create conversation: Supabase returned ${createConvResponse.status}`,
+          error_code: 500,
+          function: 'ai_chat',
+          details: errorText
+        }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+
       let newConvs;
       try {
         newConvs = await createConvResponse.json();
       } catch (jsonError) {
         return new Response(JSON.stringify({
-          message: `Failed to create conversation: ${jsonError.message}`,
+          message: `Failed to parse conversation creation response: ${jsonError.message}`,
           error_code: 500,
           function: 'ai_chat',
           details: jsonError.stack || jsonError.toString()
