@@ -479,6 +479,11 @@
                     `;
                 }).join('');
 
+                // Store first key for API tester
+                if (keys.length > 0) {
+                    window.firstApiKey = keys[0].key_value;
+                }
+
                 // Load usage stats
                 loadUsageStats(user.id);
 
