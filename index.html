@@ -166,7 +166,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14
   <header class="nav">
     <a class="brand" href="#top"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
     <ul>
-      <li><a href="#quickstart">Quickstart</a></li>
+      <li><a href="signin.html">Quickstart</a></li>
       <li><a href="https://docs.jamesstudio.uk">View Docs</a></li>
 
       <li><a href="#changelog">Changelog</a></li>
@@ -187,7 +187,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14
         <h1>Interact with James Studio.</h1>
         <p class="sub">The James Studio API allows a developer to programmatically interact with our website. You can view reviews, view projects, send forms, interact with our AI, and more.</p>
         <div class="cta">
-          <a class="btn btn-dark" href="#quickstart">Start building
+          <a class="btn btn-dark" href="signin.html">Start building
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
           <a class="btn" href="https://docs.jamesstudio.uk">View Docs</a>
         </div>
@@ -255,7 +255,7 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14
       <p class="lede">Get your API key and start interacting with James Studio programmatically.</p>
       <div class="qs">
         <div class="qs-steps">
-          <div class="qs-step"><div class="n">Step 1</div><h3>Get an API key</h3><p>Create a key in your dashboard to authenticate your requests.</p></div>
+          <div class="qs-step"><div class="n">Step 1</div><h3>Get an API key</h3><p><a href="signin.html" style="color:var(--accent-ink);">Sign in</a> to your dashboard to create an API key.</p></div>
           <div class="qs-step"><div class="n">Step 2</div><h3>Make a request</h3><p>Send a POST request to the function endpoint with your parameters.</p></div>
           <div class="qs-step"><div class="n">Step 3</div><h3>Explore</h3><p>Check out the documentation for all available functions and features.</p></div>
         </div>
@@ -266,10 +266,10 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14
               <button>Node</button>
               <button>Python</button>
             </div>
-            <button class="copy" type="button">Copy</button>
+            <button class="copy" type="button" data-copy='curl -X POST https://your-domain.com/function/hello_world\n  -H "Authorization: Bearer YOUR_API_KEY"\n  -H "Content-Type: application/json"'>Copy</button>
           </div>
           <pre><span class="c"># Send your first request</span>
-curl -X POST https://developer.jamesstudio.uk/function/hello_world \
+curl -X POST https://your-domain.com/function/hello_world \
   -H <span class="s">"Authorization: Bearer YOUR_API_KEY"</span> \
   -H <span class="s">"Content-Type: application/json"</span></pre>
         </div>
@@ -283,37 +283,37 @@ curl -X POST https://developer.jamesstudio.uk/function/hello_world \
       <div class="eps">
         <div class="ep">
           <span class="m">POST</span>
-          <code>/function/hello_world</code>
+          <code>https://your-domain.com/function/hello_world</code>
           <span>Check that your API key is configured correctly</span>
         </div>
         <div class="ep">
           <span class="m">POST</span>
-          <code>/function/get_reviews</code>
+          <code>https://your-domain.com/function/get_reviews</code>
           <span>List all reviews</span>
         </div>
         <div class="ep">
           <span class="m">POST</span>
-          <code>/function/get_review</code>
+          <code>https://your-domain.com/function/get_review</code>
           <span>Get a single review by ID</span>
         </div>
         <div class="ep">
           <span class="m">POST</span>
-          <code>/function/get_projects</code>
+          <code>https://your-domain.com/function/get_projects</code>
           <span>List all projects</span>
         </div>
         <div class="ep">
           <span class="m">POST</span>
-          <code>/function/get_project</code>
+          <code>https://your-domain.com/function/get_project</code>
           <span>Get a single project by ID</span>
         </div>
         <div class="ep">
           <span class="m">POST</span>
-          <code>/function/submit_form</code>
+          <code>https://your-domain.com/function/submit_form</code>
           <span>Submit a form on behalf of a user</span>
         </div>
         <div class="ep">
           <span class="m">POST</span>
-          <code>/function/ai_chat</code>
+          <code>https://your-domain.com/function/ai_chat</code>
           <span>Send a message to the James Studio AI</span>
         </div>
       </div>
@@ -327,7 +327,7 @@ curl -X POST https://developer.jamesstudio.uk/function/hello_world \
         <div class="eyebrow">Ready to build?</div>
         <h2>Get your free API key and start interacting with James Studio.</h2>
       </div>
-      <a class="btn btn-dark" href="#quickstart">Get API key
+      <a class="btn btn-dark" href="signin.html">Get API key
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
       </a>
     </div>
@@ -349,6 +349,13 @@ curl -X POST https://developer.jamesstudio.uk/function/hello_world \
   themeBtn.addEventListener('click', () => {
     isDark = !isDark;
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  });
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      navigator.clipboard.writeText(btn.dataset.copy);
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 1500);
+    });
   });
 </script>
 </body></html>
