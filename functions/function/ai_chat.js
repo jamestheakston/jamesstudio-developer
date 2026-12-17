@@ -11,8 +11,8 @@ export async function onRequestPost(context) {
   }
 
   const apiKey = authHeader.replace('Bearer ', '');
-  const supabaseUrl = env.SUPABASE_URL || import.meta.env.SUPABASE_URL || 'https://pkqkqijmohbvfxxnzhyy.supabase.co';
-  const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || import.meta.env.SUPABASE_SERVICE_ROLE_KEY || 'YOUR_SERVICE_ROLE_KEY';
+  const supabaseUrl = env.SUPABASE_URL;
+  const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY;
 
   try {
     // Validate API key
@@ -68,15 +68,15 @@ export async function onRequestPost(context) {
       });
     }
 
-    if (!env.GROQ_API_KEY && !import.meta.env.GROQ_API_KEY) {
+    if (!env.GROQ_API_KEY) {
       console.error('GROQ_API_KEY not configured');
-      return new Response(JSON.stringify({ message: 'GROQ_API_KEY not configured. Please add it to Cloudflare Pages Environment Variables.', error_code: 500 }), {
+      return new Response(JSON.stringify({ message: 'GROQ_API_KEY not configured', error_code: 500 }), {
         status: 500,
         headers: { 'Content-Type': 'application/json' }
       });
     }
 
-    const groqApiKey = env.GROQ_API_KEY || import.meta.env.GROQ_API_KEY;
+    const groqApiKey = env.GROQ_API_KEY;
 
     // Build messages array for Groq API
     const apiMessages = [
