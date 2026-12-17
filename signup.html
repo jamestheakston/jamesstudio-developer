@@ -152,9 +152,37 @@
             .signup-card { padding: 32px 24px; }
             .signup-card h1 { font-size: 28px; }
         }
+
+        .background-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: 
+                radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 50%),
+                var(--bg);
+        }
+
+        .background-pattern::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(22, 179, 100, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(22, 179, 100, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            mask-image: radial-gradient(circle at center, black 30%, transparent 70%);
+        }
     </style>
 </head>
 <body>
+    <div class="background-pattern"></div>
     <div class="wrap">
         <header class="nav">
             <a class="brand" href="index.html"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
