@@ -70,10 +70,13 @@
         .btn:hover { border-color: var(--faint); }
         .btn-sm { height: 36px; padding: 0 14px; font-size: 13.5px; }
 
+        .brand-mark { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), #b4ee6a); display: grid; place-items: center; color: #04210f; font: 600 12px var(--serif); }
+
         .dashboard { display: grid; grid-template-columns: 220px 1fr; gap: 32px; padding: 40px 0; min-height: calc(100vh - 68px); }
 
         .sidebar { padding-right: 16px; }
         .sidebar-logo { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--fg); font-size: 16px; margin-bottom: 24px; }
+        .brand-mark { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), #b4ee6a); display: grid; place-items: center; color: #04210f; font: 600 12px var(--serif); }
         .sidebar-label { font: 500 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 8px 0 4px; }
         .sidebar-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; cursor: pointer; color: var(--muted); transition: all 0.2s; }
         .sidebar-item:hover { background: var(--bg-soft); color: var(--fg); }
@@ -328,7 +331,7 @@
     <div class="wrap">
         <div class="dashboard">
             <aside class="sidebar">
-                <div class="sidebar-logo"><span class="brand-mark" style="width:18px;height:18px;font-size:10px;border-radius:6px">J</span>Dashboard</div>
+                <div class="sidebar-logo"><span class="brand-mark">J</span>Dashboard</div>
                 <div class="sidebar-label">Overview</div>
                 <div class="sidebar-item active" data-section="api-keys">API Keys</div>
                 <div class="sidebar-item" data-section="test">Test</div>
