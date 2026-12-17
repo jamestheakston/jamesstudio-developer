@@ -97,6 +97,86 @@
         .usage-fill { height: 100%; background: var(--accent); border-radius: 4px; width: 28%; }
 
         .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+
+        .api-tester {
+            margin-top: 32px;
+            padding: 24px;
+            background: var(--bg-soft);
+            border-radius: 12px;
+            border: 1px solid var(--line);
+        }
+
+        .api-tester-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--fg);
+            margin-bottom: 16px;
+        }
+
+        .tester-form {
+            display: grid;
+            gap: 12px;
+        }
+
+        .tester-select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--fg);
+            font-size: 14px;
+        }
+
+        .tester-textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--fg);
+            font-size: 13px;
+            font-family: monospace;
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .tester-btn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .tester-btn:hover { opacity: 0.9; }
+        .tester-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .tester-response {
+            margin-top: 16px;
+            padding: 12px;
+            background: var(--card);
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .tester-response.error {
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        .tester-response.success {
+            border-color: var(--accent);
+        }
         .empty-state h3 { font-size: 20px; margin-bottom: 8px; color: var(--fg); }
 
         @media (max-width: 768px) {
@@ -258,6 +338,21 @@
                     <div class="usage-bar">
                         <div class="usage-fill" id="usageFill"></div>
                     </div>
+                </div>
+
+                <div class="api-tester">
+                    <div class="api-tester-label">Test API Endpoint</div>
+                    <div class="tester-form">
+                        <select class="tester-select" id="testerEndpoint">
+                            <option value="hello_world">hello_world - Check API key</option>
+                            <option value="get_reviews">get_reviews - List reviews</option>
+                            <option value="get_projects">get_projects - List projects</option>
+                            <option value="ai_chat">ai_chat - Send message to AI</option>
+                        </select>
+                        <textarea class="tester-textarea" id="testerBody" placeholder='{"message": "Hello"}'></textarea>
+                        <button class="tester-btn" id="testApiBtn">Send Request</button>
+                    </div>
+                    <div class="tester-response" id="testerResponse" style="display: none;"></div>
                 </div>
             </main>
         </div>
@@ -513,6 +608,87 @@
         document.getElementById('signOutBtn').addEventListener('click', async () => {
             await SupabaseClient.auth.signOut();
             window.location.href = 'signin.html';
+        });
+
+        // API Tester
+        document.getElementById('testApiBtn').addEventListener('click', async () => {
+            const endpoint = document.getElementById('testerEndpoint').value;
+            const bodyText = document.getElementById('testerBody').value;
+            const responseDiv = document.getElementById('testerResponse');
+            const btn = document.getElementById('testApiBtn');
+
+            let body = {};
+            try {
+                if (bodyText.trim()) {
+                    body = JSON.parse(bodyText);
+                }
+            } catch (e) {
+                responseDiv.textContent = 'Invalid JSON in request body';
+                responseDiv.className = 'tester-response error';
+                responseDiv.style.display = 'block';
+                return;
+            }
+
+            // For ai_chat, ensure message field
+            if (endpoint === 'ai_chat' && !body.message) {
+                body.message = 'Hello, what services do you offer?';
+            }
+
+            // Get first API key
+            if (!window.firstApiKey) {
+                responseDiv.textContent = 'No API key available. Generate one first.';
+                responseDiv.className = 'tester-response error';
+                responseDiv.style.display = 'block';
+                return;
+            }
+
+            const apiKey = window.firstApiKey;
+
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            responseDiv.style.display = 'block';
+            responseDiv.textContent = 'Loading...';
+            responseDiv.className = 'tester-response';
+
+            try {
+                const response = await fetch(`https://developer.jamesstudio.uk/function/${endpoint}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await response.json();
+                responseDiv.textContent = JSON.stringify(data, null, 2);
+                responseDiv.className = response.ok ? 'tester-response success' : 'tester-response error';
+            } catch (error) {
+                responseDiv.textContent = `Error: ${error.message}`;
+                responseDiv.className = 'tester-response error';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Send Request';
+            }
+        });
+
+        // Update placeholder based on endpoint
+        document.getElementById('testerEndpoint').addEventListener('change', (e) => {
+            const textarea = document.getElementById('testerBody');
+            switch (e.target.value) {
+                case 'hello_world':
+                    textarea.placeholder = '{}';
+                    break;
+                case 'get_reviews':
+                    textarea.placeholder = '{}';
+                    break;
+                case 'get_projects':
+                    textarea.placeholder = '{}';
+                    break;
+                case 'ai_chat':
+                    textarea.placeholder = '{"message": "Hello, what services do you offer?"}';
+                    break;
+            }
         });
 
         // Initialize
