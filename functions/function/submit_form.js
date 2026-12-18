@@ -21,7 +21,7 @@ export async function onRequestPost(context) {
   }
 
   const apiKey = authHeader.replace('Bearer ', '');
-
+  const requestStartTime = Date.now();
   const requestStartTime = Date.now();  const supabaseUrl = env.SUPABASE_URL;
   const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -153,7 +153,7 @@ export async function onRequestPost(context) {
     // Process form submission - replace with actual form handling logic
     // This would typically save to a database or send an email
 
-    // Log usage
+  const responseTime = Date.now() - requestStartTime;    // Log usage
     await fetch(`${supabaseUrl}/rest/v1/api_usage`, {
       method: 'POST',
       headers: {

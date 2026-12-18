@@ -1972,7 +1972,7 @@
                 }
 
                 // Load usage stats from api_usage table (accurate count)
-                loadUsageFromTable();
+                await loadUsageFromTable();
 
             } catch (error) {
                 console.error('Error loading API keys:', error);
@@ -3411,8 +3411,8 @@
         });
 
         // Refresh usage button
-        document.getElementById('refreshUsageBtn').addEventListener('click', () => {
-            loadUsageFromTable();
+        document.getElementById('refreshUsageBtn').addEventListener('click', async () => {
+            await loadUsageFromTable();
         });
 
         // View unknown connections button
@@ -3762,7 +3762,7 @@
 
             showToast('Usage Renewed', `Your usage has been reset. ${newRemaining} renews remaining.`);
             hideRenewModal();
-            loadUsageFromTable();
+            await loadUsageFromTable();
         }
 
         async function resetMonthlyUsage() {
