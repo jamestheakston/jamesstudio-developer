@@ -11,7 +11,8 @@ export async function onRequestPost(context) {
   }
 
   const apiKey = authHeader.replace('Bearer ', '');
-  const supabaseUrl = env.SUPABASE_URL;
+
+  const requestStartTime = Date.now();  const supabaseUrl = env.SUPABASE_URL;
   const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY;
   
   try {
@@ -86,7 +87,7 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ p_user_id: userId })
+      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({ p_user_id: userId })
     });
 
     let monthlyUsage = 0;
@@ -158,13 +159,14 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
+      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({
         api_key_id: keyId,
         user_id: userId,
         function_name: 'get_projects',
         status: 'success',
         origin: request.headers.get('origin') || request.headers.get('referer') || null,
-        user_agent: request.headers.get('user-agent') || null
+        user_agent: request.headers.get('user-agent') || null,
+        response_time_ms: responseTime
       })
     });
 
@@ -176,7 +178,7 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ p_key_value: apiKey })
+      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({ p_key_value: apiKey })
     });
 
     return new Response(JSON.stringify({

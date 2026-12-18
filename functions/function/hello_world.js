@@ -15,6 +15,7 @@ export async function onRequestPost(context) {
   // Validate API key with Supabase
   const supabaseUrl = env.SUPABASE_URL;
   const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  const requestStartTime = Date.now();
 
   try {
     const validateResponse = await fetch(`${supabaseUrl}/rest/v1/api_keys?key_value=eq.${apiKey}&is_active=eq.true&select=id,user_id,restriction_mode,allowed_origins`, {
@@ -115,6 +116,7 @@ export async function onRequestPost(context) {
     }
 
     // Log usage
+    const responseTime = Date.now() - requestStartTime;
     await fetch(`${supabaseUrl}/rest/v1/api_usage`, {
       method: 'POST',
       headers: {
@@ -128,7 +130,8 @@ export async function onRequestPost(context) {
         function_name: 'hello_world',
         status: 'success',
         origin: request.headers.get('origin') || request.headers.get('referer') || null,
-        user_agent: request.headers.get('user-agent') || null
+        user_agent: request.headers.get('user-agent') || null,
+        response_time_ms: responseTime
       })
     });
 

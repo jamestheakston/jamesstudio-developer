@@ -11,7 +11,8 @@ export async function onRequestPost(context) {
   }
 
   const apiKey = authHeader.replace('Bearer ', '');
-  const supabaseUrl = env.SUPABASE_URL;
+
+  const requestStartTime = Date.now();  const supabaseUrl = env.SUPABASE_URL;
   const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY;
 
   try {
@@ -112,7 +113,7 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ p_user_id: userId })
+      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({ p_user_id: userId })
     });
 
     let monthlyUsage = 0;
@@ -248,7 +249,7 @@ export async function onRequestPost(context) {
           'Content-Type': 'application/json',
           'Prefer': 'return=representation'
         },
-        body: JSON.stringify({
+      const responseTime = Date.now() - requestStartTime;        body: JSON.stringify({
           user_id: userId,
           title: message.substring(0, 50),
           secret_code: secretCode
@@ -293,7 +294,7 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
+      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({
         conversation_id: conversation.id,
         role: 'user',
         content: message
@@ -364,7 +365,7 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
         'Authorization': `Bearer ${env.GROQ_API_KEY}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
+      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({
         model: 'openai/gpt-oss-20b',
         messages: apiMessages,
         temperature: 0.7,
@@ -435,7 +436,7 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
+      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({
         conversation_id: conversation.id,
         role: 'assistant',
         content: aiResponse
@@ -450,7 +451,7 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
+      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({
         updated_at: new Date().toISOString()
       })
     });
@@ -463,13 +464,14 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
+      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({
         api_key_id: keyId,
         user_id: userId,
         function_name: 'ai_chat',
         status: 'success',
         origin: request.headers.get('origin') || request.headers.get('referer') || null,
-        user_agent: request.headers.get('user-agent') || null
+        user_agent: request.headers.get('user-agent') || null,
+        response_time_ms: responseTime
       })
     });
 
@@ -481,7 +483,7 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ p_key_value: apiKey })
+      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({ p_key_value: apiKey })
     });
 
     return new Response(JSON.stringify({

@@ -856,6 +856,93 @@
             }
         }
 
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .analytics-card {
+            background: var(--bg-soft);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .analytics-label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .analytics-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--fg);
+        }
+
+        .analytics-section {
+            background: var(--bg-soft);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        #usageChartCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .endpoints-list, .peak-times-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .endpoint-item, .peak-time-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--card);
+            border-radius: 8px;
+            border: 1px solid var(--line);
+        }
+
+        .endpoint-name, .peak-time-label {
+            font-size: 14px;
+            color: var(--fg);
+            font-weight: 500;
+        }
+
+        .endpoint-count, .peak-time-value {
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .endpoint-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-soft);
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .endpoint-bar-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
         .connection-actions {
             display: flex;
             gap: 6px;
@@ -1265,6 +1352,7 @@
                 <div class="sidebar-label">Overview</div>
                 <div class="sidebar-item active" data-section="api-keys">API Keys</div>
                 <div class="sidebar-item" data-section="test">Test</div>
+                <div class="sidebar-item" data-section="analytics">Analytics</div>
                 <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
                 <div class="sidebar-item" id="accountBtn" data-section="account">Account</div>
                 <div class="sidebar-item" id="olderVersionsBtn">Older Versions</div>
@@ -1391,6 +1479,49 @@
                             <button class="tester-btn" id="testApiBtn">Send Request</button>
                         </div>
                         <div class="tester-response" id="testerResponse" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="section" id="section-analytics">
+                    <div class="section-header">
+                        <h1 class="section-title">Analytics</h1>
+                    </div>
+                    <p style="color: var(--muted); margin-bottom: 24px;">View your API usage analytics and performance metrics.</p>
+
+                    <div class="analytics-grid">
+                        <div class="analytics-card">
+                            <div class="analytics-label">Total Requests (This Month)</div>
+                            <div class="analytics-value" id="analyticsTotalRequests">0</div>
+                        </div>
+                        <div class="analytics-card">
+                            <div class="analytics-label">Average Response Time</div>
+                            <div class="analytics-value" id="analyticsAvgResponseTime">0ms</div>
+                        </div>
+                        <div class="analytics-card">
+                            <div class="analytics-label">Error Rate</div>
+                            <div class="analytics-value" id="analyticsErrorRate">0%</div>
+                        </div>
+                        <div class="analytics-card">
+                            <div class="analytics-label">Success Rate</div>
+                            <div class="analytics-value" id="analyticsSuccessRate">100%</div>
+                        </div>
+                    </div>
+
+                    <div class="analytics-section">
+                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px;">Usage Over Time (Last 7 Days)</h3>
+                        <div class="chart-container" id="usageChart">
+                            <canvas id="usageChartCanvas"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="analytics-section">
+                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px;">Most Used Endpoints</h3>
+                        <div class="endpoints-list" id="endpointsList"></div>
+                    </div>
+
+                    <div class="analytics-section">
+                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px;">Peak Usage Times</h3>
+                        <div class="peak-times-list" id="peakTimesList"></div>
                     </div>
                 </div>
 
@@ -2235,6 +2366,11 @@
                 // Show/hide sections
                 document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
                 document.getElementById(`section-${section}`).classList.add('active');
+
+                // Load analytics if switching to analytics section
+                if (section === 'analytics') {
+                    loadAnalytics();
+                }
             });
         });
 
@@ -3449,6 +3585,190 @@
                     showModal('Error', 'Failed to save allowed domains.');
                 }
             }
+        }
+
+        // Load analytics data
+        async function loadAnalytics() {
+            try {
+                if (!cachedUser) return;
+
+                // Get start of current month
+                const now = new Date();
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                const startOfMonthISO = startOfMonth.toISOString();
+
+                // Get usage data for current month
+                const { data: usageData, error } = await SupabaseClient
+                    .from('api_usage')
+                    .select('*')
+                    .eq('user_id', cachedUser.id)
+                    .gte('request_timestamp', startOfMonthISO)
+                    .order('request_timestamp', { ascending: true });
+
+                if (error) throw error;
+
+                const requests = usageData || [];
+
+                // Calculate total requests
+                const totalRequests = requests.length;
+                document.getElementById('analyticsTotalRequests').textContent = totalRequests.toLocaleString();
+
+                // Calculate average response time
+                const responseTimes = requests.filter(r => r.response_time_ms).map(r => r.response_time_ms);
+                const avgResponseTime = responseTimes.length > 0
+                    ? Math.round(responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length)
+                    : 0;
+                document.getElementById('analyticsAvgResponseTime').textContent = avgResponseTime + 'ms';
+
+                // Calculate error rate
+                const errors = requests.filter(r => r.status === 'error').length;
+                const errorRate = totalRequests > 0 ? ((errors / totalRequests) * 100).toFixed(1) : 0;
+                document.getElementById('analyticsErrorRate').textContent = errorRate + '%';
+                document.getElementById('analyticsSuccessRate').textContent = (100 - parseFloat(errorRate)).toFixed(1) + '%';
+
+                // Generate usage chart (last 7 days)
+                drawUsageChart(requests);
+
+                // Generate most used endpoints
+                generateEndpointsList(requests);
+
+                // Generate peak usage times
+                generatePeakTimesList(requests);
+
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                }
+            }
+        }
+
+        // Draw usage chart
+        function drawUsageChart(requests) {
+            const canvas = document.getElementById('usageChartCanvas');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+
+            // Get last 7 days
+            const days = [];
+            const counts = [];
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                date.setHours(0, 0, 0, 0);
+                const nextDate = new Date(date);
+                nextDate.setDate(nextDate.getDate() + 1);
+
+                const dayRequests = requests.filter(r => {
+                    const reqDate = new Date(r.request_timestamp);
+                    return reqDate >= date && reqDate < nextDate;
+                });
+
+                days.push(date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+                counts.push(dayRequests.length);
+            }
+
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const padding = 40;
+            const chartWidth = canvas.width - padding * 2;
+            const chartHeight = canvas.height - padding * 2;
+            const maxCount = Math.max(...counts, 1);
+
+            // Get theme colors from computed styles
+            const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#22c55e';
+            const mutedColor = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#6b7280';
+            const fgColor = getComputedStyle(document.documentElement).getPropertyValue('--fg').trim() || '#111827';
+
+            // Draw bars
+            const barWidth = chartWidth / 7 - 10;
+            days.forEach((day, i) => {
+                const x = padding + i * (chartWidth / 7) + 5;
+                const barHeight = (counts[i] / maxCount) * chartHeight;
+                const y = canvas.height - padding - barHeight;
+
+                // Draw bar
+                ctx.fillStyle = accentColor;
+                ctx.fillRect(x, y, barWidth, barHeight);
+
+                // Draw day label
+                ctx.fillStyle = mutedColor;
+                ctx.font = '11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(day, x + barWidth / 2, canvas.height - padding + 15);
+
+                // Draw count label
+                ctx.fillStyle = fgColor;
+                ctx.fillText(counts[i], x + barWidth / 2, y - 5);
+            });
+        }
+
+        // Generate most used endpoints list
+        function generateEndpointsList(requests) {
+            const endpointCounts = {};
+            requests.forEach(r => {
+                endpointCounts[r.function_name] = (endpointCounts[r.function_name] || 0) + 1;
+            });
+
+            const sorted = Object.entries(endpointCounts).sort((a, b) => b[1] - a[1]);
+            const maxCount = sorted.length > 0 ? sorted[0][1] : 1;
+
+            const list = document.getElementById('endpointsList');
+            if (sorted.length === 0) {
+                list.innerHTML = '<p style="color: var(--muted); font-size: 13px;">No usage data yet.</p>';
+                return;
+            }
+
+            list.innerHTML = sorted.map(([name, count]) => {
+                const percentage = (count / maxCount) * 100;
+                return `
+                    <div class="endpoint-item">
+                        <div style="flex: 1;">
+                            <div class="endpoint-name">${escapeHtml(name)}</div>
+                            <div class="endpoint-bar">
+                                <div class="endpoint-bar-fill" style="width: ${percentage}%"></div>
+                            </div>
+                        </div>
+                        <div class="endpoint-count">${count.toLocaleString()} requests</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Generate peak usage times list
+        function generatePeakTimesList(requests) {
+            const hourCounts = new Array(24).fill(0);
+            requests.forEach(r => {
+                const hour = new Date(r.request_timestamp).getHours();
+                hourCounts[hour]++;
+            });
+
+            const sorted = hourCounts
+                .map((count, hour) => ({ hour, count }))
+                .filter(h => h.count > 0)
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 5);
+
+            const list = document.getElementById('peakTimesList');
+            if (sorted.length === 0) {
+                list.innerHTML = '<p style="color: var(--muted); font-size: 13px;">No usage data yet.</p>';
+                return;
+            }
+
+            list.innerHTML = sorted.map(({ hour, count }) => {
+                const timeLabel = hour === 0 ? '12 AM' : hour < 12 ? `${hour} AM` : hour === 12 ? '12 PM' : `${hour - 12} PM`;
+                return `
+                    <div class="peak-time-item">
+                        <div class="peak-time-label">${timeLabel}</div>
+                        <div class="peak-time-value">${count.toLocaleString()} requests</div>
+                    </div>
+                `;
+            }).join('');
         }
     </script>
 </body>

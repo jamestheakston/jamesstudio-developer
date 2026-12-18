@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS public.api_usage (
     error_code INTEGER,
     request_timestamp TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     origin TEXT,
-    user_agent TEXT
+    user_agent TEXT,
+    response_time_ms INTEGER
 );
 
 -- Create index for faster lookups by key value
@@ -263,6 +264,19 @@ WHERE user_id IS NULL;
 
 -- Set NOT NULL constraint after updating existing records
 ALTER TABLE public.api_usage ALTER COLUMN user_id SET NOT NULL;
+
+-- IMPORTANT: Migration to add response_time_ms column for analytics
+-- This is safe to run even if the column already exists
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'api_usage'
+        AND column_name = 'response_time_ms'
+    ) THEN
+        ALTER TABLE public.api_usage ADD COLUMN response_time_ms INTEGER;
+    END IF;
+END $$;
 
 -- Create user_preferences table for account settings
 CREATE TABLE IF NOT EXISTS public.user_preferences (
