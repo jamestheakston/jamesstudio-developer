@@ -1982,6 +1982,42 @@
                    ua.includes('http-client');
         }
 
+        // Detect OS from User-Agent
+        function detectOS(userAgent) {
+            if (! userAgent) return 'Unknown';
+            const ua = userAgent.toLowerCase();
+
+            if (ua.includes('windows nt 10.0') || ua.includes('windows nt 11.0')) return 'Windows 10/11';
+            if (ua.includes('windows nt 6.3')) return 'Windows 8.1';
+            if (ua.includes('windows nt 6.2')) return 'Windows 8';
+            if (ua.includes('windows nt 6.1')) return 'Windows 7';
+            if (ua.includes('windows nt 6.0')) return 'Windows Vista';
+            if (ua.includes('windows nt 5.1')) return 'Windows XP';
+            if (ua.includes('windows')) return 'Windows';
+
+            if (ua.includes('mac os x') || ua.includes('macos')) {
+                const match = ua.match(/mac os x (\d+)[_.](\d+)/);
+                if (match) {
+                    return `macOS ${match[1]}.${match[2]}`;
+                }
+                return 'macOS';
+            }
+
+            if (ua.includes('iphone')) return 'iOS';
+            if (ua.includes('ipad')) return 'iPadOS';
+            if (ua.includes('android')) return 'Android';
+
+            if (ua.includes('linux')) {
+                if (ua.includes('ubuntu')) return 'Linux (Ubuntu)';
+                if (ua.includes('fedora')) return 'Linux (Fedora)';
+                if (ua.includes('debian')) return 'Linux (Debian)';
+                if (ua.includes('arch')) return 'Linux (Arch)';
+                return 'Linux';
+            }
+
+            return 'Unknown';
+        }
+
         // Get favicon URL for domain
         function getFaviconUrl(domain) {
             return `https://www.google.com/s2/favicons?domain=${domain}&sz=28`;
@@ -2019,17 +2055,20 @@
                     return;
                 }
 
-                // Group by domain and track if terminal
+                // Group by domain and track if terminal and OS
                 const domainCounts = {};
                 const domainFirstSeen = {};
                 const domainUsageIds = {};
                 const domainIsTerminal = {};
+                const domainOS = {};
 
                 usage.forEach(u => {
                     const domain = extractDomain(u.origin);
                     const terminal = isTerminal(u.user_agent);
+                    const os = detectOS(u.user_agent);
                     domainCounts[domain] = (domainCounts[domain] || 0) + 1;
                     domainIsTerminal[domain] = domainIsTerminal[domain] || terminal;
+                    domainOS[domain] = os;
                     if (!domainFirstSeen[domain] || new Date(u.request_timestamp) > new Date(domainFirstSeen[domain])) {
                         domainFirstSeen[domain] = u.request_timestamp;
                     }
@@ -2045,6 +2084,7 @@
                     const lastSeen = new Date(domainFirstSeen[domain]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
                     const isUnknown = domain === 'Unknown' || domain === 'null' || !domain;
                     const isTerminal = domainIsTerminal[domain];
+                    const os = domainOS[domain] || 'Unknown';
                     const item = document.createElement('div');
                     item.className = 'connection-item';
 
@@ -2065,6 +2105,11 @@
                     } else if (isUnknown) {
                         domainDisplay = 'Unknown';
                         helperHtml = `<div class="connection-helper">Most Likely: External Connection</div>`;
+                    }
+
+                    // Add OS info if available and not unknown
+                    if (os !== 'Unknown' && !isUnknown) {
+                        helperHtml += `<div class="connection-helper" style="margin-top: 2px;">OS: ${escapeHtml(os)}</div>`;
                     }
 
                     // Apply custom display name if set
