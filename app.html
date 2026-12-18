@@ -1117,7 +1117,8 @@
                     </div>
 
                     <div class="usage-card">
-                        <div class="usage-label">Usage this month <button class="usage-refresh-btn" id="refreshUsageBtn" data-tooltip="Refresh usage" tabindex="0" aria-label="Refresh usage"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i></button></div>
+                        <div class="usage-label">Total Usage this month <button class="usage-refresh-btn" id="refreshUsageBtn" data-tooltip="Refresh usage" tabindex="0" aria-label="Refresh usage"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i></button></div>
+                        <div style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">Usage</div>
                         <div class="usage-value">
                             <span class="usage-number" id="usageCount">0</span>
                             <span class="usage-total">/ 10,000 requests</span>
@@ -1125,15 +1126,16 @@
                         <div class="usage-bar">
                             <div class="usage-fill" id="usageFill"></div>
                         </div>
-                        <div class="usage-warning" id="usageWarning" style="display: none;">
-                            You've reached your limit. API requests will be blocked at 15,000 requests.
-                        </div>
-                        <div class="usage-bar" style="margin-top: 8px;">
+                        <div style="font-size: 12px; color: var(--muted); margin-top: 8px; margin-bottom: 4px;">Layover Usage</div>
+                        <div class="usage-bar">
                             <div class="usage-fill" id="usageFillLimit"></div>
                         </div>
                         <div class="usage-value" style="margin-top: 4px;">
                             <span class="usage-number" id="usageCountLimit">0</span>
                             <span class="usage-total">/ 15,000 requests</span>
+                        </div>
+                        <div class="usage-warning" id="usageWarning" style="display: none;">
+                            You've reached your limit. API requests will be blocked at 15,000 requests.
                         </div>
                     </div>
 
@@ -2134,13 +2136,13 @@
                     const count = conn.request_count;
                     const lastSeen = new Date(conn.last_seen).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
                     const isUnknown = domain === 'Unknown' || domain === 'null' || !domain;
-                    const isTerminalVal = isTerminal(conn.user_agent);
+                    const isTerminalResult = isTerminal(conn.user_agent);
                     const os = detectOS(conn.user_agent);
                     const item = document.createElement('div');
                     item.className = 'connection-item';
 
                     let faviconHtml;
-                    if (isTerminalVal) {
+                    if (isTerminalResult) {
                         faviconHtml = '<i data-lucide="terminal" style="width:14px;height:14px;color:var(--accent);"></i>';
                     } else if (isUnknown) {
                         faviconHtml = '<i data-lucide="help-circle" style="width:14px;height:14px;color:var(--muted);"></i>';
@@ -2150,7 +2152,7 @@
 
                     let domainDisplay = domain;
                     let helperHtml = '';
-                    if (isTerminalVal) {
+                    if (isTerminalResult) {
                         domainDisplay = 'Terminal or online \'curl\' tool';
                         helperHtml = `<div class="connection-helper">Detected via User-Agent</div>`;
                     } else if (isUnknown) {
