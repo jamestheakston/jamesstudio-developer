@@ -38,6 +38,25 @@ export async function onRequestPost(context) {
     const restrictionMode = keys[0].restriction_mode || 'unrestricted';
     const allowedOrigins = keys[0].allowed_origins || [];
 
+    // Check if user has auto-block enabled (block at 10,000 instead of 15,000)
+    let autoBlockAtLimit = false;
+    try {
+      const prefResponse = await fetch(`${supabaseUrl}/rest/v1/user_preferences?user_id=eq.${userId}&select=auto_block_at_limit`, {
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`
+        }
+      });
+      if (prefResponse.ok) {
+        const prefs = await prefResponse.json();
+        if (prefs && prefs.length > 0) {
+          autoBlockAtLimit = prefs[0].auto_block_at_limit || false;
+        }
+      }
+    } catch (e) {
+      console.error('Error fetching user preferences:', e);
+    }
+
     // Check origin restriction
     if (restrictionMode === 'restricted') {
       const origin = request.headers.get('origin') || request.headers.get('referer') || null;
@@ -82,9 +101,12 @@ export async function onRequestPost(context) {
       }
     }
 
-    if (monthlyUsage >= 15000) {
+    // Use 10,000 limit if auto-block is enabled, otherwise 15,000
+    const limit = autoBlockAtLimit ? 10000 : 15000;
+
+    if (monthlyUsage >= limit) {
       return new Response(JSON.stringify({
-        message: 'Monthly usage limit exceeded. You have reached the 15,000 request limit for this month.',
+        message: `Monthly usage limit exceeded. You have reached the ${limit.toLocaleString()} request limit for this month.`,
         error_code: 429
       }), {
         status: 429,

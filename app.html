@@ -1329,21 +1329,11 @@
                     </div>
 
                     <div class="account-card">
-                        <div style="font-weight: 600; margin-bottom: 16px;">Notifications & Alerts</div>
+                        <div style="font-weight: 600; margin-bottom: 16px;">Usage Limits</div>
                         <div class="setting-row">
                             <div class="setting-info">
-                                <div class="setting-label">Email when limit reached</div>
-                                <div class="setting-desc">Send an email when you reach 10,000 requests</div>
-                            </div>
-                            <label class="toggle-switch">
-                                <input type="checkbox" id="emailLimitToggle">
-                                <span class="toggle-slider"></span>
-                            </label>
-                        </div>
-                        <div class="setting-row">
-                            <div class="setting-info">
-                                <div class="setting-label">Auto-block at limit</div>
-                                <div class="setting-desc">Automatically block API requests when 15,000 limit is reached</div>
+                                <div class="setting-label">Auto-block at 10,000</div>
+                                <div class="setting-desc">Block API requests at 10,000 instead of allowing layover usage</div>
                             </div>
                             <label class="toggle-switch">
                                 <input type="checkbox" id="autoBlockToggle">
@@ -2168,12 +2158,19 @@
                     const totalUsage = cachedKeys.reduce((sum, key) => sum + (key.request_count || 0), 0);
                     document.getElementById('accountUsageCount').textContent = totalUsage.toLocaleString();
 
-                    // Load notification settings from localStorage
-                    const emailLimitEnabled = localStorage.getItem('emailLimitEnabled') === 'true';
-                    const autoBlockEnabled = localStorage.getItem('autoBlockEnabled') === 'true';
+                    // Load auto-block setting from database
+                    const { data: prefs, error } = await SupabaseClient
+                        .from('user_preferences')
+                        .select('auto_block_at_limit')
+                        .eq('user_id', cachedUser.id)
+                        .single();
 
-                    document.getElementById('emailLimitToggle').checked = emailLimitEnabled;
-                    document.getElementById('autoBlockToggle').checked = autoBlockEnabled;
+                    if (prefs) {
+                        document.getElementById('autoBlockToggle').checked = prefs.auto_block_at_limit || false;
+                    } else if (error && error.code !== 'PGRST116') {
+                        // PGRST116 = no rows returned, which is fine for new users
+                        console.error('Error loading preferences:', error);
+                    }
                 }
             } catch (error) {
                 console.error('Error loading account info:', error);
@@ -2183,13 +2180,25 @@
             }
         }
 
-        // Notification toggle handlers
-        document.getElementById('emailLimitToggle').addEventListener('change', (e) => {
-            localStorage.setItem('emailLimitEnabled', e.target.checked);
-        });
+        // Auto-block toggle handler
+        document.getElementById('autoBlockToggle').addEventListener('change', async (e) => {
+            try {
+                const { error } = await SupabaseClient
+                    .from('user_preferences')
+                    .upsert({
+                        user_id: cachedUser.id,
+                        auto_block_at_limit: e.target.checked,
+                        updated_at: new Date().toISOString()
+                    }, {
+                        onConflict: 'user_id'
+                    });
 
-        document.getElementById('autoBlockToggle').addEventListener('change', (e) => {
-            localStorage.setItem('autoBlockEnabled', e.target.checked);
+                if (error) throw error;
+            } catch (error) {
+                console.error('Error saving preference:', error);
+                // Revert toggle on error
+                e.target.checked = !e.target.checked;
+            }
         });
 
         // Extract domain from URL
