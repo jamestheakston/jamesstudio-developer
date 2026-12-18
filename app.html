@@ -7,6 +7,7 @@
     <title>Dashboard | James Studio Developer</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         :root {
             --bg: #ffffff;
@@ -97,8 +98,9 @@
         .key-badge { font-size: 12px; color: var(--muted); padding: 4px 10px; background: var(--bg-soft); border-radius: 6px; }
         .key-date { font-size: 12px; color: var(--faint); }
         .key-actions { display: flex; gap: 8px; }
-        .key-action-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); font-size: 12px; cursor: pointer; }
+        .key-action-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
         .key-action-btn:hover { border-color: var(--faint); }
+        .key-action-btn i { width: 14px; height: 14px; }
 
         .usage-card { margin-top: 32px; padding: 24px; background: var(--bg-soft); border-radius: 12px; border: 1px solid var(--line); }
         .usage-label { font-size: 12px; font-weight: 500; color: var(--fg); margin-bottom: 8px; }
@@ -446,7 +448,7 @@
                 <div class="section active" id="section-api-keys">
                     <div class="section-header">
                         <h1 class="section-title">API Keys</h1>
-                        <button class="generate-btn" id="generateKeyBtn">+ Generate API key</button>
+                        <button class="generate-btn" id="generateKeyBtn"><i data-lucide="plus" style="width:16px;height:16px;"></i> Generate API key</button>
                     </div>
                     <p style="color: var(--muted); margin-bottom: 24px;">Manage your API keys for accessing the James Studio API.</p>
 
@@ -653,9 +655,9 @@
                             <span class="key-badge">${key.key_type}</span>
                             <span class="key-date">Created ${timeAgo}</span>
                             <div class="key-actions">
-                                <button class="key-action-btn" onclick="showKey('${key.key_value}')">Show</button>
-                                <button class="key-action-btn" onclick="copyKey('${key.key_value}')">Copy</button>
-                                <button class="key-action-btn" onclick="deleteKey('${key.id}')">Delete</button>
+                                <button class="key-action-btn" onclick="showKey('${key.key_value}')"><i data-lucide="eye"></i></button>
+                                <button class="key-action-btn" onclick="copyKey('${key.key_value}')"><i data-lucide="copy"></i></button>
+                                <button class="key-action-btn" onclick="deleteKey('${key.id}')"><i data-lucide="trash-2"></i></button>
                             </div>
                         </div>
                     `;
@@ -757,7 +759,7 @@
                 showModal('Error', 'Failed to generate API key. Please try again.');
             } finally {
                 btn.disabled = false;
-                btn.textContent = '+ Generate API key';
+                btn.innerHTML = '<i data-lucide="plus" style="width:16px;height:16px;"></i> Generate API key';
             }
         });
 
@@ -1032,6 +1034,9 @@
 
         // Initialize
         checkAuth();
+
+        // Initialize Lucide icons
+        lucide.createIcons();
 
         // Animated background pattern
         const canvas = document.getElementById('pattern-canvas');
