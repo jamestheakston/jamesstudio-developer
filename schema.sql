@@ -110,13 +110,13 @@ RETURNS TABLE (
 BEGIN
     RETURN QUERY
     SELECT
-        COALESCE(origin, 'Unknown') as origin,
+        COALESCE(u.origin, 'Unknown') as origin,
         COUNT(*) as request_count,
-        MAX(request_timestamp) as last_seen,
-        (ARRAY_AGG(user_agent))[1] as user_agent
-    FROM public.api_usage
-    WHERE user_id = auth.uid()
-    GROUP BY COALESCE(origin, 'Unknown')
+        MAX(u.request_timestamp) as last_seen,
+        (ARRAY_AGG(u.user_agent))[1] as user_agent
+    FROM public.api_usage u
+    WHERE u.user_id = auth.uid()
+    GROUP BY COALESCE(u.origin, 'Unknown')
     ORDER BY last_seen DESC;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
