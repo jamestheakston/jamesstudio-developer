@@ -196,7 +196,8 @@ export async function onRequestPost(context) {
       });
     }
 
-  const responseTime = Date.now() - requestStartTime;    // Log usage
+  // Log usage
+    const responseTime = Date.now() - requestStartTime;
     await fetch(`${supabaseUrl}/rest/v1/api_usage`, {
       method: 'POST',
       headers: {
@@ -204,7 +205,7 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({
+      body: JSON.stringify({
         api_key_id: keyId,
         user_id: userId,
         function_name: 'get_project',
@@ -223,7 +224,7 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({ p_key_value: apiKey })
+      body: JSON.stringify({ p_key_value: apiKey })
     });
 
     return new Response(JSON.stringify({ project }), {
