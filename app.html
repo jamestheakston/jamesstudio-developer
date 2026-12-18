@@ -1285,6 +1285,18 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="editOriginModal">
+        <div class="modal">
+            <div class="modal-title">Edit Origin Display</div>
+            <div class="modal-message">Change how this origin is displayed in your connections list. This doesn't affect the actual data, only the label you see.</div>
+            <input type="text" id="editOriginInput" style="width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--sans); font-size: 14px; margin-bottom: 16px;" placeholder="e.g., My Website">
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideEditOriginModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveOriginDisplay()">Save</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const supabaseUrl = 'https://pkqkqijmohbvfxxnzhyy.supabase.co';
         const supabaseKey = 'sb_publishable_Raqakv5Z4U8Wr7zmzIvLDA_TsnBSFyS';
@@ -1297,6 +1309,8 @@
         let githubCommitsCacheTime = 0;
         const GITHUB_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
         let ignoredUnknownOrigins = JSON.parse(localStorage.getItem('ignoredUnknownOrigins') || '[]');
+        let originDisplayOverrides = JSON.parse(localStorage.getItem('originDisplayOverrides') || '{}');
+        let currentEditingOrigin = null;
 
         // Escape HTML to prevent XSS
         function escapeHtml(text) {
@@ -1955,14 +1969,19 @@
                     let domainDisplay = domain;
                     let helperHtml = '';
                     if (isTerminal) {
-                        domainDisplay = 'Terminal';
+                        domainDisplay = 'Terminal or online \'curl\' tool';
                         helperHtml = `<div class="connection-helper">Detected via User-Agent</div>`;
                     } else if (isUnknown) {
                         domainDisplay = 'Unknown';
                         helperHtml = `<div class="connection-helper">Most Likely: External Connection</div>`;
                     }
 
-                    item.innerHTML = `<div class="connection-favicon">${faviconHtml}</div><div class="connection-info"><div class="connection-domain">${escapeHtml(domainDisplay)}</div><div class="connection-details"><span class="connection-count">${count} request${count > 1 ? 's' : ''}</span><span class="connection-time">• ${lastSeen}</span></div>${helperHtml}</div><div class="connection-actions"><button class="connection-action-btn" data-action="remove-history" data-domain="${escapeHtml(domain)}">Remove</button><button class="connection-action-btn" data-action="dont-recognize">Don't recognize?</button></div>`;
+                    // Apply custom display name if set
+                    if (originDisplayOverrides[domain]) {
+                        domainDisplay = originDisplayOverrides[domain];
+                    }
+
+                    item.innerHTML = `<div class="connection-favicon">${faviconHtml}</div><div class="connection-info"><div class="connection-domain">${escapeHtml(domainDisplay)}</div><div class="connection-details"><span class="connection-count">${count} request${count > 1 ? 's' : ''}</span><span class="connection-time">• ${lastSeen}</span></div>${helperHtml}</div><div class="connection-actions"><button class="connection-action-btn" data-action="edit-origin" data-domain="${escapeHtml(domain)}" data-original-domain="${escapeHtml(domain)}">Edit</button><button class="connection-action-btn" data-action="remove-history" data-domain="${escapeHtml(domain)}">Remove</button><button class="connection-action-btn" data-action="dont-recognize">Don't recognize?</button></div>`;
                     listContainer.appendChild(item);
                 });
 
@@ -2581,6 +2600,13 @@
             }
         });
 
+        // Close edit origin modal when clicking overlay
+        document.getElementById('editOriginModal').addEventListener('click', (e) => {
+            if (e.target.id === 'editOriginModal') {
+                hideEditOriginModal();
+            }
+        });
+
         // Refresh usage button
         document.getElementById('refreshUsageBtn').addEventListener('click', () => {
             loadApiKeys();
@@ -2677,11 +2703,14 @@
 
             const action = btn.dataset.action;
             const domain = btn.dataset.domain;
+            const originalDomain = btn.dataset.originalDomain;
 
             if (action === 'remove-history') {
                 removeFromHistory(domain);
             } else if (action === 'dont-recognize') {
                 showDontRecognizeHelp();
+            } else if (action === 'edit-origin') {
+                showEditOriginModal(originalDomain);
             }
         });
 
@@ -2741,6 +2770,32 @@
                 const input = document.getElementById('allowedDomainsInput');
                 if (input) input.value = '';
             }
+        }
+
+        // Edit origin display modal
+        function showEditOriginModal(originalDomain) {
+            currentEditingOrigin = originalDomain;
+            const input = document.getElementById('editOriginInput');
+            input.value = originDisplayOverrides[originalDomain] || originalDomain;
+            document.getElementById('editOriginModal').classList.add('active');
+        }
+
+        function hideEditOriginModal() {
+            document.getElementById('editOriginModal').classList.remove('active');
+            const input = document.getElementById('editOriginInput');
+            if (input) input.value = '';
+            currentEditingOrigin = null;
+        }
+
+        function saveOriginDisplay() {
+            const input = document.getElementById('editOriginInput');
+            const newDisplay = input.value.trim();
+            if (newDisplay && currentEditingOrigin) {
+                originDisplayOverrides[currentEditingOrigin] = newDisplay;
+                localStorage.setItem('originDisplayOverrides', JSON.stringify(originDisplayOverrides));
+                loadExternalConnections();
+            }
+            hideEditOriginModal();
         }
 
         // Save allowed domains
