@@ -84,7 +84,9 @@ export async function onRequestPost(context) {
       body: JSON.stringify({
         api_key_id: keyId,
         function_name: 'get_projects',
-        status: 'success'
+        status: 'success',
+        origin: request.headers.get('origin') || request.headers.get('referer') || null,
+        user_agent: request.headers.get('user-agent') || null
       })
     });
 

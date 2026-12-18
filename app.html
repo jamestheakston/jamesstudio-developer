@@ -369,6 +369,59 @@
             background: #fef2f2;
         }
 
+        .connections-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .connection-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-soft);
+            border-radius: 8px;
+            border: 1px solid var(--line);
+        }
+
+        .connection-favicon {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            background: var(--card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .connection-favicon img {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+        }
+
+        .connection-info {
+            flex: 1;
+        }
+
+        .connection-domain {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--fg);
+        }
+
+        .connection-count {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .connection-time {
+            font-size: 12px;
+            color: var(--faint);
+        }
+
         .versions-section {
             padding: 24px;
         }
@@ -699,10 +752,20 @@
                             <div class="account-value" id="accountCreated"></div>
                         </div>
                         <div class="account-row">
-                            <div class="account-label">Status</div>
-                            <div class="account-value"><span class="status-badge active">Active</span></div>
+                            <div class="account-label">Plan</div>
+                            <div class="account-value"><span class="status-badge">Free</span></div>
+                        </div>
+                        <div class="account-row">
+                            <div class="account-label">Usage this month</div>
+                            <div class="account-value">
+                                <span id="accountUsageCount">0</span> / 10,000 requests
+                            </div>
                         </div>
                     </div>
+
+                    <button class="action-btn" style="width: 100%; margin-bottom: 16px;" id="externalConnectionsBtn">
+                        <i data-lucide="globe" style="width:16px;height:16px;"></i> External Connections
+                    </button>
 
                     <div class="account-actions">
                         <button class="action-btn" id="signOutBtn">
@@ -759,6 +822,18 @@
             <div class="modal-actions">
                 <button class="modal-btn" onclick="hideVersionsModal()">Cancel</button>
                 <button class="modal-btn modal-btn-primary" onclick="loadOlderVersions()">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="externalConnectionsModal">
+        <div class="modal" style="max-width: 600px;">
+            <div class="modal-title">External Connections</div>
+            <div class="modal-message" style="max-height: 400px; overflow-y: auto;">
+                <div id="connectionsList" style="text-align: left;"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-primary" onclick="hideExternalConnectionsModal()">Close</button>
             </div>
         </div>
     </div>
@@ -1146,7 +1221,106 @@
                 document.getElementById('accountEmail').textContent = user.email;
                 const createdDate = new Date(user.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
                 document.getElementById('accountCreated').textContent = createdDate;
+
+                // Load usage count
+                const { data: keys } = await SupabaseClient
+                    .from('api_keys')
+                    .select('request_count')
+                    .eq('user_id', user.id);
+
+                const totalUsage = keys?.reduce((sum, key) => sum + (key.request_count || 0), 0) || 0;
+                document.getElementById('accountUsageCount').textContent = totalUsage.toLocaleString();
             }
+        }
+
+        // Extract domain from URL
+        function extractDomain(url) {
+            if (!url) return 'Unknown';
+            try {
+                const urlObj = new URL(url);
+                return urlObj.hostname;
+            } catch {
+                return url;
+            }
+        }
+
+        // Get favicon URL for domain
+        function getFaviconUrl(domain) {
+            return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+        }
+
+        // Load external connections
+        async function loadExternalConnections() {
+            const { data: { user } } = await SupabaseClient.auth.getUser();
+            if (!user) return;
+
+            const { data: keys } = await SupabaseClient
+                .from('api_keys')
+                .select('id')
+                .eq('user_id', user.id);
+
+            if (!keys || keys.length === 0) {
+                document.getElementById('connectionsList').innerHTML = '<p style="color: var(--muted);">No API keys found.</p>';
+                return;
+            }
+
+            const keyIds = keys.map(k => k.id);
+
+            const { data: usage } = await SupabaseClient
+                .from('api_usage')
+                .select('origin, request_timestamp')
+                .in('api_key_id', keyIds)
+                .order('request_timestamp', { ascending: false })
+                .limit(50);
+
+            if (!usage || usage.length === 0) {
+                document.getElementById('connectionsList').innerHTML = '<p style="color: var(--muted);">No external connections recorded yet.</p>';
+                return;
+            }
+
+            // Group by domain
+            const domainCounts = {};
+            const domainFirstSeen = {};
+
+            usage.forEach(u => {
+                const domain = extractDomain(u.origin);
+                domainCounts[domain] = (domainCounts[domain] || 0) + 1;
+                if (!domainFirstSeen[domain] || new Date(u.request_timestamp) > new Date(domainFirstSeen[domain])) {
+                    domainFirstSeen[domain] = u.request_timestamp;
+                }
+            });
+
+            // Render connections
+            const connectionsList = document.getElementById('connectionsList');
+            connectionsList.innerHTML = '<div class="connections-list"></div>';
+            const listContainer = connectionsList.querySelector('.connections-list');
+
+            Object.entries(domainCounts).forEach(([domain, count]) => {
+                const lastSeen = new Date(domainFirstSeen[domain]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const item = document.createElement('div');
+                item.className = 'connection-item';
+                item.innerHTML = `
+                    <div class="connection-favicon">
+                        <img src="${getFaviconUrl(domain)}" alt="" onerror="this.style.display='none';this.parentElement.textContent='🌐'">
+                    </div>
+                    <div class="connection-info">
+                        <div class="connection-domain">${domain}</div>
+                        <div class="connection-count">${count} request${count > 1 ? 's' : ''}</div>
+                        <div class="connection-time">Last seen: ${lastSeen}</div>
+                    </div>
+                `;
+                listContainer.appendChild(item);
+            });
+        }
+
+        // External connections modal
+        document.getElementById('externalConnectionsBtn').addEventListener('click', () => {
+            loadExternalConnections();
+            document.getElementById('externalConnectionsModal').classList.add('active');
+        });
+
+        function hideExternalConnectionsModal() {
+            document.getElementById('externalConnectionsModal').classList.remove('active');
         }
 
         // Custom dropdowns

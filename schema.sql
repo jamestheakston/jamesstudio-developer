@@ -18,7 +18,9 @@ CREATE TABLE IF NOT EXISTS public.api_usage (
     function_name TEXT NOT NULL,
     status TEXT DEFAULT 'success' CHECK (status IN ('success', 'error')),
     error_code INTEGER,
-    request_timestamp TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    request_timestamp TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    origin TEXT,
+    user_agent TEXT
 );
 
 -- Create index for faster lookups by key value
