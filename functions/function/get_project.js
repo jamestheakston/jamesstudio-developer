@@ -108,13 +108,20 @@ export async function onRequestPost(context) {
       body: JSON.stringify({ p_user_id: userId })
     });
 
-    const usageData = await usageCheckResponse.json();
-    const monthlyUsage = usageData || 0;
+    let monthlyUsage = 0;
+    if (usageCheckResponse.ok) {
+      try {
+        const usageData = await usageCheckResponse.json();
+        monthlyUsage = Array.isArray(usageData) ? (usageData[0] || 0) : (usageData || 0);
+      } catch (e) {
+        console.error('Error parsing usage check response:', e);
+      }
+    }
 
     if (monthlyUsage >= 15000) {
-      return new Response(JSON.stringify({ 
-        message: 'Monthly usage limit exceeded. You have reached the 15,000 request limit for this month.', 
-        error_code: 429 
+      return new Response(JSON.stringify({
+        message: 'Monthly usage limit exceeded. You have reached the 15,000 request limit for this month.',
+        error_code: 429
       }), {
         status: 429,
         headers: { 'Content-Type': 'application/json' }
