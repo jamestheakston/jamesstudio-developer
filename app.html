@@ -2043,6 +2043,9 @@
         }
 
         // Load external connections (opens modal first, then loads data)
+        let connectionsRefreshInterval = null;
+        let connectionsRealtimeSubscription = null;
+
         async function loadExternalConnections() {
             const connectionsList = document.getElementById('connectionsList');
             connectionsList.innerHTML = '<div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 8px;">Loading...</p>';
@@ -2050,53 +2053,31 @@
             try {
                 if (!cachedUser) return;
 
-                const { data: usage } = await SupabaseClient
-                    .from('api_usage')
-                    .select('id, origin, request_timestamp, user_agent')
-                    .eq('user_id', cachedUser.id)
-                    .order('request_timestamp', { ascending: false })
-                    .limit(50);
+                const { data: connections, error } = await SupabaseClient.rpc('get_connection_summary');
 
-                if (!usage || usage.length === 0) {
+                if (error) throw error;
+
+                if (!connections || connections.length === 0) {
                     connectionsList.innerHTML = '<p style="color: var(--muted);">No external connections recorded yet.</p>';
                     return;
                 }
-
-                // Group by domain and track if terminal and OS
-                const domainCounts = {};
-                const domainFirstSeen = {};
-                const domainUsageIds = {};
-                const domainIsTerminal = {};
-                const domainOS = {};
-
-                usage.forEach(u => {
-                    const domain = extractDomain(u.origin);
-                    const terminal = isTerminal(u.user_agent);
-                    const os = detectOS(u.user_agent);
-                    domainCounts[domain] = (domainCounts[domain] || 0) + 1;
-                    domainIsTerminal[domain] = domainIsTerminal[domain] || terminal;
-                    domainOS[domain] = os;
-                    if (!domainFirstSeen[domain] || new Date(u.request_timestamp) > new Date(domainFirstSeen[domain])) {
-                        domainFirstSeen[domain] = u.request_timestamp;
-                    }
-                    if (!domainUsageIds[domain]) domainUsageIds[domain] = [];
-                    domainUsageIds[domain].push(u.id);
-                });
 
                 // Render connections
                 connectionsList.innerHTML = '<div class="connections-list"></div>';
                 const listContainer = connectionsList.querySelector('.connections-list');
 
-                Object.entries(domainCounts).forEach(([domain, count]) => {
-                    const lastSeen = new Date(domainFirstSeen[domain]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                connections.forEach(conn => {
+                    const domain = extractDomain(conn.origin);
+                    const count = conn.request_count;
+                    const lastSeen = new Date(conn.last_seen).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
                     const isUnknown = domain === 'Unknown' || domain === 'null' || !domain;
-                    const isTerminal = domainIsTerminal[domain];
-                    const os = domainOS[domain] || 'Unknown';
+                    const isTerminalCheck = isTerminal(conn.user_agent);
+                    const os = detectOS(conn.user_agent);
                     const item = document.createElement('div');
                     item.className = 'connection-item';
 
                     let faviconHtml;
-                    if (isTerminal) {
+                    if (isTerminalCheck) {
                         faviconHtml = '<i data-lucide="terminal" style="width:14px;height:14px;color:var(--accent);"></i>';
                     } else if (isUnknown) {
                         faviconHtml = '<i data-lucide="help-circle" style="width:14px;height:14px;color:var(--muted);"></i>';
@@ -2106,7 +2087,7 @@
 
                     let domainDisplay = domain;
                     let helperHtml = '';
-                    if (isTerminal) {
+                    if (isTerminalCheck) {
                         domainDisplay = 'Terminal or online \'curl\' tool';
                         helperHtml = `<div class="connection-helper">Detected via User-Agent</div>`;
                     } else if (isUnknown) {
@@ -2124,6 +2105,7 @@
                         domainDisplay = originDisplayOverrides[domain];
                     }
 
+                    item.dataset.domain = domain;
                     item.innerHTML = `<div class="connection-favicon">${faviconHtml}</div><div class="connection-info"><div class="connection-domain">${escapeHtml(domainDisplay)}</div><div class="connection-details"><span class="connection-count">${count} request${count > 1 ? 's' : ''}</span><span class="connection-time">• ${lastSeen}</span></div>${helperHtml}</div><div class="connection-actions"><button class="connection-action-btn" data-action="edit-origin" data-domain="${escapeHtml(domain)}" data-original-domain="${escapeHtml(domain)}">Edit</button><button class="connection-action-btn" data-action="remove-history" data-domain="${escapeHtml(domain)}">Remove</button><button class="connection-action-btn" data-action="close-modal">Close</button></div>`;
                     listContainer.appendChild(item);
                 });
@@ -2139,21 +2121,94 @@
             }
         }
 
+        // Start auto-refresh and realtime subscription when modal opens
+        function startConnectionsAutoRefresh() {
+            // Clear any existing timer/subscription
+            stopConnectionsAutoRefresh();
+
+            // Auto-refresh every 15 seconds
+            connectionsRefreshInterval = setInterval(() => {
+                loadExternalConnections();
+            }, 15000);
+
+            // Subscribe to realtime INSERT events
+            connectionsRealtimeSubscription = SupabaseClient
+                .channel('api_usage_changes')
+                .on('postgres_changes', {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'api_usage',
+                    filter: `user_id=eq.${cachedUser.id}`
+                }, () => {
+                    loadExternalConnections();
+                })
+                .subscribe();
+        }
+
+        // Stop auto-refresh and realtime subscription
+        function stopConnectionsAutoRefresh() {
+            if (connectionsRefreshInterval) {
+                clearInterval(connectionsRefreshInterval);
+                connectionsRefreshInterval = null;
+            }
+            if (connectionsRealtimeSubscription) {
+                SupabaseClient.removeChannel(connectionsRealtimeSubscription);
+                connectionsRealtimeSubscription = null;
+            }
+        }
+
         // Refresh external connections
         function refreshExternalConnections() {
             loadExternalConnections();
         }
 
-        // Remove domain from history (single filtered query)
+        // Remove domain from history
         async function removeFromHistory(domain) {
             if (!cachedUser) return;
 
-            // Delete usage records matching this domain by user_id directly
-            const { error } = await SupabaseClient
-                .from('api_usage')
-                .delete()
-                .eq('user_id', cachedUser.id)
-                .filter('origin', 'like', `%${domain}%`);
+            let error;
+            if (domain === 'Unknown' || domain === 'null' || !domain) {
+                // Delete rows where origin is null or empty
+                const result = await SupabaseClient
+                    .from('api_usage')
+                    .delete()
+                    .eq('user_id', cachedUser.id)
+                    .is('origin', null);
+                error = result.error;
+                if (!error) {
+                    const result2 = await SupabaseClient
+                        .from('api_usage')
+                        .delete()
+                        .eq('user_id', cachedUser.id)
+                        .eq('origin', '');
+                    error = result2.error;
+                }
+            } else {
+                // Delete where origin equals the domain or matches it as a hostname
+                const result = await SupabaseClient
+                    .from('api_usage')
+                    .delete()
+                    .eq('user_id', cachedUser.id)
+                    .eq('origin', domain);
+                error = result.error;
+                if (!error) {
+                    // Also try to match as hostname (e.g., for URLs)
+                    const result2 = await SupabaseClient
+                        .from('api_usage')
+                        .delete()
+                        .eq('user_id', cachedUser.id)
+                        .filter('origin', 'like', `https://${domain}%`);
+                    error = result2.error;
+                    if (!error) {
+                        const result3 = await SupabaseClient
+                            .from('api_usage')
+                            .delete()
+                            .eq('user_id', cachedUser.id)
+                            .filter('origin', 'like', `http://${domain}%`);
+                        error = result3.error;
+                    }
+                }
+            }
 
             if (error) {
                 console.error('Error removing from history:', error);
@@ -2163,6 +2218,18 @@
                     showModal('Error', 'Failed to remove from history.');
                 }
                 return;
+            }
+
+            // Remove matching entry from UI immediately
+            const connectionsList = document.getElementById('connectionsList');
+            const listContainer = connectionsList.querySelector('.connections-list');
+            if (listContainer) {
+                const items = listContainer.querySelectorAll('.connection-item');
+                items.forEach(item => {
+                    if (item.dataset.domain === domain) {
+                        item.remove();
+                    }
+                });
             }
 
             // Reload connections and re-check for unknown origins
@@ -2183,10 +2250,12 @@
         document.getElementById('externalConnectionsBtn').addEventListener('click', () => {
             document.getElementById('externalConnectionsModal').classList.add('active');
             loadExternalConnections();
+            startConnectionsAutoRefresh();
         });
 
         function hideExternalConnectionsModal() {
             document.getElementById('externalConnectionsModal').classList.remove('active');
+            stopConnectionsAutoRefresh();
         }
 
         // Custom dropdowns
