@@ -67,6 +67,8 @@
         .brand small { font-weight: 500; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-size: 11.5px; }
         .brand-mark { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), #b4ee6a); display: grid; place-items: center; color: #04210f; font: 600 12px var(--serif); }
         .nav-right { display: flex; gap: 10px; align-items: center; }
+        .mobile-menu-btn { display: none; background: none; border: none; cursor: pointer; color: var(--fg); padding: 8px; }
+        .mobile-menu-btn i { width: 24px; height: 24px; }
         .btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 10px; font-weight: 500; font-size: 14.5px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; font-family: inherit; }
         .btn:hover { border-color: var(--faint); }
         .btn-sm { height: 36px; padding: 0 14px; font-size: 13.5px; }
@@ -121,6 +123,12 @@
             gap: 6px;
         }
 
+        .key-restriction-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
         .key-restriction-info {
             display: inline-flex;
             align-items: center;
@@ -132,12 +140,25 @@
             color: var(--muted);
             font-size: 10px;
             cursor: help;
+            position: relative;
         }
 
-        .key-restriction-toggle {
-            display: flex;
-            align-items: center;
-            gap: 8px;
+        .key-restriction-info:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: calc(100% + 6px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--fg);
+            color: var(--card);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            white-space: normal;
+            max-width: 250px;
+            text-align: center;
+            z-index: 20;
+            pointer-events: none;
         }
 
         .key-restriction-mode {
@@ -531,9 +552,9 @@
             border-radius: 6px;
             font-size: 11px;
             white-space: normal;
-            max-width: 200px;
+            max-width: 250px;
             text-align: center;
-            z-index: 10;
+            z-index: 20;
             pointer-events: none;
         }
 
@@ -634,6 +655,83 @@
             .section-header { flex-direction: column; align-items: flex-start; gap: 16px; }
             .key-item { flex-wrap: wrap; }
             .key-actions { width: 100%; justify-content: flex-end; }
+
+            .mobile-menu-btn {
+                display: flex;
+            }
+
+            .mobile-sidebar {
+                display: block;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: var(--card);
+                z-index: 999;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                padding: 20px;
+                overflow-y: auto;
+            }
+
+            .mobile-sidebar.active {
+                transform: translateX(0);
+            }
+
+            .mobile-sidebar-overlay {
+                display: block;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 998;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.3s ease;
+            }
+
+            .mobile-sidebar-overlay.active {
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+            .mobile-sidebar-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 24px;
+            }
+
+            .mobile-sidebar-title {
+                font-size: 20px;
+                font-weight: 600;
+                color: var(--fg);
+            }
+
+            .mobile-sidebar-close {
+                background: none;
+                border: none;
+                font-size: 24px;
+                cursor: pointer;
+                color: var(--fg);
+            }
+        }
+
+        @media (min-width: 769px) {
+            .mobile-menu-btn {
+                display: none;
+            }
+
+            .mobile-sidebar {
+                display: none;
+            }
+
+            .mobile-sidebar-overlay {
+                display: none;
+            }
         }
 
         .background-pattern {
@@ -805,6 +903,7 @@
         <header class="nav">
             <a class="brand" href="index.html"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
             <div class="nav-right">
+                <button class="mobile-menu-btn" id="mobileMenuBtn"><i data-lucide="menu"></i></button>
                 <span id="userEmail" style="font-size: 14px; color: var(--muted);"></span>
                 <button class="btn btn-sm" id="headerSignOutBtn">Sign out</button>
             </div>
@@ -819,7 +918,7 @@
                 <div class="sidebar-item active" data-section="api-keys">API Keys</div>
                 <div class="sidebar-item" data-section="test">Test</div>
                 <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
-                <div class="sidebar-item" id="accountBtn">Account</div>
+                <div class="sidebar-item" id="accountBtn" data-section="account">Account</div>
                 <div class="sidebar-item" id="olderVersionsBtn">Older Versions</div>
             </aside>
 
@@ -989,6 +1088,20 @@
         </footer>
     </div>
 
+    <div class="mobile-sidebar-overlay" id="mobileSidebarOverlay"></div>
+    <div class="mobile-sidebar" id="mobileSidebar">
+        <div class="mobile-sidebar-header">
+            <div class="mobile-sidebar-title">Dashboard</div>
+            <button class="mobile-sidebar-close" id="mobileSidebarClose">&times;</button>
+        </div>
+        <div class="sidebar-label">Overview</div>
+        <div class="sidebar-item" onclick="navigateToSection('api-keys'); closeMobileSidebar();">API Keys</div>
+        <div class="sidebar-item" onclick="navigateToSection('test'); closeMobileSidebar();">Test</div>
+        <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
+        <div class="sidebar-item" onclick="navigateToSection('account'); closeMobileSidebar();">Account</div>
+        <div class="sidebar-item" id="mobileOlderVersionsBtn">Older Versions</div>
+    </div>
+
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal">
             <div class="modal-title" id="modalTitle"></div>
@@ -1037,17 +1150,6 @@
 4. <strong>Contact support</strong> - If you suspect unauthorized access, email hello@jamesstudio.uk</div>
             <div class="modal-actions">
                 <button class="modal-btn modal-btn-primary" onclick="hideDontRecognizeModal()">Got it</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal-overlay" id="restrictionInfoModal">
-        <div class="modal">
-            <div class="modal-title">Restriction Mode</div>
-            <div class="modal-message"><strong>Unrestricted</strong> - Your API key works from any origin. This is the default and simplest option.</div>
-            <div class="modal-message"><strong>Restricted</strong> - Your API key only works from domains you specify. Add the domains where your app is hosted to prevent unauthorized access.</div>
-            <div class="modal-actions">
-                <button class="modal-btn modal-btn-primary" onclick="hideRestrictionInfoModal()">Got it</button>
             </div>
         </div>
     </div>
@@ -1166,7 +1268,7 @@
                                 </div>
                             </div>
                             <div class="key-restriction">
-                                <div class="key-restriction-label">Restriction mode <span class="key-restriction-info" data-tooltip="Learn about restriction modes" onclick="showRestrictionInfo()">?</span></div>
+                                <div class="key-restriction-label">Restriction mode <span class="tooltip-icon" data-tooltip="Unrestricted: Works from any origin. Restricted: Only works from domains you specify.">?</span></div>
                                 <div class="key-restriction-toggle">
                                     <button class="key-restriction-mode ${restrictionMode === 'unrestricted' ? 'active' : ''}" onclick="setKeyRestriction('${key.id}', 'unrestricted')">Unrestricted</button>
                                     <button class="key-restriction-mode ${restrictionMode === 'restricted' ? 'active' : ''}" onclick="setKeyRestriction('${key.id}', 'restricted')">Restricted</button>
@@ -1446,10 +1548,7 @@
 
         // Account button handler
         document.getElementById('accountBtn').addEventListener('click', () => {
-            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
-            document.getElementById('accountBtn').classList.add('active');
-            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-            document.getElementById('section-account').classList.add('active');
+            navigateToSection('account');
             loadAccountInfo();
         });
 
@@ -1920,6 +2019,49 @@
             }
         });
 
+        // Mobile sidebar
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileSidebar = document.getElementById('mobileSidebar');
+        const mobileSidebarOverlay = document.getElementById('mobileSidebarOverlay');
+        const mobileSidebarClose = document.getElementById('mobileSidebarClose');
+        const mobileOlderVersionsBtn = document.getElementById('mobileOlderVersionsBtn');
+
+        function openMobileSidebar() {
+            mobileSidebar.classList.add('active');
+            mobileSidebarOverlay.classList.add('active');
+        }
+
+        function closeMobileSidebar() {
+            mobileSidebar.classList.remove('active');
+            mobileSidebarOverlay.classList.remove('active');
+        }
+
+        mobileMenuBtn.addEventListener('click', openMobileSidebar);
+        mobileSidebarClose.addEventListener('click', closeMobileSidebar);
+        mobileSidebarOverlay.addEventListener('click', closeMobileSidebar);
+
+        // Mobile older versions button
+        mobileOlderVersionsBtn.addEventListener('click', () => {
+            document.getElementById('versionsModal').classList.add('active');
+            closeMobileSidebar();
+        });
+
+        // Navigate to section (for mobile sidebar)
+        function navigateToSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+
+            // Show target section
+            document.getElementById(`section-${sectionId}`).classList.add('active');
+
+            // Update sidebar active state
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+            const targetItem = document.querySelector(`.sidebar-item[data-section="${sectionId}"]`);
+            if (targetItem) {
+                targetItem.classList.add('active');
+            }
+        }
+
         // Close external connections modal when clicking overlay
         document.getElementById('externalConnectionsModal').addEventListener('click', (e) => {
             if (e.target.id === 'externalConnectionsModal') {
@@ -1931,13 +2073,6 @@
         document.getElementById('dontRecognizeModal').addEventListener('click', (e) => {
             if (e.target.id === 'dontRecognizeModal') {
                 hideDontRecognizeModal();
-            }
-        });
-
-        // Close restriction info modal when clicking overlay
-        document.getElementById('restrictionInfoModal').addEventListener('click', (e) => {
-            if (e.target.id === 'restrictionInfoModal') {
-                hideRestrictionInfoModal();
             }
         });
 
@@ -1985,17 +2120,6 @@
                     showModal('Error', 'Failed to update restriction mode.');
                 }
             }
-        }
-
-        // Show restriction info modal
-        function showRestrictionInfo() {
-            const modal = document.getElementById('restrictionInfoModal');
-            if (modal) modal.classList.add('active');
-        }
-
-        function hideRestrictionInfoModal() {
-            const modal = document.getElementById('restrictionInfoModal');
-            if (modal) modal.classList.remove('active');
         }
 
         // Show add domains modal
