@@ -1159,6 +1159,11 @@
             actions.innerHTML = '<button class="modal-btn modal-btn-primary" onclick="location.reload()">Retry</button>';
 
             overlay.classList.add('active');
+            overlay.dataset.maintenanceMode = 'true';
+
+            // Disable all page interactions
+            document.body.style.pointerEvents = 'none';
+            overlay.style.pointerEvents = 'auto';
         }
 
         // Modal functions
@@ -1929,7 +1934,21 @@
         }
 
         // Initialize
-        checkAuth();
+        async function init() {
+            // Check database health first
+            try {
+                await SupabaseClient.from('api_keys').select('id').limit(1);
+            } catch (error) {
+                console.error('Database health check failed:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                    return;
+                }
+            }
+            checkAuth();
+        }
+
+        init();
 
         // Animated background pattern (optimized)
         const canvas = document.getElementById('pattern-canvas');
@@ -2069,9 +2088,9 @@
         // Initialize Lucide icons
         lucide.createIcons();
 
-        // Close modal when clicking overlay
+        // Close modal when clicking overlay (unless it's maintenance mode)
         document.getElementById('modalOverlay').addEventListener('click', (e) => {
-            if (e.target.id === 'modalOverlay') {
+            if (e.target.id === 'modalOverlay' && !e.target.dataset.maintenanceMode) {
                 hideModal();
             }
         });
