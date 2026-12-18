@@ -22,7 +22,7 @@ export async function onRequestPost(context) {
 
   const apiKey = authHeader.replace('Bearer ', '');
   const requestStartTime = Date.now();
-  const requestStartTime = Date.now();  const supabaseUrl = env.SUPABASE_URL;
+  const supabaseUrl = env.SUPABASE_URL;
   const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY;
 
   try {
@@ -125,7 +125,7 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({ p_user_id: userId })
+      body: JSON.stringify({ p_user_id: userId })
     });
 
     let monthlyUsage = 0;
@@ -191,7 +191,8 @@ export async function onRequestPost(context) {
       });
     }
 
-  const responseTime = Date.now() - requestStartTime;    // Log usage
+  // Log usage
+    const responseTime = Date.now() - requestStartTime;
     await fetch(`${supabaseUrl}/rest/v1/api_usage`, {
       method: 'POST',
       headers: {
@@ -199,7 +200,7 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({
+      body: JSON.stringify({
         api_key_id: keyId,
         user_id: userId,
         function_name: 'get_review',
@@ -218,7 +219,7 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({ p_key_value: apiKey })
+      body: JSON.stringify({ p_key_value: apiKey })
     });
 
     return new Response(JSON.stringify({ review }), {
