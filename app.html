@@ -116,6 +116,22 @@
         .key-restriction-label {
             color: var(--muted);
             margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .key-restriction-info {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--line);
+            color: var(--muted);
+            font-size: 10px;
+            cursor: help;
         }
 
         .key-restriction-toggle {
@@ -137,6 +153,13 @@
             background: var(--accent-tint);
             color: var(--accent-ink);
             border-color: var(--accent);
+        }
+
+        .key-allowed-domains {
+            margin-top: 8px;
+            font-size: 11px;
+            color: var(--muted);
+            word-break: break-all;
         }
 
         .usage-card { margin-top: 32px; padding: 24px; background: var(--bg-soft); border-radius: 12px; border: 1px solid var(--line); }
@@ -1024,6 +1047,29 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="restrictionInfoModal">
+        <div class="modal">
+            <div class="modal-title">Restriction Mode</div>
+            <div class="modal-message"><strong>Unrestricted</strong> - Your API key works from any origin. This is the default and simplest option.</div>
+            <div class="modal-message"><strong>Restricted</strong> - Your API key only works from domains you specify. Add the domains where your app is hosted to prevent unauthorized access.</div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-primary" onclick="hideRestrictionInfoModal()">Got it</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="addDomainsModal">
+        <div class="modal">
+            <div class="modal-title">Add Allowed Domains</div>
+            <div class="modal-message">Enter the domains where this API key should be allowed. One per line. Example: yourdomain.com, app.yourdomain.com</div>
+            <textarea id="allowedDomainsInput" style="width: 100%; min-height: 100px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--sans); font-size: 14px; margin-bottom: 16px;" placeholder="yourdomain.com&#10;app.yourdomain.com"></textarea>
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideAddDomainsModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveAllowedDomains()">Save</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const supabaseUrl = 'https://pkqkqijmohbvfxxnzhyy.supabase.co';
         const supabaseKey = 'sb_publishable_Raqakv5Z4U8Wr7zmzIvLDA_TsnBSFyS';
@@ -1109,6 +1155,8 @@
                     const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
                     const timeAgo = getTimeAgo(key.created_at);
                     const restrictionMode = key.restriction_mode || 'unrestricted';
+                    const allowedOrigins = key.allowed_origins || [];
+                    const originsDisplay = allowedOrigins.length > 0 ? allowedOrigins.join(', ') : 'None';
 
                     return `
                         <div class="key-item">
@@ -1124,11 +1172,12 @@
                                 </div>
                             </div>
                             <div class="key-restriction">
-                                <div class="key-restriction-label">Restriction mode</div>
+                                <div class="key-restriction-label">Restriction mode <span class="key-restriction-info" onclick="showRestrictionInfo()">?</span></div>
                                 <div class="key-restriction-toggle">
                                     <button class="key-restriction-mode ${restrictionMode === 'unrestricted' ? 'active' : ''}" onclick="setKeyRestriction('${key.id}', 'unrestricted')">Unrestricted</button>
                                     <button class="key-restriction-mode ${restrictionMode === 'restricted' ? 'active' : ''}" onclick="setKeyRestriction('${key.id}', 'restricted')">Restricted</button>
                                 </div>
+                                ${restrictionMode === 'restricted' ? `<div class="key-allowed-domains">Allowed: ${originsDisplay}</div>` : ''}
                             </div>
                         </div>
                     `;
@@ -1891,20 +1940,110 @@
             }
         });
 
+        // Close restriction info modal when clicking overlay
+        document.getElementById('restrictionInfoModal').addEventListener('click', (e) => {
+            if (e.target.id === 'restrictionInfoModal') {
+                hideRestrictionInfoModal();
+            }
+        });
+
+        // Close add domains modal when clicking overlay
+        document.getElementById('addDomainsModal').addEventListener('click', (e) => {
+            if (e.target.id === 'addDomainsModal') {
+                hideAddDomainsModal();
+            }
+        });
+
         // Set key restriction mode
+        let currentKeyId = null;
         async function setKeyRestriction(keyId, mode) {
+            if (mode === 'restricted') {
+                currentKeyId = keyId;
+                showAddDomainsModal();
+                return;
+            }
+
+            if (mode === 'unrestricted') {
+                const confirmed = await new Promise(resolve => {
+                    showModal(
+                        'Switch to Unrestricted?',
+                        'This will remove all domain restrictions and your API key will work from any origin.',
+                        [
+                            { label: 'Cancel', onClick: () => resolve(false) },
+                            { label: 'Continue', primary: true, onClick: () => resolve(true) }
+                        ]
+                    );
+                });
+
+                if (!confirmed) return;
+
+                try {
+                    const { error } = await SupabaseClient
+                        .from('api_keys')
+                        .update({ restriction_mode: mode, allowed_origins: [] })
+                        .eq('id', keyId);
+
+                    if (error) throw error;
+
+                    loadApiKeys();
+                } catch (error) {
+                    console.error('Error setting restriction:', error);
+                    showModal('Error', 'Failed to update restriction mode.');
+                }
+            }
+        }
+
+        // Show restriction info modal
+        function showRestrictionInfo() {
+            const modal = document.getElementById('restrictionInfoModal');
+            if (modal) modal.classList.add('active');
+        }
+
+        function hideRestrictionInfoModal() {
+            const modal = document.getElementById('restrictionInfoModal');
+            if (modal) modal.classList.remove('active');
+        }
+
+        // Show add domains modal
+        function showAddDomainsModal() {
+            const modal = document.getElementById('addDomainsModal');
+            if (modal) modal.classList.add('active');
+        }
+
+        function hideAddDomainsModal() {
+            const modal = document.getElementById('addDomainsModal');
+            if (modal) {
+                modal.classList.remove('active');
+                const input = document.getElementById('allowedDomainsInput');
+                if (input) input.value = '';
+            }
+        }
+
+        // Save allowed domains
+        async function saveAllowedDomains() {
+            const input = document.getElementById('allowedDomainsInput');
+            if (!input) return;
+
+            const domains = input.value.split('\n').map(d => d.trim()).filter(d => d.length > 0);
+
+            if (domains.length === 0) {
+                showModal('Error', 'Please enter at least one domain.');
+                return;
+            }
+
             try {
                 const { error } = await SupabaseClient
                     .from('api_keys')
-                    .update({ restriction_mode: mode })
-                    .eq('id', keyId);
+                    .update({ restriction_mode: 'restricted', allowed_origins: domains })
+                    .eq('id', currentKeyId);
 
                 if (error) throw error;
 
+                hideAddDomainsModal();
                 loadApiKeys();
             } catch (error) {
-                console.error('Error setting restriction:', error);
-                showModal('Error', 'Failed to update restriction mode.');
+                console.error('Error saving domains:', error);
+                showModal('Error', 'Failed to save allowed domains.');
             }
         }
     </script>
