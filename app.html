@@ -91,19 +91,22 @@
         .generate-btn:hover { opacity: 0.9; }
 
         .keys-list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
-        .key-item { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+        .key-item { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
         .key-item:last-child { border-bottom: none; }
         .key-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-        .key-code { flex: 1; font: 400 14px var(--sans); color: var(--fg); letter-spacing: 1px; }
+        .key-code { flex: 1; min-width: 200px; font: 400 14px var(--sans); color: var(--fg); letter-spacing: 1px; }
         .key-badge { font-size: 12px; color: var(--muted); padding: 4px 10px; background: var(--bg-soft); border-radius: 6px; }
         .key-date { font-size: 12px; color: var(--faint); }
+        .key-actions-row { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+        .key-actions { display: flex; gap: 8px; }
         .key-actions { display: flex; gap: 8px; }
         .key-action-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
         .key-action-btn:hover { border-color: var(--faint); }
         .key-action-btn i { width: 14px; height: 14px; }
 
         .key-restriction {
-            margin-top: 8px;
+            width: 100%;
+            margin-top: 12px;
             padding: 8px 12px;
             background: var(--bg-soft);
             border-radius: 6px;
@@ -359,6 +362,16 @@
             font-weight: 500;
         }
 
+        .account-note {
+            font-size: 12px;
+            color: var(--muted);
+            padding: 8px 12px;
+            background: var(--bg-soft);
+            border-radius: 6px;
+            margin: 8px 0;
+            line-height: 1.4;
+        }
+
         .status-badge {
             display: inline-block;
             padding: 4px 12px;
@@ -417,6 +430,7 @@
             background: var(--bg-soft);
             border-radius: 8px;
             border: 1px solid var(--line);
+            flex-wrap: wrap;
         }
 
         .connection-favicon {
@@ -898,6 +912,9 @@
                             <div class="account-label">Account created</div>
                             <div class="account-value" id="accountCreated"></div>
                         </div>
+                        <div class="account-note">
+                            Same account across all James Studio services (Student Dashboard, Client Portal, etc.)
+                        </div>
                         <div class="account-row">
                             <div class="account-label">Plan</div>
                             <div class="account-value"><span class="status-badge">Free</span></div>
@@ -1099,10 +1116,12 @@
                             <div class="key-code" data-full-key="${key.key_value}">${maskedKey}</div>
                             <span class="key-badge">${key.key_type}</span>
                             <span class="key-date">Created ${timeAgo}</span>
-                            <div class="key-actions">
-                                <button class="key-action-btn" onclick="showKey('${key.key_value}')"><i data-lucide="eye"></i></button>
-                                <button class="key-action-btn" onclick="copyKey('${key.key_value}')"><i data-lucide="copy"></i></button>
-                                <button class="key-action-btn" onclick="deleteKey('${key.id}')"><i data-lucide="trash-2"></i></button>
+                            <div class="key-actions-row">
+                                <div class="key-actions">
+                                    <button class="key-action-btn" onclick="showKey('${key.key_value}')"><i data-lucide="eye"></i></button>
+                                    <button class="key-action-btn" onclick="copyKey('${key.key_value}')"><i data-lucide="copy"></i></button>
+                                    <button class="key-action-btn" onclick="deleteKey('${key.id}')"><i data-lucide="trash-2"></i></button>
+                                </div>
                             </div>
                             <div class="key-restriction">
                                 <div class="key-restriction-label">Restriction mode</div>
