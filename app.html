@@ -142,6 +142,78 @@
             font-size: 14px;
         }
 
+        .custom-dropdown {
+            position: relative;
+            width: 100%;
+        }
+
+        .custom-dropdown-trigger {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--card);
+            font-size: 14px;
+            color: var(--fg);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .custom-dropdown-trigger:hover {
+            border-color: var(--faint);
+        }
+
+        .custom-dropdown-trigger i {
+            width: 16px;
+            height: 16px;
+            color: var(--muted);
+        }
+
+        .custom-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            z-index: 100;
+            display: none;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .custom-dropdown-menu.active {
+            display: block;
+        }
+
+        .custom-dropdown-item {
+            padding: 10px 12px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--fg);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .custom-dropdown-item:hover {
+            background: var(--bg-soft);
+        }
+
+        .custom-dropdown-item.selected {
+            background: var(--accent-tint);
+            color: var(--accent-ink);
+        }
+
+        .custom-dropdown-item i {
+            width: 16px;
+            height: 16px;
+        }
+
         .tester-textarea {
             width: 100%;
             padding: 10px 12px;
@@ -220,6 +292,81 @@
             color: var(--muted);
             margin-bottom: 8px;
             display: block;
+        }
+
+        .account-card {
+            background: var(--bg-soft);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .account-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .account-row:last-child {
+            border-bottom: none;
+        }
+
+        .account-label {
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .account-value {
+            font-size: 14px;
+            color: var(--fg);
+            font-weight: 500;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.active {
+            background: var(--accent-tint);
+            color: var(--accent-ink);
+        }
+
+        .account-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .action-btn {
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--fg);
+        }
+
+        .action-btn:hover {
+            border-color: var(--faint);
+        }
+
+        .action-btn.danger {
+            color: #ef4444;
+            border-color: #ef4444;
+        }
+
+        .action-btn.danger:hover {
+            background: #fef2f2;
         }
 
         .versions-section {
@@ -428,7 +575,7 @@
             <a class="brand" href="index.html"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
             <div class="nav-right">
                 <span id="userEmail" style="font-size: 14px; color: var(--muted);"></span>
-                <button class="btn btn-sm" id="signOutBtn">Sign out</button>
+                <button class="btn btn-sm" id="headerSignOutBtn">Sign out</button>
             </div>
         </header>
     </div>
@@ -441,6 +588,7 @@
                 <div class="sidebar-item active" data-section="api-keys">API Keys</div>
                 <div class="sidebar-item" data-section="test">Test</div>
                 <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
+                <div class="sidebar-item" id="accountBtn">Account</div>
                 <div class="sidebar-item" id="olderVersionsBtn">Older Versions</div>
             </aside>
 
@@ -480,9 +628,13 @@
                     <div class="api-tester">
                         <div class="key-selector">
                             <label>API Key</label>
-                            <select class="tester-select" id="testerKeySelect">
-                                <option value="">Select an API key...</option>
-                            </select>
+                            <div class="custom-dropdown" id="keyDropdown">
+                                <div class="custom-dropdown-trigger" id="keyDropdownTrigger">
+                                    <span id="keyDropdownText">Select an API key...</span>
+                                    <i data-lucide="chevron-down"></i>
+                                </div>
+                                <div class="custom-dropdown-menu" id="keyDropdownMenu"></div>
+                            </div>
                         </div>
 
                         <div class="api-tester-label">Test API Endpoint</div>
@@ -490,15 +642,35 @@
                             <div class="tester-row">
                                 <div class="tester-field">
                                     <label>Endpoint</label>
-                                    <select class="tester-select" id="testerEndpoint">
-                                        <option value="hello_world">hello_world - Check API key</option>
-                                        <option value="get_reviews">get_reviews - List reviews</option>
-                                        <option value="get_review">get_review - Get single review</option>
-                                        <option value="get_projects">get_projects - List projects</option>
-                                        <option value="get_project">get_project - Get single project</option>
-                                        <option value="submit_form">submit_form - Submit form</option>
-                                        <option value="ai_chat">ai_chat - Send message to AI</option>
-                                    </select>
+                                    <div class="custom-dropdown" id="endpointDropdown">
+                                        <div class="custom-dropdown-trigger" id="endpointDropdownTrigger">
+                                            <span id="endpointDropdownText">hello_world - Check API key</span>
+                                            <i data-lucide="chevron-down"></i>
+                                        </div>
+                                        <div class="custom-dropdown-menu" id="endpointDropdownMenu">
+                                            <div class="custom-dropdown-item selected" data-value="hello_world">
+                                                <i data-lucide="check"></i> hello_world - Check API key
+                                            </div>
+                                            <div class="custom-dropdown-item" data-value="get_reviews">
+                                                <i data-lucide="list"></i> get_reviews - List reviews
+                                            </div>
+                                            <div class="custom-dropdown-item" data-value="get_review">
+                                                <i data-lucide="message-square"></i> get_review - Get single review
+                                            </div>
+                                            <div class="custom-dropdown-item" data-value="get_projects">
+                                                <i data-lucide="folder"></i> get_projects - List projects
+                                            </div>
+                                            <div class="custom-dropdown-item" data-value="get_project">
+                                                <i data-lucide="file"></i> get_project - Get single project
+                                            </div>
+                                            <div class="custom-dropdown-item" data-value="submit_form">
+                                                <i data-lucide="send"></i> submit_form - Submit form
+                                            </div>
+                                            <div class="custom-dropdown-item" data-value="ai_chat">
+                                                <i data-lucide="bot"></i> ai_chat - Send message to AI
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="tester-field">
                                     <label>Request Body (JSON)</label>
@@ -508,6 +680,34 @@
                             <button class="tester-btn" id="testApiBtn">Send Request</button>
                         </div>
                         <div class="tester-response" id="testerResponse" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="section" id="section-account">
+                    <div class="section-header">
+                        <h1 class="section-title">Account</h1>
+                    </div>
+                    <p style="color: var(--muted); margin-bottom: 24px;">Manage your account settings.</p>
+
+                    <div class="account-card">
+                        <div class="account-row">
+                            <div class="account-label">Email</div>
+                            <div class="account-value" id="accountEmail"></div>
+                        </div>
+                        <div class="account-row">
+                            <div class="account-label">Account created</div>
+                            <div class="account-value" id="accountCreated"></div>
+                        </div>
+                        <div class="account-row">
+                            <div class="account-label">Status</div>
+                            <div class="account-value"><span class="status-badge active">Active</span></div>
+                        </div>
+                    </div>
+
+                    <div class="account-actions">
+                        <button class="action-btn" id="signOutBtn">
+                            <i data-lucide="log-out" style="width:16px;height:16px;"></i> Sign out
+                        </button>
                     </div>
                 </div>
 
@@ -666,18 +866,38 @@
                 // Reinitialize Lucide icons for dynamically added content
                 lucide.createIcons();
 
-                // Populate API key selector for tester
-                const keySelect = document.getElementById('testerKeySelect');
-                keySelect.innerHTML = '<option value="">Select an API key...</option>';
+                // Populate API key dropdown for tester
+                const keyMenu = document.getElementById('keyDropdownMenu');
+                keyMenu.innerHTML = '';
                 keys.forEach(key => {
                     const maskedKey = key.key_value.substring(0, 10) + '•••••••••••••••';
-                    keySelect.innerHTML += `<option value="${key.key_value}">${maskedKey} (${key.key_type})</option>`;
+                    const item = document.createElement('div');
+                    item.className = 'custom-dropdown-item';
+                    item.innerHTML = `<i data-lucide="key"></i> ${maskedKey} (${key.key_type})`;
+                    item.dataset.value = key.key_value;
+                    item.addEventListener('click', () => {
+                        selectApiKey(key.key_value, `${maskedKey} (${key.key_type})`);
+                    });
+                    keyMenu.appendChild(item);
                 });
 
                 // Select first key by default
                 if (keys.length > 0) {
-                    keySelect.value = keys[0].key_value;
+                    const firstKey = keys[0];
+                    const maskedKey = firstKey.key_value.substring(0, 10) + '•••••••••••••••';
+                    document.getElementById('keyDropdownText').textContent = `${maskedKey} (${firstKey.key_type})`;
+                    document.getElementById('keyDropdownMenu').dataset.selectedKey = firstKey.key_value;
                 }
+
+                // Initialize key dropdown trigger
+                const keyTrigger = document.getElementById('keyDropdownTrigger');
+                const keyMenu = document.getElementById('keyDropdownMenu');
+                keyTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    keyMenu.classList.toggle('active');
+                });
+
+                lucide.createIcons();
 
                 // Load usage stats
                 loadUsageStats(user.id);
@@ -817,6 +1037,11 @@
         }
 
         // Sign out
+        document.getElementById('headerSignOutBtn').addEventListener('click', async () => {
+            await SupabaseClient.auth.signOut();
+            window.location.href = 'signin.html';
+        });
+
         document.getElementById('signOutBtn').addEventListener('click', async () => {
             await SupabaseClient.auth.signOut();
             window.location.href = 'signin.html';
@@ -824,7 +1049,7 @@
 
         // API Tester
         document.getElementById('testApiBtn').addEventListener('click', async () => {
-            const endpoint = document.getElementById('testerEndpoint').value;
+            const endpoint = document.querySelector('.custom-dropdown-item.selected[data-value]')?.dataset.value || 'hello_world';
             const bodyText = document.getElementById('testerBody').value;
             const responseDiv = document.getElementById('testerResponse');
             const btn = document.getElementById('testApiBtn');
@@ -852,7 +1077,7 @@
             }
 
             // Get selected API key
-            const selectedKey = document.getElementById('testerKeySelect').value;
+            const selectedKey = document.getElementById('keyDropdownMenu').dataset.selectedKey;
             if (!selectedKey) {
                 responseDiv.textContent = 'Please select an API key first.';
                 responseDiv.className = 'tester-response error';
@@ -890,36 +1115,6 @@
             }
         });
 
-        // Update placeholder based on endpoint
-        document.getElementById('testerEndpoint').addEventListener('change', (e) => {
-            const textarea = document.getElementById('testerBody');
-            const endpoint = e.target.value;
-            
-            switch (endpoint) {
-                case 'hello_world':
-                    textarea.value = '{}';
-                    break;
-                case 'get_reviews':
-                    textarea.value = '{}';
-                    break;
-                case 'get_review':
-                    textarea.value = '{\n  "id": 1\n}';
-                    break;
-                case 'get_projects':
-                    textarea.value = '{}';
-                    break;
-                case 'get_project':
-                    textarea.value = '{\n  "id": 1\n}';
-                    break;
-                case 'submit_form':
-                    textarea.value = '{\n  "form_id": "contact",\n  "data": {\n    "name": "John Doe",\n    "email": "john@example.com"\n  }\n}';
-                    break;
-                case 'ai_chat':
-                    textarea.value = '{\n  "message": "Hello, what services do you offer?"\n}';
-                    break;
-            }
-        });
-
         // Sidebar navigation
         document.querySelectorAll('.sidebar-item').forEach(item => {
             item.addEventListener('click', () => {
@@ -934,6 +1129,90 @@
                 document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
                 document.getElementById(`section-${section}`).classList.add('active');
             });
+        });
+
+        // Account button handler
+        document.getElementById('accountBtn').addEventListener('click', () => {
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+            document.getElementById('accountBtn').classList.add('active');
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('section-account').classList.add('active');
+            loadAccountInfo();
+        });
+
+        // Load account info
+        async function loadAccountInfo() {
+            const { data: { user } } = await SupabaseClient.auth.getUser();
+            if (user) {
+                document.getElementById('accountEmail').textContent = user.email;
+                const createdDate = new Date(user.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+                document.getElementById('accountCreated').textContent = createdDate;
+            }
+        }
+
+        // Custom dropdowns
+        function initCustomDropdown(triggerId, menuId, textId, onSelect) {
+            const trigger = document.getElementById(triggerId);
+            const menu = document.getElementById(menuId);
+            const text = document.getElementById(textId);
+
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                menu.classList.toggle('active');
+            });
+
+            document.addEventListener('click', () => {
+                menu.classList.remove('active');
+            });
+
+            menu.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+
+            menu.querySelectorAll('.custom-dropdown-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    menu.querySelectorAll('.custom-dropdown-item').forEach(i => i.classList.remove('selected'));
+                    item.classList.add('selected');
+                    text.textContent = item.textContent.trim();
+                    menu.classList.remove('active');
+                    if (onSelect) onSelect(item.dataset.value);
+                });
+            });
+        }
+
+        // Select API key
+        function selectApiKey(keyValue, maskedKey) {
+            document.getElementById('keyDropdownText').textContent = maskedKey;
+            document.getElementById('keyDropdownMenu').classList.remove('active');
+            document.getElementById('keyDropdownMenu').dataset.selectedKey = keyValue;
+        }
+
+        // Initialize endpoint dropdown
+        initCustomDropdown('endpointDropdownTrigger', 'endpointDropdownMenu', 'endpointDropdownText', (value) => {
+            const textarea = document.getElementById('testerBody');
+            switch (value) {
+                case 'hello_world':
+                    textarea.value = '{}';
+                    break;
+                case 'get_reviews':
+                    textarea.value = '{}';
+                    break;
+                case 'get_review':
+                    textarea.value = '{\n  "id": "1"\n}';
+                    break;
+                case 'get_projects':
+                    textarea.value = '{}';
+                    break;
+                case 'get_project':
+                    textarea.value = '{\n  "id": "1"\n}';
+                    break;
+                case 'submit_form':
+                    textarea.value = '{\n  "form_id": "contact",\n  "data": {\n    "name": "John Doe",\n    "email": "john@example.com"\n  }\n}';
+                    break;
+                case 'ai_chat':
+                    textarea.value = '{\n  "message": "Hello, what services do you offer?"\n}';
+                    break;
+            }
         });
 
         // Older Versions warning modal
