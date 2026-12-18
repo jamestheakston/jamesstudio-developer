@@ -1615,19 +1615,6 @@
                 }
             }
         }
-                console.error('Error loading API keys:', error);
-                if (isNetworkError(error)) {
-                    showDatabaseMaintenanceModal();
-                } else {
-                    keysList.innerHTML = `
-                        <div class="empty-state">
-                            <h3>Error loading keys</h3>
-                            <p>Please try refreshing the page.</p>
-                        </div>
-                    `;
-                }
-            }
-        }
 
         // Load usage statistics (uses cached keys)
         async function loadUsageStats(userId) {
@@ -1643,22 +1630,16 @@
         // Check for unknown origins and show alert
         async function checkUnknownOrigins() {
             try {
-                const { data: keys } = await SupabaseClient
-                    .from('api_keys')
-                    .select('id')
-                    .eq('user_id', cachedUser.id);
-
-                if (!keys || keys.length === 0) return;
-
-                const keyIds = keys.map(k => k.id);
-
                 const { data: usage } = await SupabaseClient
                     .from('api_usage')
                     .select('origin')
-                    .in('api_key_id', keyIds)
+                    .eq('user_id', cachedUser.id)
                     .limit(100);
 
-                if (!usage || usage.length === 0) return;
+                if (!usage || usage.length === 0) {
+                    document.getElementById('unknownAlertCard').style.display = 'none';
+                    return;
+                }
 
                 const unknownOrigins = new Set();
                 usage.forEach(u => {
@@ -1689,12 +1670,16 @@
                     .select('id, request_count')
                     .eq('user_id', cachedUser.id);
 
-                if (!keys || keys.length === 0) return;
+                const warningCard = document.getElementById('ddosWarningCard');
+
+                if (!keys || keys.length === 0) {
+                    warningCard.style.display = 'none';
+                    return;
+                }
 
                 const totalRequests = keys.reduce((sum, key) => sum + (key.request_count || 0), 0);
 
                 // Show warning if more than 1000 total requests
-                const warningCard = document.getElementById('ddosWarningCard');
                 if (totalRequests > 1000) {
                     warningCard.style.display = 'block';
                 } else {
@@ -1702,6 +1687,8 @@
                 }
             } catch (error) {
                 console.error('Error checking request volume:', error);
+                const warningCard = document.getElementById('ddosWarningCard');
+                warningCard.style.display = 'none';
             }
         }
 
@@ -2063,22 +2050,10 @@
             try {
                 if (!cachedUser) return;
 
-                const { data: keys } = await SupabaseClient
-                    .from('api_keys')
-                    .select('id')
-                    .eq('user_id', cachedUser.id);
-
-                if (!keys || keys.length === 0) {
-                    connectionsList.innerHTML = '<p style="color: var(--muted);">No API keys found.</p>';
-                    return;
-                }
-
-                const keyIds = keys.map(k => k.id);
-
                 const { data: usage } = await SupabaseClient
                     .from('api_usage')
                     .select('id, origin, request_timestamp, user_agent')
-                    .in('api_key_id', keyIds)
+                    .eq('user_id', cachedUser.id)
                     .order('request_timestamp', { ascending: false })
                     .limit(50);
 
@@ -2173,20 +2148,11 @@
         async function removeFromHistory(domain) {
             if (!cachedUser) return;
 
-            const { data: keys } = await SupabaseClient
-                .from('api_keys')
-                .select('id')
-                .eq('user_id', cachedUser.id);
-
-            if (!keys || keys.length === 0) return;
-
-            const keyIds = keys.map(k => k.id);
-
-            // Delete usage records matching this domain in a single query
+            // Delete usage records matching this domain by user_id directly
             const { error } = await SupabaseClient
                 .from('api_usage')
                 .delete()
-                .in('api_key_id', keyIds)
+                .eq('user_id', cachedUser.id)
                 .filter('origin', 'like', `%${domain}%`);
 
             if (error) {
@@ -2199,7 +2165,9 @@
                 return;
             }
 
+            // Reload connections and re-check for unknown origins
             loadExternalConnections();
+            checkUnknownOrigins();
         }
 
         // Show don't recognize help modal
