@@ -1361,9 +1361,9 @@
                             <span class="key-date">Created ${timeAgo}</span>
                             <div class="key-actions-row">
                                 <div class="key-actions">
-                                    <button class="key-action-btn" data-action="show" data-key="${escapeHtml(key.key_value)}"><i data-lucide="eye"></i></button>
-                                    <button class="key-action-btn" data-action="copy" data-key="${escapeHtml(key.key_value)}"><i data-lucide="copy"></i></button>
-                                    <button class="key-action-btn" data-action="delete" data-key-id="${escapeHtml(key.id)}"><i data-lucide="trash-2"></i></button>
+                                    <button class="key-action-btn" data-action="show" data-key="${escapeHtml(key.key_value)}" data-tooltip="View API key" tabindex="0" aria-label="View API key"><i data-lucide="eye"></i></button>
+                                    <button class="key-action-btn" data-action="copy" data-key="${escapeHtml(key.key_value)}" data-tooltip="Copy API key" tabindex="0" aria-label="Copy API key"><i data-lucide="copy"></i></button>
+                                    <button class="key-action-btn" data-action="delete" data-key-id="${escapeHtml(key.id)}" data-tooltip="Delete API key" tabindex="0" aria-label="Delete API key"><i data-lucide="trash-2"></i></button>
                                 </div>
                             </div>
                             <div class="key-restriction">
@@ -2096,10 +2096,10 @@
 
         // Tooltip positioning logic
         const tooltip = document.getElementById('tooltip');
-        let currentTooltipIcon = null;
+        let currentTooltipTarget = null;
 
-        function showTooltip(icon) {
-            const text = icon.getAttribute('data-tooltip');
+        function showTooltip(target) {
+            const text = target.getAttribute('data-tooltip');
             if (!text) return;
 
             tooltip.textContent = text;
@@ -2109,18 +2109,18 @@
             tooltip.style.visibility = 'hidden';
             tooltip.style.opacity = '1';
 
-            const iconRect = icon.getBoundingClientRect();
+            const targetRect = target.getBoundingClientRect();
             const tipRect = tooltip.getBoundingClientRect();
             const viewportWidth = window.innerWidth;
             const viewportHeight = window.innerHeight;
 
-            // Default position: centered above icon
-            let top = iconRect.top - tipRect.height - 8;
-            let left = iconRect.left + iconRect.width / 2 - tipRect.width / 2;
+            // Default position: centered above target
+            let top = targetRect.top - tipRect.height - 8;
+            let left = targetRect.left + targetRect.width / 2 - tipRect.width / 2;
 
             // Flip below if not enough space above
             if (top < 8) {
-                top = iconRect.bottom + 8;
+                top = targetRect.bottom + 8;
             }
 
             // Clamp left to stay in viewport with 8px margin
@@ -2132,63 +2132,71 @@
             tooltip.style.top = top + 'px';
             tooltip.style.visibility = 'visible';
 
-            icon.setAttribute('aria-describedby', 'tooltip');
-            currentTooltipIcon = icon;
+            target.setAttribute('aria-describedby', 'tooltip');
+            currentTooltipTarget = target;
         }
 
         function hideTooltip() {
             tooltip.classList.remove('visible');
             tooltip.style.visibility = 'hidden';
 
-            if (currentTooltipIcon) {
-                currentTooltipIcon.removeAttribute('aria-describedby');
-                currentTooltipIcon = null;
+            if (currentTooltipTarget) {
+                currentTooltipTarget.removeAttribute('aria-describedby');
+                currentTooltipTarget = null;
             }
         }
 
         // Event delegation for tooltips
         document.addEventListener('mouseover', (e) => {
             const icon = e.target.closest('.tooltip-icon');
+            const tooltipTarget = e.target.closest('[data-tooltip]');
             if (icon) {
                 showTooltip(icon);
+            } else if (tooltipTarget && !tooltipTarget.classList.contains('tooltip-icon')) {
+                showTooltip(tooltipTarget);
             }
         });
 
         document.addEventListener('mouseout', (e) => {
             const icon = e.target.closest('.tooltip-icon');
+            const tooltipTarget = e.target.closest('[data-tooltip]');
             if (icon) {
+                hideTooltip();
+            } else if (tooltipTarget && !tooltipTarget.classList.contains('tooltip-icon')) {
                 hideTooltip();
             }
         });
 
         document.addEventListener('focusin', (e) => {
-            if (e.target.classList.contains('tooltip-icon')) {
+            if (e.target.classList.contains('tooltip-icon') || e.target.hasAttribute('data-tooltip')) {
                 showTooltip(e.target);
             }
         });
 
         document.addEventListener('focusout', (e) => {
-            if (e.target.classList.contains('tooltip-icon')) {
+            if (e.target.classList.contains('tooltip-icon') || e.target.hasAttribute('data-tooltip')) {
                 hideTooltip();
             }
         });
 
         // Touch support
-        let touchTooltipIcon = null;
+        let touchTooltipTarget = null;
         document.addEventListener('touchstart', (e) => {
             const icon = e.target.closest('.tooltip-icon');
-            if (icon) {
+            const tooltipTarget = e.target.closest('[data-tooltip]');
+            const target = icon || tooltipTarget;
+            if (target) {
                 e.preventDefault();
-                if (touchTooltipIcon === icon) {
+                if (touchTooltipTarget === target) {
                     hideTooltip();
-                    touchTooltipIcon = null;
+                    touchTooltipTarget = null;
                 } else {
-                    showTooltip(icon);
-                    touchTooltipIcon = icon;
+                    showTooltip(target);
+                    touchTooltipTarget = target;
                 }
-            } else if (touchTooltipIcon) {
+            } else if (touchTooltipTarget) {
                 hideTooltip();
-                touchTooltipIcon = null;
+                touchTooltipTarget = null;
             }
         });
 
