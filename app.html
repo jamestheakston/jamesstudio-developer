@@ -1536,9 +1536,6 @@
                     return;
                 }
 
-                // Load usage stats from api_usage table (accurate count)
-                await loadUsageFromTable();
-
                 keysList.innerHTML = keys.map(key => {
                     const maskedKey = escapeHtml(key.key_value.substring(0, 10) + '••••••••••••••');
                     const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
