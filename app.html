@@ -516,6 +516,79 @@
             font-weight: 500;
         }
 
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .setting-row:last-child {
+            border-bottom: none;
+        }
+
+        .setting-info {
+            flex: 1;
+        }
+
+        .setting-label {
+            font-size: 14px;
+            color: var(--fg);
+            font-weight: 500;
+        }
+
+        .setting-desc {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--line);
+            transition: 0.2s;
+            border-radius: 24px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.2s;
+            border-radius: 50%;
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: var(--accent);
+        }
+
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(20px);
+        }
+
         .account-note {
             font-size: 12px;
             color: var(--muted);
@@ -1252,6 +1325,30 @@
                             <div class="account-value">
                                 <span id="accountUsageCount">0</span> / 10,000 requests
                             </div>
+                        </div>
+                    </div>
+
+                    <div class="account-card">
+                        <div style="font-weight: 600; margin-bottom: 16px;">Notifications & Alerts</div>
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <div class="setting-label">Email when limit reached</div>
+                                <div class="setting-desc">Send an email when you reach 10,000 requests</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="emailLimitToggle">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <div class="setting-label">Auto-block at limit</div>
+                                <div class="setting-desc">Automatically block API requests when 15,000 limit is reached</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="autoBlockToggle">
+                                <span class="toggle-slider"></span>
+                            </label>
                         </div>
                     </div>
 
@@ -2070,6 +2167,13 @@
                     // Load usage count from cached keys
                     const totalUsage = cachedKeys.reduce((sum, key) => sum + (key.request_count || 0), 0);
                     document.getElementById('accountUsageCount').textContent = totalUsage.toLocaleString();
+
+                    // Load notification settings from localStorage
+                    const emailLimitEnabled = localStorage.getItem('emailLimitEnabled') === 'true';
+                    const autoBlockEnabled = localStorage.getItem('autoBlockEnabled') === 'true';
+
+                    document.getElementById('emailLimitToggle').checked = emailLimitEnabled;
+                    document.getElementById('autoBlockToggle').checked = autoBlockEnabled;
                 }
             } catch (error) {
                 console.error('Error loading account info:', error);
@@ -2078,6 +2182,15 @@
                 }
             }
         }
+
+        // Notification toggle handlers
+        document.getElementById('emailLimitToggle').addEventListener('change', (e) => {
+            localStorage.setItem('emailLimitEnabled', e.target.checked);
+        });
+
+        document.getElementById('autoBlockToggle').addEventListener('change', (e) => {
+            localStorage.setItem('autoBlockEnabled', e.target.checked);
+        });
 
         // Extract domain from URL
         function extractDomain(url) {
