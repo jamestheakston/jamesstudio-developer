@@ -95,6 +95,11 @@
         .generate-btn { background: var(--accent); color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
         .generate-btn:hover { opacity: 0.9; }
 
+        .keys-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+        .keys-tab { padding: 8px 16px; border: 1px solid var(--line); background: var(--card); border-radius: 8px; font-size: 13px; cursor: pointer; color: var(--muted); transition: all 0.2s; }
+        .keys-tab:hover { color: var(--fg); border-color: var(--faint); }
+        .keys-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
         .keys-list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
         .key-item { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
         .key-item:last-child { border-bottom: none; }
@@ -1376,6 +1381,11 @@
                     </div>
                     <p style="color: var(--muted); margin-bottom: 24px;">Manage your API keys for accessing the James Studio API.</p>
 
+                    <div class="keys-tabs">
+                        <button class="keys-tab active" data-tab="active">Active</button>
+                        <button class="keys-tab" data-tab="deactivated">Deactivated</button>
+                    </div>
+
                     <div class="keys-list" id="keysList">
                         <div class="empty-state">
                             <h3>No API keys yet</h3>
@@ -1881,6 +1891,8 @@
         }
 
         // Load API keys from Supabase
+        let activeKeysTab = 'active';
+
         async function loadApiKeys() {
             const keysList = document.getElementById('keysList');
             keysList.innerHTML = '<div class="loading-container"><div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 16px;">Loading...</p></div>';
@@ -1890,18 +1902,30 @@
                     .from('api_keys')
                     .select('*')
                     .eq('user_id', cachedUser.id)
-                    .order('created_at', { ascending: false })
-                    .eq('is_active', true);
+                    .order('created_at', { ascending: false });
 
                 if (error) throw error;
 
-                cachedKeys = keys || [];
+                // Filter keys based on active tab
+                const filteredKeys = (keys || []).filter(key => {
+                    if (activeKeysTab === 'active') return key.is_active === true;
+                    return key.is_active === false;
+                });
 
-                if (!keys || keys.length === 0) {
+                // Cache only active keys for usage tracking
+                cachedKeys = (keys || []).filter(key => key.is_active === true);
+
+                if (!filteredKeys || filteredKeys.length === 0) {
+                    const emptyMessage = activeKeysTab === 'active'
+                        ? 'No API keys yet'
+                        : 'No deactivated keys';
+                    const emptySub = activeKeysTab === 'active'
+                        ? 'Generate your first API key to start using the James Studio API.'
+                        : 'Deactivated keys will appear here.';
                     keysList.innerHTML = `
                         <div class="empty-state">
-                            <h3>No API keys yet</h3>
-                            <p>Generate your first API key to start using the James Studio API.</p>
+                            <h3>${emptyMessage}</h3>
+                            <p>${emptySub}</p>
                         </div>
                     `;
                     // Still load usage from api_usage table even with no keys
@@ -1909,7 +1933,7 @@
                     return;
                 }
 
-                keysList.innerHTML = keys.map(key => {
+                keysList.innerHTML = filteredKeys.map(key => {
                     const maskedKey = escapeHtml(key.key_value.substring(0, 10) + '••••••••••••••');
                     const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
                     const timeAgo = getTimeAgo(key.created_at);
@@ -1919,7 +1943,7 @@
 
                     return `
                         <div class="key-item" data-key-id="${escapeHtml(key.id)}">
-                            <div class="key-dot"></div>
+                            <div class="key-dot" style="background: ${key.is_active ? 'var(--accent)' : 'var(--faint)'};"></div>
                             <div class="key-code" data-full-key="${escapeHtml(key.key_value)}">${maskedKey}</div>
                             <div style="display: flex; align-items: center; gap: 6px;">
                                 <span class="key-badge">${escapeHtml(key.key_type)}</span>
@@ -1928,11 +1952,18 @@
                             <span class="key-date">Created ${timeAgo}</span>
                             <div class="key-actions-row">
                                 <div class="key-actions">
-                                    <button class="key-action-btn" data-action="show" data-key="${escapeHtml(key.key_value)}" data-tooltip="View API key" tabindex="0" aria-label="View API key"><i data-lucide="eye"></i></button>
-                                    <button class="key-action-btn" data-action="copy" data-key="${escapeHtml(key.key_value)}" data-tooltip="Copy API key" tabindex="0" aria-label="Copy API key"><i data-lucide="copy"></i></button>
-                                    <button class="key-action-btn" data-action="delete" data-key-id="${escapeHtml(key.id)}" data-tooltip="Delete API key" tabindex="0" aria-label="Delete API key"><i data-lucide="trash-2"></i></button>
+                                    ${key.is_active ? `
+                                        <button class="key-action-btn" data-action="show" data-key="${escapeHtml(key.key_value)}" data-tooltip="View API key" tabindex="0" aria-label="View API key"><i data-lucide="eye"></i></button>
+                                        <button class="key-action-btn" data-action="copy" data-key="${escapeHtml(key.key_value)}" data-tooltip="Copy API key" tabindex="0" aria-label="Copy API key"><i data-lucide="copy"></i></button>
+                                        <button class="key-action-btn" data-action="deactivate" data-key-id="${escapeHtml(key.id)}" data-tooltip="Deactivate API key" tabindex="0" aria-label="Deactivate API key"><i data-lucide="power"></i></button>
+                                        <button class="key-action-btn" data-action="delete" data-key-id="${escapeHtml(key.id)}" data-tooltip="Delete API key" tabindex="0" aria-label="Delete API key"><i data-lucide="trash-2"></i></button>
+                                    ` : `
+                                        <button class="key-action-btn" data-action="reactivate" data-key-id="${escapeHtml(key.id)}" data-tooltip="Reactivate API key" tabindex="0" aria-label="Reactivate API key"><i data-lucide="power-off"></i></button>
+                                        <button class="key-action-btn" data-action="delete" data-key-id="${escapeHtml(key.id)}" data-tooltip="Delete API key" tabindex="0" aria-label="Delete API key"><i data-lucide="trash-2"></i></button>
+                                    `}
                                 </div>
                             </div>
+                            ${key.is_active ? `
                             <div class="key-restriction">
                                 <div class="key-restriction-label">Restriction mode <span class="tooltip-icon" data-tooltip="Unrestricted: Works from any origin. Restricted: Only works from domains you specify." tabindex="0" aria-label="Restriction mode help">?</span></div>
                                 <div class="key-restriction-toggle">
@@ -1941,6 +1972,7 @@
                                 </div>
                                 ${restrictionMode === 'restricted' ? `<div class="key-allowed-domains">Allowed: ${originsDisplay}</div>` : ''}
                             </div>
+                            ` : ''}
                         </div>
                     `;
                 }).join('');
@@ -2308,6 +2340,70 @@
                     showDatabaseMaintenanceModal();
                 } else {
                     showModal('Error', 'Failed to delete API key. Please try again.');
+                }
+            }
+        }
+
+        // Deactivate key
+        async function deactivateKey(id) {
+            const confirmed = await new Promise(resolve => {
+                showModal(
+                    'Deactivate API Key',
+                    'This will temporarily disable the API key. You can reactivate it later. Are you sure?',
+                    [
+                        {
+                            label: 'Cancel',
+                            onClick: () => resolve(false)
+                        },
+                        {
+                            label: 'Deactivate',
+                            primary: true,
+                            onClick: () => resolve(true)
+                        }
+                    ]
+                );
+            });
+
+            if (!confirmed) return;
+
+            try {
+                const { error } = await SupabaseClient
+                    .from('api_keys')
+                    .update({ is_active: false })
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                showToast('API Key Deactivated', 'Your API key has been deactivated.');
+                loadApiKeys();
+            } catch (error) {
+                console.error('Error deactivating key:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    showModal('Error', 'Failed to deactivate API key. Please try again.');
+                }
+            }
+        }
+
+        // Reactivate key
+        async function reactivateKey(id) {
+            try {
+                const { error } = await SupabaseClient
+                    .from('api_keys')
+                    .update({ is_active: true })
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                showToast('API Key Reactivated', 'Your API key has been reactivated.');
+                loadApiKeys();
+            } catch (error) {
+                console.error('Error reactivating key:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    showModal('Error', 'Failed to reactivate API key. Please try again.');
                 }
             }
         }
@@ -3519,6 +3615,16 @@
             document.getElementById('ddosWarningCard').style.display = 'none';
         });
 
+        // Keys tab switching
+        document.querySelectorAll('.keys-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.keys-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                activeKeysTab = tab.dataset.tab;
+                loadApiKeys();
+            });
+        });
+
         // Event delegation for key action buttons
         document.getElementById('keysList').addEventListener('click', (e) => {
             const btn = e.target.closest('.key-action-btn, .key-restriction-mode, .key-type-edit-btn');
@@ -3536,6 +3642,10 @@
                 copyKey(keyValue);
             } else if (action === 'delete') {
                 deleteKey(keyId);
+            } else if (action === 'deactivate') {
+                deactivateKey(keyId);
+            } else if (action === 'reactivate') {
+                reactivateKey(keyId);
             } else if (action === 'set-restriction') {
                 setKeyRestriction(keyId, mode);
             } else if (action === 'edit-type') {
