@@ -1620,11 +1620,17 @@
             try {
                 if (!cachedUser) return;
 
-                // Use count to get total without limit
+                // Get start of current month
+                const now = new Date();
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                const startOfMonthISO = startOfMonth.toISOString();
+
+                // Use count to get total without limit, filtered by current month
                 const { count, error } = await SupabaseClient
                     .from('api_usage')
                     .select('*', { count: 'exact', head: true })
-                    .eq('user_id', cachedUser.id);
+                    .eq('user_id', cachedUser.id)
+                    .gte('request_timestamp', startOfMonthISO);
 
                 if (error) throw error;
 
@@ -1695,10 +1701,16 @@
         // Check for unknown origins and show alert
         async function checkUnknownOrigins() {
             try {
+                // Get start of current month
+                const now = new Date();
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                const startOfMonthISO = startOfMonth.toISOString();
+
                 const { data: usage } = await SupabaseClient
                     .from('api_usage')
                     .select('origin')
                     .eq('user_id', cachedUser.id)
+                    .gte('request_timestamp', startOfMonthISO)
                     .limit(100);
 
                 if (!usage || usage.length === 0) {
@@ -1730,21 +1742,28 @@
         // Check for high request volume (possible DDOS)
         async function checkHighRequestVolume() {
             try {
-                const { data: keys } = await SupabaseClient
-                    .from('api_keys')
-                    .select('id, request_count')
-                    .eq('user_id', cachedUser.id);
+                // Get start of current month
+                const now = new Date();
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                const startOfMonthISO = startOfMonth.toISOString();
+
+                // Count requests in current month
+                const { count, error } = await SupabaseClient
+                    .from('api_usage')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('user_id', cachedUser.id)
+                    .gte('request_timestamp', startOfMonthISO);
 
                 const warningCard = document.getElementById('ddosWarningCard');
 
-                if (!keys || keys.length === 0) {
+                if (error) {
                     warningCard.style.display = 'none';
                     return;
                 }
 
-                const totalRequests = keys.reduce((sum, key) => sum + (key.request_count || 0), 0);
+                const totalRequests = count || 0;
 
-                // Show warning if more than 1000 total requests
+                // Show warning if more than 1000 requests this month
                 if (totalRequests > 1000) {
                     warningCard.style.display = 'block';
                 } else {

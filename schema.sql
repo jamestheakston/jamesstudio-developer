@@ -122,6 +122,7 @@ BEGIN
         (ARRAY_AGG(u.user_agent))[1] as user_agent
     FROM public.api_usage u
     WHERE u.user_id = auth.uid()
+    AND u.request_timestamp >= date_trunc('month', NOW())
     GROUP BY COALESCE(u.origin, 'Unknown')
     ORDER BY last_seen DESC;
 END;
@@ -223,3 +224,24 @@ END $$;
 -- Update secret_code for existing conversations if NULL
 UPDATE public.conversations SET secret_code = UPPER(SUBSTR(MD5(RANDOM()::TEXT), 1, 10)) WHERE secret_code IS NULL OR secret_code = '';
 ALTER TABLE public.conversations ALTER COLUMN secret_code SET NOT NULL;
+
+-- IMPORTANT: Migration to add user_id column to api_usage for existing deployments
+-- This is safe to run even if the column already exists
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'api_usage'
+        AND column_name = 'user_id'
+    ) THEN
+        ALTER TABLE public.api_usage ADD COLUMN user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+    END IF;
+END $$;
+
+-- Update existing records to have user_id based on their api_key
+UPDATE public.api_usage
+SET user_id = (SELECT user_id FROM public.api_keys WHERE public.api_keys.id = public.api_usage.api_key_id)
+WHERE user_id IS NULL;
+
+-- Set NOT NULL constraint after updating existing records
+ALTER TABLE public.api_usage ALTER COLUMN user_id SET NOT NULL;
