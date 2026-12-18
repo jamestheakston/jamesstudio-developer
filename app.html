@@ -774,6 +774,14 @@
             animation: spin 1s linear infinite;
         }
 
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
         @keyframes spin {
             to { transform: rotate(360deg); }
         }
@@ -1237,7 +1245,7 @@
                     <p style="color: var(--muted); margin-bottom: 24px;">View recent commits from the jamesstudio-developer repository.</p>
 
                     <div class="versions-section">
-                        <div id="versionsLoading" style="text-align: center; padding: 40px;">
+                        <div id="versionsLoading" class="loading-container">
                             <div class="loading-spinner"></div>
                             <p style="margin-top: 16px; color: var(--muted);">Loading commits...</p>
                         </div>
@@ -1475,7 +1483,7 @@
         // Load API keys from Supabase
         async function loadApiKeys() {
             const keysList = document.getElementById('keysList');
-            keysList.innerHTML = '<div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 8px;">Loading...</p>';
+            keysList.innerHTML = '<div class="loading-container"><div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 16px;">Loading...</p></div>';
 
             try {
                 const { data: keys, error } = await SupabaseClient
@@ -2049,7 +2057,7 @@
 
         async function loadExternalConnections() {
             const connectionsList = document.getElementById('connectionsList');
-            connectionsList.innerHTML = '<div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 8px;">Loading...</p>';
+            connectionsList.innerHTML = '<div class="loading-container"><div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 16px;">Loading...</p></div>';
 
             try {
                 if (!cachedUser) return;
@@ -2815,7 +2823,7 @@
 
         // Refresh usage button
         document.getElementById('refreshUsageBtn').addEventListener('click', () => {
-            loadApiKeys();
+            loadUsageFromTable();
         });
 
         // View unknown connections button
