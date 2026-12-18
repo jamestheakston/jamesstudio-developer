@@ -1136,6 +1136,7 @@
         // Check if error is a network/connection error
         function isNetworkError(error) {
             const errorMessage = error?.message || error?.toString() || '';
+            const statusCode = error?.status || error?.code;
             return errorMessage.includes('upstream connect error') ||
                    errorMessage.includes('disconnect/reset') ||
                    errorMessage.includes('remote connection failure') ||
@@ -1143,6 +1144,9 @@
                    errorMessage.includes('network') ||
                    errorMessage.includes('ECONNREFUSED') ||
                    errorMessage.includes('ENOTFOUND') ||
+                   statusCode === 503 ||
+                   statusCode === 502 ||
+                   statusCode === 504 ||
                    error?.code === 'NETWORK_ERROR' ||
                    error?.status === 0;
         }
@@ -1935,17 +1939,37 @@
 
         // Initialize
         async function init() {
-            // Check database health first
             try {
-                await SupabaseClient.from('api_keys').select('id').limit(1);
+                // Get session first
+                const { data: { session } } = await SupabaseClient.auth.getSession();
+
+                if (!session) {
+                    window.location.href = 'continue.html?app=Dashboard';
+                    return;
+                }
+
+                cachedUser = session.user;
+                document.getElementById('userEmail').textContent = session.user.email;
+
+                // Try to load API keys to check database health with user context
+                const { data: keys, error } = await SupabaseClient
+                    .from('api_keys')
+                    .select('id')
+                    .eq('user_id', cachedUser.id)
+                    .limit(1);
+
+                if (error) throw error;
+
+                // If successful, proceed with full load
+                loadApiKeys();
             } catch (error) {
                 console.error('Database health check failed:', error);
                 if (isNetworkError(error)) {
                     showDatabaseMaintenanceModal();
-                    return;
+                } else {
+                    window.location.href = 'continue.html?app=Dashboard';
                 }
             }
-            checkAuth();
         }
 
         init();
