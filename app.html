@@ -182,6 +182,23 @@
             color: var(--fg);
         }
 
+        .usage-warning {
+            font-size: 12px;
+            color: #ef4444;
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: #fef2f2;
+            border-radius: 6px;
+            border: 1px solid #fecaca;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .usage-warning {
+                background: rgba(239, 68, 68, 0.1);
+                border-color: rgba(239, 68, 68, 0.3);
+            }
+        }
+
         .alert-card {
             background: #fef2f2;
             border: 1px solid #fecaca;
@@ -1108,6 +1125,16 @@
                         <div class="usage-bar">
                             <div class="usage-fill" id="usageFill"></div>
                         </div>
+                        <div class="usage-warning" id="usageWarning" style="display: none;">
+                            You've reached your limit. API requests will be blocked at 15,000 requests.
+                        </div>
+                        <div class="usage-bar" style="margin-top: 8px;">
+                            <div class="usage-fill" id="usageFillLimit"></div>
+                        </div>
+                        <div class="usage-value" style="margin-top: 4px;">
+                            <span class="usage-number" id="usageCountLimit">0</span>
+                            <span class="usage-total">/ 15,000 requests</span>
+                        </div>
                     </div>
 
                     <div class="alert-card" id="unknownAlertCard" style="display: none;">
@@ -1509,6 +1536,9 @@
                     return;
                 }
 
+                // Load usage stats from api_usage table (accurate count)
+                await loadUsageFromTable();
+
                 keysList.innerHTML = keys.map(key => {
                     const maskedKey = escapeHtml(key.key_value.substring(0, 10) + '••••••••••••••');
                     const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -1568,17 +1598,8 @@
                     document.getElementById('keyDropdownMenu').dataset.selectedKey = firstKey.key_value;
                 }
 
-                // Load usage stats from cached keys
-                const totalRequests = keys.reduce((sum, key) => sum + (key.request_count || 0), 0);
-                document.getElementById('usageCount').textContent = totalRequests.toLocaleString();
-                const percentage = Math.min((totalRequests / 10000) * 100, 100);
-                document.getElementById('usageFill').style.width = percentage + '%';
-
-                // Check for unknown origins
-                checkUnknownOrigins();
-
-                // Check for high request volume
-                checkHighRequestVolume();
+                // Load usage stats from api_usage table (accurate count)
+                await loadUsageFromTable();
 
             } catch (error) {
                 console.error('Error loading API keys:', error);
@@ -1610,8 +1631,43 @@
 
                 const totalRequests = count || 0;
                 document.getElementById('usageCount').textContent = totalRequests.toLocaleString();
-                const percentage = Math.min((totalRequests / 10000) * 100, 100);
-                document.getElementById('usageFill').style.width = percentage + '%';
+                document.getElementById('usageCountLimit').textContent = totalRequests.toLocaleString();
+
+                // First bar: 10,000 limit
+                const percentage1 = Math.min((totalRequests / 10000) * 100, 100);
+                document.getElementById('usageFill').style.width = percentage1 + '%';
+
+                // Second bar: 15,000 limit
+                const percentage2 = Math.min((totalRequests / 15000) * 100, 100);
+                document.getElementById('usageFillLimit').style.width = percentage2 + '%';
+
+                // Change bar color based on capacity
+                const usageFill = document.getElementById('usageFill');
+                const usageFillLimit = document.getElementById('usageFillLimit');
+
+                if (percentage1 >= 90) {
+                    usageFill.style.background = '#ef4444';
+                } else if (percentage1 >= 70) {
+                    usageFill.style.background = '#f59e0b';
+                } else {
+                    usageFill.style.background = 'var(--accent)';
+                }
+
+                if (percentage2 >= 90) {
+                    usageFillLimit.style.background = '#ef4444';
+                } else if (percentage2 >= 70) {
+                    usageFillLimit.style.background = '#f59e0b';
+                } else {
+                    usageFillLimit.style.background = 'var(--accent)';
+                }
+
+                // Show warning if over 10,000
+                const warningEl = document.getElementById('usageWarning');
+                if (totalRequests > 10000) {
+                    warningEl.style.display = 'block';
+                } else {
+                    warningEl.style.display = 'none';
+                }
 
                 // Check for unknown origins
                 checkUnknownOrigins();
