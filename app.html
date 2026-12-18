@@ -843,10 +843,55 @@
         .modal-btn-primary:hover {
             opacity: 0.9;
         }
+
+        .maintenance-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: #f59e0b;
+            color: #fff;
+            padding: 12px 24px;
+            text-align: center;
+            font-weight: 500;
+            z-index: 9999;
+            display: none;
+        }
+
+        .maintenance-banner.active {
+            display: block;
+        }
+
+        .maintenance-banner.active ~ .wrap {
+            padding-top: 0;
+        }
+
+        .maintenance-banner.active ~ .wrap .nav {
+            margin-top: 48px;
+        }
+
+        .maintenance-banner button {
+            background: #fff;
+            color: #f59e0b;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-left: 12px;
+        }
+
+        .maintenance-banner button:hover {
+            opacity: 0.9;
+        }
     </style>
 </head>
 <body>
     <canvas id="pattern-canvas"></canvas>
+    <div class="maintenance-banner" id="maintenanceBanner">
+        James Studio Developer is unavailable right now as the database is upgrading. Please try again in a few minutes.
+        <button onclick="location.reload()">Retry</button>
+    </div>
     <div class="wrap">
         <header class="nav">
             <a class="brand" href="index.html"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
@@ -1153,11 +1198,16 @@
 
         // Show database maintenance modal
         function showDatabaseMaintenanceModal() {
+            const banner = document.getElementById('maintenanceBanner');
             const overlay = document.getElementById('modalOverlay');
             const title = document.getElementById('modalTitle');
             const message = document.getElementById('modalMessage');
             const actions = document.getElementById('modalActions');
 
+            // Show banner
+            banner.classList.add('active');
+
+            // Show modal
             title.textContent = 'James Studio Developer Unavailable';
             message.textContent = 'James Studio Developer is unavailable right now as the database is upgrading. Please try again in a few minutes.';
             actions.innerHTML = '<button class="modal-btn modal-btn-primary" onclick="location.reload()">Retry</button>';
@@ -1168,6 +1218,7 @@
             // Disable all page interactions
             document.body.style.pointerEvents = 'none';
             overlay.style.pointerEvents = 'auto';
+            banner.style.pointerEvents = 'auto';
         }
 
         // Modal functions
