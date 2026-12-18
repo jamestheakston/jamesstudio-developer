@@ -1600,14 +1600,15 @@
             try {
                 if (!cachedUser) return;
 
-                const { data: usage, error } = await SupabaseClient
+                // Use count to get total without limit
+                const { count, error } = await SupabaseClient
                     .from('api_usage')
-                    .select('api_key_id')
+                    .select('*', { count: 'exact', head: true })
                     .eq('user_id', cachedUser.id);
 
                 if (error) throw error;
 
-                const totalRequests = usage ? usage.length : 0;
+                const totalRequests = count || 0;
                 document.getElementById('usageCount').textContent = totalRequests.toLocaleString();
                 const percentage = Math.min((totalRequests / 10000) * 100, 100);
                 document.getElementById('usageFill').style.width = percentage + '%';
