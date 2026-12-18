@@ -101,6 +101,8 @@
         .key-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
         .key-code { flex: 1; min-width: 200px; font: 400 14px var(--sans); color: var(--fg); letter-spacing: 1px; }
         .key-badge { font-size: 12px; color: var(--muted); padding: 4px 10px; background: var(--bg-soft); border-radius: 6px; }
+        .key-type-edit-btn { padding: 4px; border: none; background: transparent; cursor: pointer; color: var(--muted); border-radius: 4px; display: flex; align-items: center; }
+        .key-type-edit-btn:hover { color: var(--fg); background: var(--bg-soft); }
         .key-date { font-size: 12px; color: var(--faint); }
         .key-actions-row { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
         .key-actions { display: flex; gap: 8px; }
@@ -1665,6 +1667,30 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="editKeyTypeModal">
+        <div class="modal">
+            <div class="modal-title">Edit Key Type</div>
+            <div class="modal-message">Change the key type between Development and Production.</div>
+            <div style="margin-bottom: 16px;">
+                <label style="font-size: 13px; color: var(--muted); margin-bottom: 8px; display: block;">Key Type</label>
+                <div class="custom-dropdown" id="keyTypeDropdown">
+                    <div class="custom-dropdown-trigger" id="keyTypeDropdownTrigger">
+                        <span id="keyTypeDropdownText">Development</span>
+                        <i data-lucide="chevron-down"></i>
+                    </div>
+                    <div class="custom-dropdown-menu" id="keyTypeDropdownMenu">
+                        <div class="custom-dropdown-item" data-value="Development">Development</div>
+                        <div class="custom-dropdown-item" data-value="Production">Production</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideEditKeyTypeModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveKeyType()">Save</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="dontRecognizeModal">
         <div class="modal">
             <div class="modal-title">Don't recognize a connection?</div>
@@ -1867,7 +1893,10 @@
                         <div class="key-item" data-key-id="${escapeHtml(key.id)}">
                             <div class="key-dot"></div>
                             <div class="key-code" data-full-key="${escapeHtml(key.key_value)}">${maskedKey}</div>
-                            <span class="key-badge">${escapeHtml(key.key_type)}</span>
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <span class="key-badge">${escapeHtml(key.key_type)}</span>
+                                <button class="key-type-edit-btn" data-action="edit-type" data-key-id="${escapeHtml(key.id)}" data-key-type="${escapeHtml(key.key_type)}" data-tooltip="Edit key type" tabindex="0" aria-label="Edit key type"><i data-lucide="edit-2" style="width:12px;height:12px;"></i></button>
+                            </div>
                             <span class="key-date">Created ${timeAgo}</span>
                             <div class="key-actions-row">
                                 <div class="key-actions">
@@ -3319,6 +3348,13 @@
             }
         });
 
+        // Close edit key type modal when clicking overlay
+        document.getElementById('editKeyTypeModal').addEventListener('click', (e) => {
+            if (e.target.id === 'editKeyTypeModal') {
+                hideEditKeyTypeModal();
+            }
+        });
+
         // Refresh usage button
         document.getElementById('refreshUsageBtn').addEventListener('click', () => {
             loadUsageFromTable();
@@ -3433,13 +3469,14 @@
 
         // Event delegation for key action buttons
         document.getElementById('keysList').addEventListener('click', (e) => {
-            const btn = e.target.closest('.key-action-btn, .key-restriction-mode');
+            const btn = e.target.closest('.key-action-btn, .key-restriction-mode, .key-type-edit-btn');
             if (!btn) return;
 
             const action = btn.dataset.action;
             const keyValue = btn.dataset.key;
             const keyId = btn.dataset.keyId;
             const mode = btn.dataset.mode;
+            const keyType = btn.dataset.keyType;
 
             if (action === 'show') {
                 showKey(keyValue);
@@ -3449,6 +3486,8 @@
                 deleteKey(keyId);
             } else if (action === 'set-restriction') {
                 setKeyRestriction(keyId, mode);
+            } else if (action === 'edit-type') {
+                showEditKeyTypeModal(keyId, keyType);
             }
         });
 
@@ -3472,6 +3511,7 @@
 
         // Set key restriction mode
         let currentKeyId = null;
+        let currentEditingKeyId = null;
         async function setKeyRestriction(keyId, mode) {
             if (mode === 'restricted') {
                 currentKeyId = keyId;
@@ -3555,6 +3595,74 @@
             }
             hideEditOriginModal();
         }
+
+        // Edit key type modal
+        function showEditKeyTypeModal(keyId, currentType) {
+            currentEditingKeyId = keyId;
+            document.getElementById('keyTypeDropdownText').textContent = currentType;
+            document.getElementById('keyTypeDropdownMenu').dataset.selectedValue = currentType;
+            document.getElementById('editKeyTypeModal').classList.add('active');
+            lucide.createIcons();
+        }
+
+        function hideEditKeyTypeModal() {
+            document.getElementById('editKeyTypeModal').classList.remove('active');
+            currentEditingKeyId = null;
+        }
+
+        async function saveKeyType() {
+            const selectedType = document.getElementById('keyTypeDropdownText').textContent;
+            
+            try {
+                const { error } = await SupabaseClient
+                    .from('api_keys')
+                    .update({ key_type: selectedType })
+                    .eq('id', currentEditingKeyId);
+
+                if (error) throw error;
+
+                showToast('Key Type Updated', `Key type changed to ${selectedType}.`);
+                hideEditKeyTypeModal();
+                loadApiKeys();
+            } catch (error) {
+                console.error('Error saving key type:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    showModal('Error', 'Failed to update key type.');
+                }
+            }
+        }
+
+        // Key type dropdown setup
+        const keyTypeTrigger = document.getElementById('keyTypeDropdownTrigger');
+        if (keyTypeTrigger) {
+            keyTypeTrigger.addEventListener('click', () => {
+                const menu = document.getElementById('keyTypeDropdownMenu');
+                menu.classList.toggle('active');
+            });
+        }
+
+        const keyTypeMenu = document.getElementById('keyTypeDropdownMenu');
+        if (keyTypeMenu) {
+            keyTypeMenu.addEventListener('click', (e) => {
+                const item = e.target.closest('.custom-dropdown-item');
+                if (!item) return;
+                
+                const value = item.dataset.value;
+                document.getElementById('keyTypeDropdownText').textContent = value;
+                keyTypeMenu.classList.remove('active');
+            });
+        }
+
+        // Close key type dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('keyTypeDropdown');
+            if (dropdown && !dropdown.contains(e.target)) {
+                const menu = document.getElementById('keyTypeDropdownMenu');
+                if (menu) menu.classList.remove('active');
+            }
+        });
 
         // Save allowed domains
         async function saveAllowedDomains() {
