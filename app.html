@@ -433,36 +433,36 @@
         .connections-list {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 6px;
         }
 
         .connection-item {
             display: flex;
             align-items: center;
-            gap: 14px;
-            padding: 14px 16px;
+            gap: 8px;
+            padding: 8px 10px;
             background: var(--bg-soft);
-            border-radius: 8px;
+            border-radius: 6px;
             border: 1px solid var(--line);
             flex-wrap: wrap;
         }
 
         .connection-favicon {
-            width: 36px;
-            height: 36px;
-            border-radius: 8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
             background: var(--card);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 12px;
+            font-size: 10px;
             flex-shrink: 0;
         }
 
         .connection-favicon img {
-            width: 36px;
-            height: 36px;
-            border-radius: 8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
         }
 
         .connection-info {
@@ -471,7 +471,7 @@
         }
 
         .connection-domain {
-            font-size: 15px;
+            font-size: 12px;
             font-weight: 600;
             color: var(--fg);
             white-space: nowrap;
@@ -482,17 +482,17 @@
         .connection-details {
             display: flex;
             align-items: center;
-            gap: 6px;
-            margin-top: 2px;
+            gap: 4px;
+            margin-top: 0;
         }
 
         .connection-count {
-            font-size: 13px;
+            font-size: 10px;
             color: var(--muted);
         }
 
         .connection-time {
-            font-size: 13px;
+            font-size: 10px;
             color: var(--faint);
         }
 
@@ -535,15 +535,15 @@
 
         .connection-actions {
             display: flex;
-            gap: 8px;
+            gap: 6px;
         }
 
         .connection-action-btn {
-            padding: 7px 12px;
-            border-radius: 6px;
+            padding: 5px 10px;
+            border-radius: 4px;
             border: 1px solid var(--line);
             background: var(--card);
-            font-size: 12.5px;
+            font-size: 11px;
             cursor: pointer;
             color: var(--muted);
             transition: all 0.2s;
@@ -1649,7 +1649,7 @@
 
         // Get favicon URL for domain
         function getFaviconUrl(domain) {
-            return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+            return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
         }
 
         // Load external connections (opens modal first, then loads data)
@@ -1711,9 +1711,9 @@
 
                     let faviconHtml;
                     if (isUnknown) {
-                        faviconHtml = '<i data-lucide="terminal" style="width:16px;height:16px;color:var(--muted);"></i>';
+                        faviconHtml = '<i data-lucide="terminal" style="width:12px;height:12px;color:var(--muted);"></i>';
                     } else {
-                        faviconHtml = `<img src="${getFaviconUrl(domain)}" alt="" onerror="this.style.display='none';this.parentElement.innerHTML='<i data-lucide=globe style=width:16px;height:16px;color:var(--muted);></i>'">`;
+                        faviconHtml = `<img src="${getFaviconUrl(domain)}" alt="" onerror="this.style.display='none';this.parentElement.innerHTML='<i data-lucide=globe style=width:12px;height:12px;color:var(--muted);></i>'">`;
                     }
 
                     let domainDisplay = domain;
@@ -2268,7 +2268,7 @@
         });
 
         // Event delegation for connection action buttons
-        document.getElementById('connectionsList').addEventListener('click', (e) => {
+        document.addEventListener('click', (e) => {
             const btn = e.target.closest('.connection-action-btn');
             if (!btn) return;
 
