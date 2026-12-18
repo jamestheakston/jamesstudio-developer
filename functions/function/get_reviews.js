@@ -88,7 +88,7 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({ p_user_id: userId })
+      body: JSON.stringify({ p_user_id: userId })
     });
 
     let monthlyUsage = 0;
@@ -175,7 +175,7 @@ export async function onRequestPost(context) {
         'Authorization': `Bearer ${supabaseKey}`,
         'Content-Type': 'application/json'
       },
-      const responseTime = Date.now() - requestStartTime;      body: JSON.stringify({ p_key_value: apiKey })
+      body: JSON.stringify({ p_key_value: apiKey })
     });
 
     return new Response(JSON.stringify({
