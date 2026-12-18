@@ -1721,6 +1721,30 @@
             }
         }
 
+        // Detect if request likely came from a terminal
+        function isTerminal(userAgent) {
+            if (! userAgent) return false;
+            const ua = userAgent.toLowerCase();
+            return ua.includes('curl') ||
+                   ua.includes('wget') ||
+                   ua.includes('httpie') ||
+                   ua.includes('python-requests') ||
+                   ua.includes('urllib') ||
+                   ua.includes('axios') ||
+                   ua.includes('got') ||
+                   ua.includes('node-fetch') ||
+                   ua.includes('undici') ||
+                   ua.includes('http.rb') ||
+                   ua.includes('resty') ||
+                   ua.includes('okhttp') ||
+                   ua.includes('retrofit') ||
+                   ua.includes(' Alamofire') ||
+                   ua.includes('java/') ||
+                   ua.includes('postman') ||
+                   ua.includes('insomnia') ||
+                   ua.includes('http-client');
+        }
+
         // Get favicon URL for domain
         function getFaviconUrl(domain) {
             return `https://www.google.com/s2/favicons?domain=${domain}&sz=28`;
@@ -1748,7 +1772,7 @@
 
                 const { data: usage } = await SupabaseClient
                     .from('api_usage')
-                    .select('id, origin, request_timestamp')
+                    .select('id, origin, request_timestamp, user_agent')
                     .in('api_key_id', keyIds)
                     .order('request_timestamp', { ascending: false })
                     .limit(50);
@@ -1758,14 +1782,17 @@
                     return;
                 }
 
-                // Group by domain
+                // Group by domain and track if terminal
                 const domainCounts = {};
                 const domainFirstSeen = {};
                 const domainUsageIds = {};
+                const domainIsTerminal = {};
 
                 usage.forEach(u => {
                     const domain = extractDomain(u.origin);
+                    const terminal = isTerminal(u.user_agent);
                     domainCounts[domain] = (domainCounts[domain] || 0) + 1;
+                    domainIsTerminal[domain] = domainIsTerminal[domain] || terminal;
                     if (!domainFirstSeen[domain] || new Date(u.request_timestamp) > new Date(domainFirstSeen[domain])) {
                         domainFirstSeen[domain] = u.request_timestamp;
                     }
@@ -1780,24 +1807,27 @@
                 Object.entries(domainCounts).forEach(([domain, count]) => {
                     const lastSeen = new Date(domainFirstSeen[domain]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
                     const isUnknown = domain === 'Unknown' || domain === 'null' || !domain;
+                    const isTerminal = domainIsTerminal[domain];
                     const item = document.createElement('div');
                     item.className = 'connection-item';
 
                     let faviconHtml;
-                    if (isUnknown) {
-                        faviconHtml = '<i data-lucide="terminal" style="width:14px;height:14px;color:var(--muted);"></i>';
+                    if (isTerminal) {
+                        faviconHtml = '<i data-lucide="terminal" style="width:14px;height:14px;color:var(--accent);"></i>';
+                    } else if (isUnknown) {
+                        faviconHtml = '<i data-lucide="help-circle" style="width:14px;height:14px;color:var(--muted);"></i>';
                     } else {
                         faviconHtml = `<img src="${getFaviconUrl(domain)}" alt="" onerror="this.style.display='none';this.parentElement.innerHTML='<i data-lucide=globe style=width:14px;height:14px;color:var(--muted);></i>'">`;
                     }
 
                     let domainDisplay = domain;
-                    if (isUnknown) {
-                        domainDisplay = 'Unknown';
-                    }
-
                     let helperHtml = '';
-                    if (isUnknown) {
-                        helperHtml = `<div class="connection-helper">Most Likely: Terminal or External Connection</div>`;
+                    if (isTerminal) {
+                        domainDisplay = 'Terminal';
+                        helperHtml = `<div class="connection-helper">Detected via User-Agent</div>`;
+                    } else if (isUnknown) {
+                        domainDisplay = 'Unknown';
+                        helperHtml = `<div class="connection-helper">Most Likely: External Connection</div>`;
                     }
 
                     item.innerHTML = `<div class="connection-favicon">${faviconHtml}</div><div class="connection-info"><div class="connection-domain">${escapeHtml(domainDisplay)}</div><div class="connection-details"><span class="connection-count">${count} request${count > 1 ? 's' : ''}</span><span class="connection-time">• ${lastSeen}</span></div>${helperHtml}</div><div class="connection-actions"><button class="connection-action-btn" data-action="remove-history" data-domain="${escapeHtml(domain)}">Remove</button><button class="connection-action-btn" data-action="dont-recognize">Don't recognize?</button></div>`;
