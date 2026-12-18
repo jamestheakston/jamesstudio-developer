@@ -2064,22 +2064,23 @@
                     renewSection.classList.remove('visible');
                 }
 
-                    // Layover bar: 5,000 limit
-                    const percentage2 = (layoverUsage / 5000) * 100;
-                    const usageFillLimit = document.getElementById('usageFillLimit');
-                    usageFillLimit.style.width = percentage2 + '%';
+                // Layover bar: 5,000 limit
+                const percentage2 = (layoverUsage / 5000) * 100;
+                const usageFillLimit = document.getElementById('usageFillLimit');
+                usageFillLimit.style.width = percentage2 + '%';
 
-                    // Set layover bar color based on capacity
-                    if (percentage2 >= 90) {
-                        usageFillLimit.style.background = '#ef4444';
-                    } else if (percentage2 >= 70) {
-                        usageFillLimit.style.background = '#f59e0b';
-                    } else {
-                        usageFillLimit.style.background = 'var(--accent)';
-                    }
+                // Set layover bar color based on capacity
+                if (percentage2 >= 90) {
+                    usageFillLimit.style.background = '#ef4444';
+                } else if (percentage2 >= 70) {
+                    usageFillLimit.style.background = '#f59e0b';
                 } else {
-                    layoverSection.style.display = 'none';
+                    usageFillLimit.style.background = 'var(--accent)';
                 }
+            } else {
+                layoverSection.style.display = 'none';
+                renewSection.classList.remove('visible');
+            }
 
                 // Show warning if over 15,000
                 const warningEl = document.getElementById('usageWarning');
