@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
 CREATE TABLE IF NOT EXISTS public.api_usage (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     api_key_id UUID REFERENCES public.api_keys(id) ON DELETE CASCADE NOT NULL,
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     function_name TEXT NOT NULL,
     status TEXT DEFAULT 'success' CHECK (status IN ('success', 'error')),
     error_code INTEGER,
@@ -61,20 +62,12 @@ CREATE POLICY "Users can delete own API keys"
 -- Users can view their own usage
 CREATE POLICY "Users can view own API usage"
     ON public.api_usage FOR SELECT
-    USING (
-        api_key_id IN (
-            SELECT id FROM public.api_keys WHERE user_id = auth.uid()
-        )
-    );
+    USING (auth.uid() = user_id);
 
 -- Users can insert usage for their own keys
 CREATE POLICY "Users can insert own API usage"
     ON public.api_usage FOR INSERT
-    WITH CHECK (
-        api_key_id IN (
-            SELECT id FROM public.api_keys WHERE user_id = auth.uid()
-        )
-    );
+    WITH CHECK (auth.uid() = user_id);
 
 -- Function to generate a random API key
 CREATE OR REPLACE FUNCTION generate_api_key()
@@ -90,19 +83,41 @@ RETURNS BOOLEAN AS $$
 DECLARE
     v_key_id UUID;
 BEGIN
-    SELECT id INTO v_key_id FROM public.api_keys 
+    SELECT id INTO v_key_id FROM public.api_keys
     WHERE key_value = p_key_value AND is_active = true;
-    
+
     IF v_key_id IS NULL THEN
         RETURN false;
     END IF;
-    
-    UPDATE public.api_keys 
+
+    UPDATE public.api_keys
     SET request_count = request_count + 1,
         last_used_at = NOW()
     WHERE id = v_key_id;
-    
+
     RETURN true;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Function to get connection summary grouped by origin
+CREATE OR REPLACE FUNCTION get_connection_summary()
+RETURNS TABLE (
+    origin TEXT,
+    request_count BIGINT,
+    last_seen TIMESTAMP WITH TIME ZONE,
+    user_agent TEXT
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        COALESCE(origin, 'Unknown') as origin,
+        COUNT(*) as request_count,
+        MAX(request_timestamp) as last_seen,
+        (ARRAY_AGG(user_agent))[1] as user_agent
+    FROM public.api_usage
+    WHERE user_id = auth.uid()
+    GROUP BY COALESCE(origin, 'Unknown')
+    ORDER BY last_seen DESC;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
@@ -175,6 +190,7 @@ GRANT ALL ON TABLE public.messages TO authenticated;
 -- Grant execute permissions to authenticated users
 GRANT EXECUTE ON FUNCTION generate_api_key() TO authenticated;
 GRANT EXECUTE ON FUNCTION increment_request_count(TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION get_connection_summary() TO authenticated;
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT ALL ON TABLE public.api_keys TO authenticated;
 GRANT ALL ON TABLE public.api_usage TO authenticated;

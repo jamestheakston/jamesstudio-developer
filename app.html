@@ -1475,6 +1475,7 @@
         // Load API keys from Supabase
         async function loadApiKeys() {
             const keysList = document.getElementById('keysList');
+            keysList.innerHTML = '<div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 8px;">Loading...</p>';
 
             try {
                 const { data: keys, error } = await SupabaseClient
@@ -2071,13 +2072,13 @@
                     const count = conn.request_count;
                     const lastSeen = new Date(conn.last_seen).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
                     const isUnknown = domain === 'Unknown' || domain === 'null' || !domain;
-                    const isTerminalCheck = isTerminal(conn.user_agent);
+                    const isTerminalVal = isTerminal(conn.user_agent);
                     const os = detectOS(conn.user_agent);
                     const item = document.createElement('div');
                     item.className = 'connection-item';
 
                     let faviconHtml;
-                    if (isTerminalCheck) {
+                    if (isTerminalVal) {
                         faviconHtml = '<i data-lucide="terminal" style="width:14px;height:14px;color:var(--accent);"></i>';
                     } else if (isUnknown) {
                         faviconHtml = '<i data-lucide="help-circle" style="width:14px;height:14px;color:var(--muted);"></i>';
@@ -2087,7 +2088,7 @@
 
                     let domainDisplay = domain;
                     let helperHtml = '';
-                    if (isTerminalCheck) {
+                    if (isTerminalVal) {
                         domainDisplay = 'Terminal or online \'curl\' tool';
                         helperHtml = `<div class="connection-helper">Detected via User-Agent</div>`;
                     } else if (isUnknown) {
