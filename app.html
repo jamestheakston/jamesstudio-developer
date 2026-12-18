@@ -774,6 +774,88 @@
             }
         }
 
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            transform: translateY(100px);
+            opacity: 0;
+            visibility: hidden;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            z-index: 100001;
+            min-width: 320px;
+        }
+
+        .toast.visible {
+            transform: translateY(0);
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .toast-icon {
+            width: 24px;
+            height: 24px;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .toast-content {
+            flex: 1;
+        }
+
+        .toast-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--fg);
+            margin-bottom: 4px;
+        }
+
+        .toast-description {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        .toast-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--bg-soft);
+            border-radius: 0 0 12px 12px;
+            overflow: hidden;
+        }
+
+        .toast-progress-bar {
+            height: 100%;
+            background: var(--accent);
+            width: 100%;
+            transform-origin: left;
+            transition: transform 5s linear;
+        }
+
+        .toast.visible .toast-progress-bar {
+            transform: scaleX(0);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .toast {
+                transition: none;
+            }
+            .toast-progress-bar {
+                transition: none;
+            }
+        }
+
         .connection-actions {
             display: flex;
             gap: 6px;
@@ -1151,6 +1233,20 @@
         <button onclick="location.reload()">Retry</button>
     </div>
     <div id="tooltip" role="tooltip"></div>
+
+    <div id="toast" class="toast">
+        <div class="toast-icon">
+            <i data-lucide="check-circle"></i>
+        </div>
+        <div class="toast-content">
+            <div class="toast-title" id="toastTitle">Success</div>
+            <div class="toast-description" id="toastDescription">Your changes have been saved.</div>
+        </div>
+        <div class="toast-progress">
+            <div class="toast-progress-bar" id="toastProgressBar"></div>
+        </div>
+    </div>
+
     <div class="wrap">
         <header class="nav">
             <a class="brand" href="index.html"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
@@ -1931,6 +2027,7 @@
                 if (insertError) throw insertError;
 
                 showModal('API Key Generated', `New API key: ${newKey}\n\nSave this key securely. You won't see it again.`);
+                showToast('API Key Generated', 'Your new API key has been created successfully.');
                 loadApiKeys();
                 lucide.createIcons();
 
@@ -1956,7 +2053,7 @@
         // Copy key
         function copyKey(key) {
             navigator.clipboard.writeText(key);
-            showModal('Copied', 'Key copied to clipboard');
+            showToast('Copied', 'API key copied to clipboard');
         }
 
         // Delete key
@@ -1989,6 +2086,7 @@
 
                 if (error) throw error;
 
+                showToast('API Key Deleted', 'Your API key has been deleted successfully.');
                 loadApiKeys();
             } catch (error) {
                 console.error('Error deleting key:', error);
@@ -2194,12 +2292,47 @@
                     });
 
                 if (error) throw error;
+
+                // Show success toast
+                showToast(
+                    'Settings saved',
+                    e.target.checked ? 'Auto-block at 10,000 enabled' : 'Auto-block at 10,000 disabled'
+                );
             } catch (error) {
                 console.error('Error saving preference:', error);
                 // Revert toggle on error
                 e.target.checked = !e.target.checked;
             }
         });
+
+        // Show toast function
+        function showToast(title, description) {
+            const toast = document.getElementById('toast');
+            const toastTitle = document.getElementById('toastTitle');
+            const toastDescription = document.getElementById('toastDescription');
+            const progressBar = document.getElementById('toastProgressBar');
+
+            toastTitle.textContent = title;
+            toastDescription.textContent = description;
+
+            // Reset progress bar animation
+            progressBar.style.transition = 'none';
+            progressBar.style.transform = 'scaleX(1)';
+
+            // Show toast
+            toast.classList.add('visible');
+
+            // Start progress bar animation
+            requestAnimationFrame(() => {
+                progressBar.style.transition = 'transform 5s linear';
+                progressBar.style.transform = 'scaleX(0)';
+            });
+
+            // Hide after 5 seconds
+            setTimeout(() => {
+                toast.classList.remove('visible');
+            }, 5000);
+        }
 
         // Extract domain from URL
         function extractDomain(url) {
@@ -2470,6 +2603,7 @@
             // Reload connections and re-check for unknown origins
             loadExternalConnections();
             checkUnknownOrigins();
+            showToast('Connection Removed', 'External connection has been removed from history.');
         }
 
         // Show don't recognize help modal
@@ -3229,6 +3363,7 @@
 
                     if (error) throw error;
 
+                    showToast('Restriction Updated', 'API key is now unrestricted.');
                     loadApiKeys();
                 } catch (error) {
                     console.error('Error setting restriction:', error);
@@ -3278,6 +3413,7 @@
                 originDisplayOverrides[currentEditingOrigin] = newDisplay;
                 localStorage.setItem('originDisplayOverrides', JSON.stringify(originDisplayOverrides));
                 loadExternalConnections();
+                showToast('Display Name Updated', 'Origin display name has been changed.');
             }
             hideEditOriginModal();
         }
@@ -3302,6 +3438,7 @@
 
                 if (error) throw error;
 
+                showToast('Domains Saved', 'Allowed domains have been updated successfully.');
                 hideAddDomainsModal();
                 loadApiKeys();
             } catch (error) {
