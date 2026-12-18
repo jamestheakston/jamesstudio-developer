@@ -945,6 +945,14 @@
             transition: width 0.3s ease;
         }
 
+        #renewSection {
+            display: none;
+        }
+
+        #renewSection.visible {
+            display: block;
+        }
+
         .connection-actions {
             display: flex;
             gap: 6px;
@@ -1394,6 +1402,11 @@
                                 <div class="usage-fill" id="usageFillLimit"></div>
                             </div>
                         </div>
+
+                        <div id="renewSection" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);">
+                            <p style="font-size: 12px; color: var(--muted); margin-bottom: 8px;" id="renewText">Victim of a DDOS attack? Renew your usage for free!</p>
+                            <button class="action-btn" style="font-size: 12px; padding: 6px 12px;" id="renewBtn">Renew now</button>
+                        </div>
                         <div class="usage-warning" id="usageWarning" style="display: none;">
                             You've reached your limit. API requests will be blocked at 15,000 requests.
                         </div>
@@ -1663,6 +1676,21 @@
                     <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Refresh
                 </button>
                 <button class="modal-btn modal-btn-primary" onclick="hideExternalConnectionsModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="renewModal">
+        <div class="modal">
+            <div class="modal-title">Renew Usage</div>
+            <div class="modal-message">You can renew your usage for free if you've been a victim of a DDOS attack.</div>
+            <div style="text-align: center; padding: 20px; background: var(--bg-soft); border-radius: 8px; margin-bottom: 16px;">
+                <div style="font-size: 48px; font-weight: 700; color: var(--accent);" id="renewsRemaining">3</div>
+                <div style="font-size: 14px; color: var(--muted); margin-top: 4px;">renews remaining</div>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideRenewModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="confirmRenew()">Renew</button>
             </div>
         </div>
     </div>
@@ -1944,7 +1972,7 @@
                 }
 
                 // Load usage stats from api_usage table (accurate count)
-                await loadUsageFromTable();
+                loadUsageFromTable();
 
             } catch (error) {
                 console.error('Error loading API keys:', error);
@@ -2005,9 +2033,36 @@
 
                 // Show/Hide layover section
                 const layoverSection = document.getElementById('layoverSection');
+                const renewSection = document.getElementById('renewSection');
                 if (totalRequests >= 10000) {
                     layoverSection.style.display = 'block';
                     document.getElementById('usageCountLimit').textContent = layoverUsage.toLocaleString();
+
+                    // Show renew section
+                    renewSection.classList.add('visible');
+
+                    // Check renews remaining from database
+                    const { data: prefs } = await SupabaseClient
+                        .from('user_preferences')
+                        .select('renews_remaining')
+                        .eq('user_id', cachedUser.id)
+                        .single();
+
+                    const renewsRemaining = prefs?.renews_remaining ?? 3;
+                    const renewText = document.getElementById('renewText');
+                    const renewBtn = document.getElementById('renewBtn');
+
+                    if (renewsRemaining <= 0) {
+                        renewText.textContent = 'Victim of DDOS attack? You have 0 renews remaining. Contact us to renew your usage.';
+                        renewBtn.style.display = 'none';
+                    } else {
+                        renewText.textContent = 'Victim of a DDOS attack? Renew your usage for free!';
+                        renewBtn.style.display = 'inline-block';
+                    }
+                } else {
+                    layoverSection.style.display = 'none';
+                    renewSection.classList.remove('visible');
+                }
 
                     // Layover bar: 5,000 limit
                     const percentage2 = (layoverUsage / 5000) * 100;
@@ -3661,6 +3716,81 @@
             if (dropdown && !dropdown.contains(e.target)) {
                 const menu = document.getElementById('keyTypeDropdownMenu');
                 if (menu) menu.classList.remove('active');
+            }
+        });
+
+        // Renew usage
+        document.getElementById('renewBtn').addEventListener('click', async () => {
+            const { data: prefs } = await SupabaseClient
+                .from('user_preferences')
+                .select('renews_remaining')
+                .eq('user_id', cachedUser.id)
+                .single();
+
+            const renewsRemaining = prefs?.renews_remaining ?? 3;
+            document.getElementById('renewsRemaining').textContent = renewsRemaining;
+            document.getElementById('renewModal').classList.add('active');
+        });
+
+        function hideRenewModal() {
+            document.getElementById('renewModal').classList.remove('active');
+        }
+
+        async function confirmRenew() {
+            const { data: prefs } = await SupabaseClient
+                .from('user_preferences')
+                .select('renews_remaining')
+                .eq('user_id', cachedUser.id)
+                .single();
+
+            const renewsRemaining = prefs?.renews_remaining ?? 3;
+            if (renewsRemaining <= 0) {
+                showModal('No Renews Remaining', 'You have 0 renews remaining. Contact us to renew your usage.');
+                hideRenewModal();
+                return;
+            }
+
+            // Decrement renews in database
+            const newRemaining = renewsRemaining - 1;
+            await SupabaseClient
+                .from('user_preferences')
+                .update({ renews_remaining: newRemaining })
+                .eq('user_id', cachedUser.id);
+
+            // Reset usage for this month (delete api_usage records for current month)
+            await resetMonthlyUsage();
+
+            showToast('Usage Renewed', `Your usage has been reset. ${newRemaining} renews remaining.`);
+            hideRenewModal();
+            loadUsageFromTable();
+        }
+
+        async function resetMonthlyUsage() {
+            try {
+                if (!cachedUser) return;
+
+                // Get start of current month
+                const now = new Date();
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                const startOfMonthISO = startOfMonth.toISOString();
+
+                // Delete all usage records for current month
+                const { error } = await SupabaseClient
+                    .from('api_usage')
+                    .delete()
+                    .eq('user_id', cachedUser.id)
+                    .gte('request_timestamp', startOfMonthISO);
+
+                if (error) throw error;
+            } catch (error) {
+                console.error('Error resetting usage:', error);
+            }
+        }
+
+        // Close renew modal when clicking overlay
+        document.getElementById('renewModal').addEventListener('click', (e) => {
+            if (e.target.id === 'renewModal') {
+                hideRenewModal();
             }
         });
 
