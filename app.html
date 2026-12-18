@@ -527,30 +527,38 @@
             color: var(--muted);
             font-size: 10px;
             cursor: help;
-            position: relative;
         }
 
-        .tooltip-icon:hover::after {
-            content: attr(data-tooltip);
+        #tooltip {
             position: fixed;
-            bottom: calc(100% + 8px);
-            left: 50%;
-            transform: translateX(-50%);
+            top: 0;
+            left: 0;
+            z-index: 99999;
+            pointer-events: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.08s ease;
             background: var(--fg);
             color: var(--card);
             padding: 8px 12px;
             border-radius: 6px;
-            font-size: 11px;
-            white-space: normal;
-            word-wrap: break-word;
-            overflow-wrap: break-word;
-            max-width: 300px;
-            min-width: 150px;
-            text-align: center;
+            font-size: 12px;
             line-height: 1.4;
-            z-index: 99999;
-            pointer-events: none;
+            max-width: 260px;
+            width: max-content;
+            text-align: center;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        #tooltip.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #tooltip {
+                transition: none;
+            }
         }
 
         .connection-actions {
@@ -921,6 +929,7 @@
         James Studio Developer is unavailable right now as the database is upgrading. Please try again in a few minutes.
         <button onclick="location.reload()">Retry</button>
     </div>
+    <div id="tooltip" role="tooltip"></div>
     <div class="wrap">
         <header class="nav">
             <a class="brand" href="index.html"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
@@ -1065,9 +1074,10 @@
                         </div>
                     </div>
 
-                    <button class="action-btn" style="width: 100%; margin-bottom: 16px;" id="externalConnectionsBtn">
+                    <button class="action-btn" style="width: 100%; margin-bottom: 8px;" id="externalConnectionsBtn">
                         <i data-lucide="globe" style="width:16px;height:16px;"></i> External Connections
                     </button>
+                    <p style="font-size: 12px; color: var(--muted); margin-bottom: 16px;">View where your API keys have been called from.</p>
 
                     <div class="account-actions">
                         <button class="action-btn" id="signOutBtn">
@@ -1357,7 +1367,7 @@
                                 </div>
                             </div>
                             <div class="key-restriction">
-                                <div class="key-restriction-label">Restriction mode <span class="tooltip-icon" data-tooltip="Unrestricted: Works from any origin. Restricted: Only works from domains you specify.">?</span></div>
+                                <div class="key-restriction-label">Restriction mode <span class="tooltip-icon" data-tooltip="Unrestricted: Works from any origin. Restricted: Only works from domains you specify." tabindex="0" aria-label="Restriction mode help">?</span></div>
                                 <div class="key-restriction-toggle">
                                     <button class="key-restriction-mode ${restrictionMode === 'unrestricted' ? 'active' : ''}" data-action="set-restriction" data-key-id="${escapeHtml(key.id)}" data-mode="unrestricted">Unrestricted</button>
                                     <button class="key-restriction-mode ${restrictionMode === 'restricted' ? 'active' : ''}" data-action="set-restriction" data-key-id="${escapeHtml(key.id)}" data-mode="restricted">Restricted</button>
@@ -1536,13 +1546,53 @@
 
         // Sign out
         document.getElementById('headerSignOutBtn').addEventListener('click', async () => {
-            await SupabaseClient.auth.signOut();
-            window.location.href = 'signin.html';
+            const confirmed = await new Promise(resolve => {
+                showModal(
+                    'Sign Out',
+                    'Are you sure you want to sign out?',
+                    [
+                        {
+                            label: 'Cancel',
+                            onClick: () => resolve(false)
+                        },
+                        {
+                            label: 'Sign Out',
+                            primary: true,
+                            onClick: () => resolve(true)
+                        }
+                    ]
+                );
+            });
+
+            if (confirmed) {
+                await SupabaseClient.auth.signOut();
+                window.location.href = 'signin.html';
+            }
         });
 
         document.getElementById('signOutBtn').addEventListener('click', async () => {
-            await SupabaseClient.auth.signOut();
-            window.location.href = 'signin.html';
+            const confirmed = await new Promise(resolve => {
+                showModal(
+                    'Sign Out',
+                    'Are you sure you want to sign out?',
+                    [
+                        {
+                            label: 'Cancel',
+                            onClick: () => resolve(false)
+                        },
+                        {
+                            label: 'Sign Out',
+                            primary: true,
+                            onClick: () => resolve(true)
+                        }
+                    ]
+                );
+            });
+
+            if (confirmed) {
+                await SupabaseClient.auth.signOut();
+                window.location.href = 'signin.html';
+            }
         });
 
         // API Tester
@@ -2043,6 +2093,107 @@
         }
 
         init();
+
+        // Tooltip positioning logic
+        const tooltip = document.getElementById('tooltip');
+        let currentTooltipIcon = null;
+
+        function showTooltip(icon) {
+            const text = icon.getAttribute('data-tooltip');
+            if (!text) return;
+
+            tooltip.textContent = text;
+            tooltip.classList.add('visible');
+
+            // Make visible but hidden to measure
+            tooltip.style.visibility = 'hidden';
+            tooltip.style.opacity = '1';
+
+            const iconRect = icon.getBoundingClientRect();
+            const tipRect = tooltip.getBoundingClientRect();
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+
+            // Default position: centered above icon
+            let top = iconRect.top - tipRect.height - 8;
+            let left = iconRect.left + iconRect.width / 2 - tipRect.width / 2;
+
+            // Flip below if not enough space above
+            if (top < 8) {
+                top = iconRect.bottom + 8;
+            }
+
+            // Clamp left to stay in viewport with 8px margin
+            const minLeft = 8;
+            const maxLeft = viewportWidth - tipRect.width - 8;
+            left = Math.max(minLeft, Math.min(maxLeft, left));
+
+            tooltip.style.left = left + 'px';
+            tooltip.style.top = top + 'px';
+            tooltip.style.visibility = 'visible';
+
+            icon.setAttribute('aria-describedby', 'tooltip');
+            currentTooltipIcon = icon;
+        }
+
+        function hideTooltip() {
+            tooltip.classList.remove('visible');
+            tooltip.style.visibility = 'hidden';
+
+            if (currentTooltipIcon) {
+                currentTooltipIcon.removeAttribute('aria-describedby');
+                currentTooltipIcon = null;
+            }
+        }
+
+        // Event delegation for tooltips
+        document.addEventListener('mouseover', (e) => {
+            const icon = e.target.closest('.tooltip-icon');
+            if (icon) {
+                showTooltip(icon);
+            }
+        });
+
+        document.addEventListener('mouseout', (e) => {
+            const icon = e.target.closest('.tooltip-icon');
+            if (icon) {
+                hideTooltip();
+            }
+        });
+
+        document.addEventListener('focusin', (e) => {
+            if (e.target.classList.contains('tooltip-icon')) {
+                showTooltip(e.target);
+            }
+        });
+
+        document.addEventListener('focusout', (e) => {
+            if (e.target.classList.contains('tooltip-icon')) {
+                hideTooltip();
+            }
+        });
+
+        // Touch support
+        let touchTooltipIcon = null;
+        document.addEventListener('touchstart', (e) => {
+            const icon = e.target.closest('.tooltip-icon');
+            if (icon) {
+                e.preventDefault();
+                if (touchTooltipIcon === icon) {
+                    hideTooltip();
+                    touchTooltipIcon = null;
+                } else {
+                    showTooltip(icon);
+                    touchTooltipIcon = icon;
+                }
+            } else if (touchTooltipIcon) {
+                hideTooltip();
+                touchTooltipIcon = null;
+            }
+        });
+
+        window.addEventListener('scroll', hideTooltip);
+        window.addEventListener('resize', hideTooltip);
 
         // Animated background pattern (optimized)
         const canvas = document.getElementById('pattern-canvas');
