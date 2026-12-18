@@ -1133,6 +1133,34 @@
             return div.innerHTML;
         }
 
+        // Check if error is a network/connection error
+        function isNetworkError(error) {
+            const errorMessage = error?.message || error?.toString() || '';
+            return errorMessage.includes('upstream connect error') ||
+                   errorMessage.includes('disconnect/reset') ||
+                   errorMessage.includes('remote connection failure') ||
+                   errorMessage.includes('fetch failed') ||
+                   errorMessage.includes('network') ||
+                   errorMessage.includes('ECONNREFUSED') ||
+                   errorMessage.includes('ENOTFOUND') ||
+                   error?.code === 'NETWORK_ERROR' ||
+                   error?.status === 0;
+        }
+
+        // Show database maintenance modal
+        function showDatabaseMaintenanceModal() {
+            const overlay = document.getElementById('modalOverlay');
+            const title = document.getElementById('modalTitle');
+            const message = document.getElementById('modalMessage');
+            const actions = document.getElementById('modalActions');
+
+            title.textContent = 'James Studio Developer Unavailable';
+            message.textContent = 'James Studio Developer is unavailable right now as the database is upgrading. Please try again in a few minutes.';
+            actions.innerHTML = '<button class="modal-btn modal-btn-primary" onclick="location.reload()">Retry</button>';
+
+            overlay.classList.add('active');
+        }
+
         // Modal functions
         function showModal(title, message, actions = []) {
             document.getElementById('modalTitle').textContent = title;
@@ -1169,22 +1197,31 @@
 
         // Check authentication
         async function checkAuth() {
-            const { data: { session } } = await SupabaseClient.auth.getSession();
-            
-            if (!session) {
-                window.location.href = 'continue.html?app=Dashboard';
-                return;
-            }
+            try {
+                const { data: { session } } = await SupabaseClient.auth.getSession();
 
-            cachedUser = session.user;
-            document.getElementById('userEmail').textContent = session.user.email;
-            loadApiKeys();
+                if (!session) {
+                    window.location.href = 'continue.html?app=Dashboard';
+                    return;
+                }
+
+                cachedUser = session.user;
+                document.getElementById('userEmail').textContent = session.user.email;
+                loadApiKeys();
+            } catch (error) {
+                console.error('Auth error:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    window.location.href = 'continue.html?app=Dashboard';
+                }
+            }
         }
 
         // Load API keys from Supabase
         async function loadApiKeys() {
             const keysList = document.getElementById('keysList');
-            
+
             try {
                 const { data: keys, error } = await SupabaseClient
                     .from('api_keys')
@@ -1276,12 +1313,16 @@
 
             } catch (error) {
                 console.error('Error loading API keys:', error);
-                keysList.innerHTML = `
-                    <div class="empty-state">
-                        <h3>Error loading keys</h3>
-                        <p>Please try refreshing the page.</p>
-                    </div>
-                `;
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    keysList.innerHTML = `
+                        <div class="empty-state">
+                            <h3>Error loading keys</h3>
+                            <p>Please try refreshing the page.</p>
+                        </div>
+                    `;
+                }
             }
         }
 
@@ -1340,7 +1381,11 @@
 
             } catch (error) {
                 console.error('Error generating key:', error);
-                showModal('Error', 'Failed to generate API key. Please try again.');
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    showModal('Error', 'Failed to generate API key. Please try again.');
+                }
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<i data-lucide="plus" style="width:16px;height:16px;"></i> Generate API key';
@@ -1392,7 +1437,11 @@
                 loadApiKeys();
             } catch (error) {
                 console.error('Error deleting key:', error);
-                showModal('Error', 'Failed to delete API key. Please try again.');
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    showModal('Error', 'Failed to delete API key. Please try again.');
+                }
             }
         }
 
@@ -1467,7 +1516,12 @@
                 responseDiv.textContent = JSON.stringify(data, null, 2);
                 responseDiv.className = response.ok ? 'tester-response success' : 'tester-response error';
             } catch (error) {
-                responseDiv.textContent = `Error: ${error.message}`;
+                console.error('API test error:', error);
+                if (isNetworkError(error)) {
+                    responseDiv.textContent = 'James Studio Developer is unavailable right now as the database is upgrading. Please try again in a few minutes.';
+                } else {
+                    responseDiv.textContent = `Error: ${error.message}`;
+                }
                 responseDiv.className = 'tester-response error';
             } finally {
                 btn.disabled = false;
@@ -1499,14 +1553,21 @@
 
         // Load account info
         async function loadAccountInfo() {
-            if (cachedUser) {
-                document.getElementById('accountEmail').textContent = cachedUser.email;
-                const createdDate = new Date(cachedUser.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-                document.getElementById('accountCreated').textContent = createdDate;
+            try {
+                if (cachedUser) {
+                    document.getElementById('accountEmail').textContent = cachedUser.email;
+                    const createdDate = new Date(cachedUser.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+                    document.getElementById('accountCreated').textContent = createdDate;
 
-                // Load usage count from cached keys
-                const totalUsage = cachedKeys.reduce((sum, key) => sum + (key.request_count || 0), 0);
-                document.getElementById('accountUsageCount').textContent = totalUsage.toLocaleString();
+                    // Load usage count from cached keys
+                    const totalUsage = cachedKeys.reduce((sum, key) => sum + (key.request_count || 0), 0);
+                    document.getElementById('accountUsageCount').textContent = totalUsage.toLocaleString();
+                }
+            } catch (error) {
+                console.error('Error loading account info:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                }
             }
         }
 
@@ -1531,89 +1592,98 @@
             const connectionsList = document.getElementById('connectionsList');
             connectionsList.innerHTML = '<div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 8px;">Loading...</p>';
 
-            if (!cachedUser) return;
+            try {
+                if (!cachedUser) return;
 
-            const { data: keys } = await SupabaseClient
-                .from('api_keys')
-                .select('id')
-                .eq('user_id', cachedUser.id);
+                const { data: keys } = await SupabaseClient
+                    .from('api_keys')
+                    .select('id')
+                    .eq('user_id', cachedUser.id);
 
-            if (!keys || keys.length === 0) {
-                connectionsList.innerHTML = '<p style="color: var(--muted);">No API keys found.</p>';
-                return;
-            }
-
-            const keyIds = keys.map(k => k.id);
-
-            const { data: usage } = await SupabaseClient
-                .from('api_usage')
-                .select('id, origin, request_timestamp')
-                .in('api_key_id', keyIds)
-                .order('request_timestamp', { ascending: false })
-                .limit(50);
-
-            if (!usage || usage.length === 0) {
-                connectionsList.innerHTML = '<p style="color: var(--muted);">No external connections recorded yet.</p>';
-                return;
-            }
-
-            // Group by domain
-            const domainCounts = {};
-            const domainFirstSeen = {};
-            const domainUsageIds = {};
-
-            usage.forEach(u => {
-                const domain = extractDomain(u.origin);
-                domainCounts[domain] = (domainCounts[domain] || 0) + 1;
-                if (!domainFirstSeen[domain] || new Date(u.request_timestamp) > new Date(domainFirstSeen[domain])) {
-                    domainFirstSeen[domain] = u.request_timestamp;
-                }
-                if (!domainUsageIds[domain]) domainUsageIds[domain] = [];
-                domainUsageIds[domain].push(u.id);
-            });
-
-            // Render connections
-            connectionsList.innerHTML = '<div class="connections-list"></div>';
-            const listContainer = connectionsList.querySelector('.connections-list');
-
-            Object.entries(domainCounts).forEach(([domain, count]) => {
-                const lastSeen = new Date(domainFirstSeen[domain]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                const isUnknown = domain === 'Unknown' || domain === 'null' || !domain;
-                const item = document.createElement('div');
-                item.className = 'connection-item';
-
-                let faviconHtml;
-                if (isUnknown) {
-                    faviconHtml = '<i data-lucide="terminal" style="width:16px;height:16px;color:var(--muted);"></i>';
-                } else {
-                    faviconHtml = `<img src="${getFaviconUrl(domain)}" alt="" onerror="this.style.display='none';this.parentElement.innerHTML='<i data-lucide=globe style=width:16px;height:16px;color:var(--muted);></i>'">`;
+                if (!keys || keys.length === 0) {
+                    connectionsList.innerHTML = '<p style="color: var(--muted);">No API keys found.</p>';
+                    return;
                 }
 
-                let domainDisplay = domain;
-                let tooltipHtml = '';
-                if (isUnknown) {
-                    domainDisplay = 'Unknown';
-                    tooltipHtml = `<span class="tooltip-icon" data-tooltip="Most likely helps you filter down requests. We don't know for sure, but it might be a terminal or external database.">?</span>`;
+                const keyIds = keys.map(k => k.id);
+
+                const { data: usage } = await SupabaseClient
+                    .from('api_usage')
+                    .select('id, origin, request_timestamp')
+                    .in('api_key_id', keyIds)
+                    .order('request_timestamp', { ascending: false })
+                    .limit(50);
+
+                if (!usage || usage.length === 0) {
+                    connectionsList.innerHTML = '<p style="color: var(--muted);">No external connections recorded yet.</p>';
+                    return;
                 }
 
-                item.innerHTML = `
-                    <div class="connection-favicon">${faviconHtml}</div>
-                    <div class="connection-info">
-                        <div class="connection-domain">${escapeHtml(domainDisplay)} ${tooltipHtml}</div>
-                        <div class="connection-details">
-                            <span class="connection-count">${count} request${count > 1 ? 's' : ''}</span>
-                            <span class="connection-time">• ${lastSeen}</span>
+                // Group by domain
+                const domainCounts = {};
+                const domainFirstSeen = {};
+                const domainUsageIds = {};
+
+                usage.forEach(u => {
+                    const domain = extractDomain(u.origin);
+                    domainCounts[domain] = (domainCounts[domain] || 0) + 1;
+                    if (!domainFirstSeen[domain] || new Date(u.request_timestamp) > new Date(domainFirstSeen[domain])) {
+                        domainFirstSeen[domain] = u.request_timestamp;
+                    }
+                    if (!domainUsageIds[domain]) domainUsageIds[domain] = [];
+                    domainUsageIds[domain].push(u.id);
+                });
+
+                // Render connections
+                connectionsList.innerHTML = '<div class="connections-list"></div>';
+                const listContainer = connectionsList.querySelector('.connections-list');
+
+                Object.entries(domainCounts).forEach(([domain, count]) => {
+                    const lastSeen = new Date(domainFirstSeen[domain]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                    const isUnknown = domain === 'Unknown' || domain === 'null' || !domain;
+                    const item = document.createElement('div');
+                    item.className = 'connection-item';
+
+                    let faviconHtml;
+                    if (isUnknown) {
+                        faviconHtml = '<i data-lucide="terminal" style="width:16px;height:16px;color:var(--muted);"></i>';
+                    } else {
+                        faviconHtml = `<img src="${getFaviconUrl(domain)}" alt="" onerror="this.style.display='none';this.parentElement.innerHTML='<i data-lucide=globe style=width:16px;height:16px;color:var(--muted);></i>'">`;
+                    }
+
+                    let domainDisplay = domain;
+                    let tooltipHtml = '';
+                    if (isUnknown) {
+                        domainDisplay = 'Unknown';
+                        tooltipHtml = `<span class="tooltip-icon" data-tooltip="Most likely helps you filter down requests. We don't know for sure, but it might be a terminal or external database.">?</span>`;
+                    }
+
+                    item.innerHTML = `
+                        <div class="connection-favicon">${faviconHtml}</div>
+                        <div class="connection-info">
+                            <div class="connection-domain">${escapeHtml(domainDisplay)} ${tooltipHtml}</div>
+                            <div class="connection-details">
+                                <span class="connection-count">${count} request${count > 1 ? 's' : ''}</span>
+                                <span class="connection-time">• ${lastSeen}</span>
+                            </div>
                         </div>
-                    </div>
-                    <div class="connection-actions">
-                        <button class="connection-action-btn" data-action="remove-history" data-domain="${escapeHtml(domain)}">Remove</button>
-                        <button class="connection-action-btn" data-action="dont-recognize">Don't recognize?</button>
-                    </div>
-                `;
-                listContainer.appendChild(item);
-            });
+                        <div class="connection-actions">
+                            <button class="connection-action-btn" data-action="remove-history" data-domain="${escapeHtml(domain)}">Remove</button>
+                            <button class="connection-action-btn" data-action="dont-recognize">Don't recognize?</button>
+                        </div>
+                    `;
+                    listContainer.appendChild(item);
+                });
 
-            lucide.createIcons();
+                lucide.createIcons();
+            } catch (error) {
+                console.error('Error loading external connections:', error);
+                if (isNetworkError(error)) {
+                    connectionsList.innerHTML = '<p style="color: var(--muted);">Unable to load connections due to database maintenance. Please try again later.</p>';
+                } else {
+                    connectionsList.innerHTML = '<p style="color: var(--muted);">Error loading connections. Please try again.</p>';
+                }
+            }
         }
 
         // Refresh external connections
@@ -1643,7 +1713,11 @@
 
             if (error) {
                 console.error('Error removing from history:', error);
-                showModal('Error', 'Failed to remove from history.');
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    showModal('Error', 'Failed to remove from history.');
+                }
                 return;
             }
 
@@ -2143,7 +2217,11 @@
                     loadApiKeys();
                 } catch (error) {
                     console.error('Error setting restriction:', error);
-                    showModal('Error', 'Failed to update restriction mode.');
+                    if (isNetworkError(error)) {
+                        showDatabaseMaintenanceModal();
+                    } else {
+                        showModal('Error', 'Failed to update restriction mode.');
+                    }
                 }
             }
         }
@@ -2187,7 +2265,11 @@
                 loadApiKeys();
             } catch (error) {
                 console.error('Error saving domains:', error);
-                showModal('Error', 'Failed to save allowed domains.');
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    showModal('Error', 'Failed to save allowed domains.');
+                }
             }
         }
     </script>
