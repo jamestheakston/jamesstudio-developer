@@ -663,6 +663,9 @@
                     `;
                 }).join('');
 
+                // Reinitialize Lucide icons for dynamically added content
+                lucide.createIcons();
+
                 // Populate API key selector for tester
                 const keySelect = document.getElementById('testerKeySelect');
                 keySelect.innerHTML = '<option value="">Select an API key...</option>';
@@ -753,6 +756,7 @@
 
                 showModal('API Key Generated', `New API key: ${newKey}\n\nSave this key securely. You won't see it again.`);
                 loadApiKeys();
+                lucide.createIcons();
 
             } catch (error) {
                 console.error('Error generating key:', error);
@@ -760,6 +764,7 @@
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<i data-lucide="plus" style="width:16px;height:16px;"></i> Generate API key';
+                lucide.createIcons();
             }
         });
 
@@ -1035,9 +1040,6 @@
         // Initialize
         checkAuth();
 
-        // Initialize Lucide icons
-        lucide.createIcons();
-
         // Animated background pattern
         const canvas = document.getElementById('pattern-canvas');
         const ctx = canvas.getContext('2d');
@@ -1134,6 +1136,9 @@
         window.addEventListener('resize', resize);
         resize();
         drawPattern();
+
+        // Initialize Lucide icons
+        lucide.createIcons();
 
         // Close modal when clicking overlay
         document.getElementById('modalOverlay').addEventListener('click', (e) => {

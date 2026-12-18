@@ -285,9 +285,6 @@
             }
         });
 
-        // Initialize Lucide icons
-        lucide.createIcons();
-
         // Animated background pattern
         const canvas = document.getElementById('pattern-canvas');
         const ctx = canvas.getContext('2d');
@@ -384,6 +381,9 @@
         window.addEventListener('resize', resize);
         resize();
         drawPattern();
+
+        // Initialize Lucide icons
+        lucide.createIcons();
     </script>
 </body>
 </html>
