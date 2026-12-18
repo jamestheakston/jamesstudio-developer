@@ -1250,10 +1250,7 @@
                 <button class="modal-btn" onclick="refreshExternalConnections()">
                     <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Refresh
                 </button>
-                <div style="display:flex;gap:8px;">
-                    <button class="modal-btn" onclick="showDontRecognizeHelp()">Don't recognize?</button>
-                    <button class="modal-btn modal-btn-primary" onclick="hideExternalConnectionsModal()">Close</button>
-                </div>
+                <button class="modal-btn modal-btn-primary" onclick="hideExternalConnectionsModal()">Close</button>
             </div>
         </div>
     </div>
@@ -1981,7 +1978,7 @@
                         domainDisplay = originDisplayOverrides[domain];
                     }
 
-                    item.innerHTML = `<div class="connection-favicon">${faviconHtml}</div><div class="connection-info"><div class="connection-domain">${escapeHtml(domainDisplay)}</div><div class="connection-details"><span class="connection-count">${count} request${count > 1 ? 's' : ''}</span><span class="connection-time">• ${lastSeen}</span></div>${helperHtml}</div><div class="connection-actions"><button class="connection-action-btn" data-action="edit-origin" data-domain="${escapeHtml(domain)}" data-original-domain="${escapeHtml(domain)}">Edit</button><button class="connection-action-btn" data-action="remove-history" data-domain="${escapeHtml(domain)}">Remove</button><button class="connection-action-btn" data-action="dont-recognize">Don't recognize?</button></div>`;
+                    item.innerHTML = `<div class="connection-favicon">${faviconHtml}</div><div class="connection-info"><div class="connection-domain">${escapeHtml(domainDisplay)}</div><div class="connection-details"><span class="connection-count">${count} request${count > 1 ? 's' : ''}</span><span class="connection-time">• ${lastSeen}</span></div>${helperHtml}</div><div class="connection-actions"><button class="connection-action-btn" data-action="edit-origin" data-domain="${escapeHtml(domain)}" data-original-domain="${escapeHtml(domain)}">Edit</button><button class="connection-action-btn" data-action="remove-history" data-domain="${escapeHtml(domain)}">Remove</button><button class="connection-action-btn" data-action="close-modal">Close</button></div>`;
                     listContainer.appendChild(item);
                 });
 
@@ -2707,10 +2704,10 @@
 
             if (action === 'remove-history') {
                 removeFromHistory(domain);
-            } else if (action === 'dont-recognize') {
-                showDontRecognizeHelp();
             } else if (action === 'edit-origin') {
                 showEditOriginModal(originalDomain);
+            } else if (action === 'close-modal') {
+                hideExternalConnectionsModal();
             }
         });
 
