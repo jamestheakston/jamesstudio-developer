@@ -161,6 +161,83 @@
         .usage-bar { height: 8px; background: var(--line); border-radius: 4px; margin-top: 12px; overflow: hidden; }
         .usage-fill { height: 100%; background: var(--accent); border-radius: 4px; width: 28%; }
 
+        .usage-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .usage-refresh-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--muted);
+            padding: 4px;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .usage-refresh-btn:hover {
+            background: var(--bg-soft);
+            color: var(--fg);
+        }
+
+        .alert-card {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 24px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .alert-card {
+                background: rgba(239, 68, 68, 0.1);
+                border-color: rgba(239, 68, 68, 0.3);
+            }
+        }
+
+        .alert-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #ef4444;
+        }
+
+        .alert-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid #ef4444;
+            background: #fff;
+            color: #ef4444;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+
+        .alert-btn:hover {
+            background: #fef2f2;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .alert-btn {
+                background: var(--card);
+            }
+            .alert-btn:hover {
+                background: rgba(239, 68, 68, 0.1);
+            }
+        }
+
+        .alert-btn-secondary {
+            border-color: var(--line);
+            color: var(--muted);
+        }
+
+        .alert-btn-secondary:hover {
+            border-color: var(--faint);
+            color: var(--fg);
+        }
+
         .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
 
         .api-tester {
@@ -969,7 +1046,7 @@
                     </div>
 
                     <div class="usage-card">
-                        <div class="usage-label">Usage this month</div>
+                        <div class="usage-label">Usage this month <button class="usage-refresh-btn" id="refreshUsageBtn" data-tooltip="Refresh usage" tabindex="0" aria-label="Refresh usage"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i></button></div>
                         <div class="usage-value">
                             <span class="usage-number" id="usageCount">0</span>
                             <span class="usage-total">/ 10,000 requests</span>
@@ -977,6 +1054,16 @@
                         <div class="usage-bar">
                             <div class="usage-fill" id="usageFill"></div>
                         </div>
+                    </div>
+
+                    <div class="alert-card" id="unknownAlertCard" style="display: none;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                            <i data-lucide="alert-triangle" style="width:20px;height:20px;color:#ef4444;"></i>
+                            <div class="alert-title">Urgent Attention Required</div>
+                        </div>
+                        <p style="color: var(--muted); font-size: 13px; margin-bottom: 12px;">An unknown request was made to your API key. This could be unauthorized access.</p>
+                        <button class="alert-btn" id="viewUnknownConnectionsBtn">View External Connections</button>
+                        <button class="alert-btn alert-btn-secondary" id="ignoreUnknownBtn">Ignore forever</button>
                     </div>
                 </div>
 
@@ -1209,6 +1296,7 @@
         let githubCommitsCache = null;
         let githubCommitsCacheTime = 0;
         const GITHUB_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+        let ignoredUnknownOrigins = JSON.parse(localStorage.getItem('ignoredUnknownOrigins') || '[]');
 
         // Escape HTML to prevent XSS
         function escapeHtml(text) {
@@ -1410,6 +1498,9 @@
                 const percentage = Math.min((totalRequests / 10000) * 100, 100);
                 document.getElementById('usageFill').style.width = percentage + '%';
 
+                // Check for unknown origins
+                checkUnknownOrigins();
+
             } catch (error) {
                 console.error('Error loading API keys:', error);
                 if (isNetworkError(error)) {
@@ -1433,6 +1524,47 @@
                 document.getElementById('usageCount').textContent = totalRequests.toLocaleString();
                 const percentage = Math.min((totalRequests / 10000) * 100, 100);
                 document.getElementById('usageFill').style.width = percentage + '%';
+            }
+        }
+
+        // Check for unknown origins and show alert
+        async function checkUnknownOrigins() {
+            try {
+                const { data: keys } = await SupabaseClient
+                    .from('api_keys')
+                    .select('id')
+                    .eq('user_id', cachedUser.id);
+
+                if (!keys || keys.length === 0) return;
+
+                const keyIds = keys.map(k => k.id);
+
+                const { data: usage } = await SupabaseClient
+                    .from('api_usage')
+                    .select('origin')
+                    .in('api_key_id', keyIds)
+                    .limit(100);
+
+                if (!usage || usage.length === 0) return;
+
+                const unknownOrigins = new Set();
+                usage.forEach(u => {
+                    const domain = extractDomain(u.origin);
+                    if (domain === 'Unknown' || domain === 'null' || !domain) {
+                        if (!ignoredUnknownOrigins.includes(domain)) {
+                            unknownOrigins.add(domain);
+                        }
+                    }
+                });
+
+                const alertCard = document.getElementById('unknownAlertCard');
+                if (unknownOrigins.size > 0) {
+                    alertCard.style.display = 'block';
+                } else {
+                    alertCard.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error checking unknown origins:', error);
             }
         }
 
@@ -1817,7 +1949,7 @@
                     } else if (isUnknown) {
                         faviconHtml = '<i data-lucide="help-circle" style="width:14px;height:14px;color:var(--muted);"></i>';
                     } else {
-                        faviconHtml = `<img src="${getFaviconUrl(domain)}" alt="" onerror="this.style.display='none';this.parentElement.innerHTML='<i data-lucide=globe style=width:14px;height:14px;color:var(--muted);></i>'">`;
+                        faviconHtml = `<img src="${getFaviconUrl(domain)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"><i data-lucide="globe" style="width:14px;height:14px;color:var(--muted);display:none;"></i>`;
                     }
 
                     let domainDisplay = domain;
@@ -2446,6 +2578,74 @@
         document.getElementById('addDomainsModal').addEventListener('click', (e) => {
             if (e.target.id === 'addDomainsModal') {
                 hideAddDomainsModal();
+            }
+        });
+
+        // Refresh usage button
+        document.getElementById('refreshUsageBtn').addEventListener('click', () => {
+            loadApiKeys();
+        });
+
+        // View unknown connections button
+        document.getElementById('viewUnknownConnectionsBtn').addEventListener('click', () => {
+            document.getElementById('externalConnectionsModal').classList.add('active');
+            loadExternalConnections();
+        });
+
+        // Ignore unknown origins button
+        document.getElementById('ignoreUnknownBtn').addEventListener('click', async () => {
+            const confirmed = await new Promise(resolve => {
+                showModal(
+                    'Ignore Unknown Connections',
+                    'Are you sure you want to ignore these unknown connections forever? You will not be alerted about them again.',
+                    [
+                        {
+                            label: 'Cancel',
+                            onClick: () => resolve(false)
+                        },
+                        {
+                            label: 'Ignore forever',
+                            primary: true,
+                            onClick: () => resolve(true)
+                        }
+                    ]
+                );
+            });
+
+            if (confirmed) {
+                try {
+                    const { data: keys } = await SupabaseClient
+                        .from('api_keys')
+                        .select('id')
+                        .eq('user_id', cachedUser.id);
+
+                    if (!keys || keys.length === 0) return;
+
+                    const keyIds = keys.map(k => k.id);
+
+                    const { data: usage } = await SupabaseClient
+                        .from('api_usage')
+                        .select('origin')
+                        .in('api_key_id', keyIds)
+                        .limit(100);
+
+                    if (!usage || usage.length === 0) return;
+
+                    usage.forEach(u => {
+                        const domain = extractDomain(u.origin);
+                        if (domain === 'Unknown' || domain === 'null' || !domain) {
+                            if (!ignoredUnknownOrigins.includes(domain)) {
+                                ignoredUnknownOrigins.push(domain);
+                            }
+                        }
+                    });
+
+                    localStorage.setItem('ignoredUnknownOrigins', JSON.stringify(ignoredUnknownOrigins));
+                    document.getElementById('unknownAlertCard').style.display = 'none';
+                } catch (error) {
+                    console.error('Error ignoring unknown origins:', error);
+                    showModal('Error', 'Failed to ignore unknown connections.');
+                }
             }
         });
 
