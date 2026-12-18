@@ -54,7 +54,7 @@ export async function onRequestPost(context) {
     }
 
     // Validate API key
-    const validateResponse = await fetch(`${supabaseUrl}/rest/v1/api_keys?key_value=eq.${apiKey}&is_active=eq.true&select=id,user_id`, {
+    const validateResponse = await fetch(`${supabaseUrl}/rest/v1/api_keys?key_value=eq.${apiKey}&is_active=eq.true&select=id,user_id,restriction_mode,allowed_origins`, {
       headers: {
         'apikey': supabaseKey,
         'Authorization': `Bearer ${supabaseKey}`
@@ -71,6 +71,30 @@ export async function onRequestPost(context) {
     }
 
     const keyId = keys[0].id;
+    const restrictionMode = keys[0].restriction_mode || 'unrestricted';
+    const allowedOrigins = keys[0].allowed_origins || [];
+
+    // Check origin restriction
+    if (restrictionMode === 'restricted') {
+      const origin = request.headers.get('origin') || request.headers.get('referer') || null;
+      if (origin) {
+        const originDomain = new URL(origin).hostname;
+        const isAllowed = allowedOrigins.some(allowed => {
+          try {
+            return new URL(allowed).hostname === originDomain;
+          } catch {
+            return allowed === originDomain;
+          }
+        });
+
+        if (!isAllowed) {
+          return new Response(JSON.stringify({ message: 'This API key is restricted to specific origins.', error_code: 403 }), {
+            status: 403,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+      }
+    }
 
     // Fetch reviews from jamesstudio.uk
     let reviews = [];

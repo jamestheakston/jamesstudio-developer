@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
     key_value TEXT UNIQUE NOT NULL,
     key_type TEXT DEFAULT 'Development' CHECK (key_type IN ('Development', 'Production')),
     is_active BOOLEAN DEFAULT true,
+    restriction_mode TEXT DEFAULT 'unrestricted' CHECK (restriction_mode IN ('unrestricted', 'restricted')),
+    allowed_origins TEXT[],
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     last_used_at TIMESTAMP WITH TIME ZONE,
     request_count INTEGER DEFAULT 0
@@ -47,7 +49,8 @@ CREATE POLICY "Users can create own API keys"
 -- Users can update their own keys
 CREATE POLICY "Users can update own API keys"
     ON public.api_keys FOR UPDATE
-    USING (auth.uid() = user_id);
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
 
 -- Users can delete their own keys
 CREATE POLICY "Users can delete own API keys"

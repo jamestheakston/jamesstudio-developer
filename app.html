@@ -102,6 +102,40 @@
         .key-action-btn:hover { border-color: var(--faint); }
         .key-action-btn i { width: 14px; height: 14px; }
 
+        .key-restriction {
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: var(--bg-soft);
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .key-restriction-label {
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .key-restriction-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .key-restriction-mode {
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .key-restriction-mode.active {
+            background: var(--accent-tint);
+            color: var(--accent-ink);
+            border-color: var(--accent);
+        }
+
         .usage-card { margin-top: 32px; padding: 24px; background: var(--bg-soft); border-radius: 12px; border: 1px solid var(--line); }
         .usage-label { font-size: 12px; font-weight: 500; color: var(--fg); margin-bottom: 8px; }
         .usage-value { display: flex; align-items: end; gap: 8px; }
@@ -463,6 +497,32 @@
             z-index: 10;
             max-width: 200px;
             text-align: center;
+        }
+
+        .connection-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .connection-action-btn {
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            font-size: 11px;
+            cursor: pointer;
+            color: var(--muted);
+            transition: all 0.2s;
+        }
+
+        .connection-action-btn:hover {
+            border-color: var(--faint);
+            color: var(--fg);
+        }
+
+        .connection-action-btn.danger:hover {
+            color: #ef4444;
+            border-color: #ef4444;
         }
 
         .versions-section {
@@ -857,6 +917,7 @@
                     <div class="account-actions">
                         <button class="action-btn" id="signOutBtn">
                             <i data-lucide="log-out" style="width:16px;height:16px;"></i> Sign out
+                            <i data-lucide="chevron-right" style="width:14px;height:14px;margin-left:auto;"></i>
                         </button>
                     </div>
                 </div>
@@ -919,8 +980,29 @@
             <div class="modal-message" style="max-height: 400px; overflow-y: auto; padding: 0;">
                 <div id="connectionsList" style="text-align: left;"></div>
             </div>
+            <div class="modal-actions" style="justify-content: space-between;">
+                <button class="modal-btn" onclick="refreshExternalConnections()">
+                    <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Refresh
+                </button>
+                <div style="display:flex;gap:8px;">
+                    <button class="modal-btn" onclick="showDontRecognizeHelp()">Don't recognize?</button>
+                    <button class="modal-btn modal-btn-primary" onclick="hideExternalConnectionsModal()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="dontRecognizeModal">
+        <div class="modal">
+            <div class="modal-title">Don't recognize a connection?</div>
+            <div class="modal-message">If you see a connection you don't recognize:
+
+1. <strong>Check the domain</strong> - Is it a site you own or use?
+2. <strong>Revoke your API key</strong> - If you're concerned, delete the key and generate a new one
+3. <strong>Enable restrictions</strong> - Limit your API key to specific origins only
+4. <strong>Contact support</strong> - If you suspect unauthorized access, email hello@jamesstudio.uk</div>
             <div class="modal-actions">
-                <button class="modal-btn modal-btn-primary" onclick="hideExternalConnectionsModal()">Close</button>
+                <button class="modal-btn modal-btn-primary" onclick="hideDontRecognizeModal()">Got it</button>
             </div>
         </div>
     </div>
@@ -1009,7 +1091,8 @@
                     const maskedKey = key.key_value.substring(0, 10) + '••••••••••••••';
                     const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
                     const timeAgo = getTimeAgo(key.created_at);
-                    
+                    const restrictionMode = key.restriction_mode || 'unrestricted';
+
                     return `
                         <div class="key-item">
                             <div class="key-dot"></div>
@@ -1020,6 +1103,13 @@
                                 <button class="key-action-btn" onclick="showKey('${key.key_value}')"><i data-lucide="eye"></i></button>
                                 <button class="key-action-btn" onclick="copyKey('${key.key_value}')"><i data-lucide="copy"></i></button>
                                 <button class="key-action-btn" onclick="deleteKey('${key.id}')"><i data-lucide="trash-2"></i></button>
+                            </div>
+                            <div class="key-restriction">
+                                <div class="key-restriction-label">Restriction mode</div>
+                                <div class="key-restriction-toggle">
+                                    <button class="key-restriction-mode ${restrictionMode === 'unrestricted' ? 'active' : ''}" onclick="setKeyRestriction('${key.id}', 'unrestricted')">Unrestricted</button>
+                                    <button class="key-restriction-mode ${restrictionMode === 'restricted' ? 'active' : ''}" onclick="setKeyRestriction('${key.id}', 'restricted')">Restricted</button>
+                                </div>
                             </div>
                         </div>
                     `;
@@ -1355,7 +1445,7 @@
 
             const { data: usage } = await SupabaseClient
                 .from('api_usage')
-                .select('origin, request_timestamp')
+                .select('id, origin, request_timestamp')
                 .in('api_key_id', keyIds)
                 .order('request_timestamp', { ascending: false })
                 .limit(50);
@@ -1368,6 +1458,7 @@
             // Group by domain
             const domainCounts = {};
             const domainFirstSeen = {};
+            const domainUsageIds = {};
 
             usage.forEach(u => {
                 const domain = extractDomain(u.origin);
@@ -1375,6 +1466,8 @@
                 if (!domainFirstSeen[domain] || new Date(u.request_timestamp) > new Date(domainFirstSeen[domain])) {
                     domainFirstSeen[domain] = u.request_timestamp;
                 }
+                if (!domainUsageIds[domain]) domainUsageIds[domain] = [];
+                domainUsageIds[domain].push(u.id);
             });
 
             // Render connections
@@ -1411,11 +1504,65 @@
                             <span class="connection-time">• ${lastSeen}</span>
                         </div>
                     </div>
+                    <div class="connection-actions">
+                        <button class="connection-action-btn" onclick="removeFromHistory('${domain}')">Remove</button>
+                        <button class="connection-action-btn" onclick="showDontRecognizeHelp()">Don't recognize?</button>
+                    </div>
                 `;
                 listContainer.appendChild(item);
             });
 
             lucide.createIcons();
+        }
+
+        // Refresh external connections
+        function refreshExternalConnections() {
+            loadExternalConnections();
+        }
+
+        // Remove domain from history
+        async function removeFromHistory(domain) {
+            const { data: { user } } = await SupabaseClient.auth.getUser();
+            if (!user) return;
+
+            const { data: keys } = await SupabaseClient
+                .from('api_keys')
+                .select('id')
+                .eq('user_id', user.id);
+
+            if (!keys || keys.length === 0) return;
+
+            const keyIds = keys.map(k => k.id);
+
+            // Delete usage records matching this domain
+            const { data: usage } = await SupabaseClient
+                .from('api_usage')
+                .select('id, origin')
+                .in('api_key_id', keyIds);
+
+            if (usage) {
+                const idsToDelete = usage
+                    .filter(u => extractDomain(u.origin) === domain)
+                    .map(u => u.id);
+
+                if (idsToDelete.length > 0) {
+                    await SupabaseClient
+                        .from('api_usage')
+                        .delete()
+                        .in('id', idsToDelete);
+                }
+            }
+
+            loadExternalConnections();
+        }
+
+        // Show don't recognize help modal
+        function showDontRecognizeHelp() {
+            document.getElementById('dontRecognizeModal').classList.add('active');
+        }
+
+        function hideDontRecognizeModal() {
+            document.getElementById('dontRecognizeModal').classList.remove('active');
         }
 
         // External connections modal
@@ -1717,6 +1864,30 @@
                 hideExternalConnectionsModal();
             }
         });
+
+        // Close don't recognize modal when clicking overlay
+        document.getElementById('dontRecognizeModal').addEventListener('click', (e) => {
+            if (e.target.id === 'dontRecognizeModal') {
+                hideDontRecognizeModal();
+            }
+        });
+
+        // Set key restriction mode
+        async function setKeyRestriction(keyId, mode) {
+            try {
+                const { error } = await SupabaseClient
+                    .from('api_keys')
+                    .update({ restriction_mode: mode })
+                    .eq('id', keyId);
+
+                if (error) throw error;
+
+                loadApiKeys();
+            } catch (error) {
+                console.error('Error setting restriction:', error);
+                showModal('Error', 'Failed to update restriction mode.');
+            }
+        }
     </script>
 </body>
 </html>
