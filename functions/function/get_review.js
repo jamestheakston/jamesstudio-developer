@@ -23,7 +23,7 @@ export async function onRequestPost(context) {
   const apiKey = authHeader.replace('Bearer ', '');
   const supabaseUrl = env.SUPABASE_URL;
   const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY;
-  
+
   try {
     let body;
     try {
@@ -95,6 +95,30 @@ export async function onRequestPost(context) {
           });
         }
       }
+    }
+
+    // Check monthly usage limit (15,000 requests per month)
+    const usageCheckResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/check_monthly_usage`, {
+      method: 'POST',
+      headers: {
+        'apikey': supabaseKey,
+        'Authorization': `Bearer ${supabaseKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ p_user_id: userId })
+    });
+
+    const usageData = await usageCheckResponse.json();
+    const monthlyUsage = usageData || 0;
+
+    if (monthlyUsage >= 15000) {
+      return new Response(JSON.stringify({ 
+        message: 'Monthly usage limit exceeded. You have reached the 15,000 request limit for this month.', 
+        error_code: 429 
+      }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json' }
+      });
     }
 
     // Fetch reviews from jamesstudio.uk

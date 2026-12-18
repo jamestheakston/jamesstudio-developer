@@ -128,6 +128,24 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+-- Function to check monthly usage count for rate limiting
+CREATE OR REPLACE FUNCTION check_monthly_usage(p_user_id UUID)
+RETURNS BIGINT AS $$
+DECLARE
+    v_usage_count BIGINT;
+BEGIN
+    SELECT COUNT(*) INTO v_usage_count
+    FROM public.api_usage
+    WHERE user_id = p_user_id
+    AND request_timestamp >= date_trunc('month', NOW());
+    
+    RETURN v_usage_count;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Grant execute permission
+GRANT EXECUTE ON FUNCTION check_monthly_usage(UUID) TO authenticated;
+
 -- Create conversations table for AI chat
 CREATE TABLE IF NOT EXISTS public.conversations (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
