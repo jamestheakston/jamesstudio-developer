@@ -1495,8 +1495,8 @@
                             <p>Generate your first API key to start using the James Studio API.</p>
                         </div>
                     `;
-                    document.getElementById('usageCount').textContent = '0';
-                    document.getElementById('usageFill').style.width = '0%';
+                    // Still load usage from api_usage table even with no keys
+                    await loadUsageFromTable();
                     return;
                 }
 
@@ -1572,6 +1572,49 @@
                 checkHighRequestVolume();
 
             } catch (error) {
+                console.error('Error loading API keys:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    keysList.innerHTML = `
+                        <div class="empty-state">
+                            <h3>Error loading keys</h3>
+                            <p>Please try refreshing the page.</p>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // Load usage from api_usage table (for when keys are deleted)
+        async function loadUsageFromTable() {
+            try {
+                if (!cachedUser) return;
+
+                const { data: usage, error } = await SupabaseClient
+                    .from('api_usage')
+                    .select('api_key_id')
+                    .eq('user_id', cachedUser.id);
+
+                if (error) throw error;
+
+                const totalRequests = usage ? usage.length : 0;
+                document.getElementById('usageCount').textContent = totalRequests.toLocaleString();
+                const percentage = Math.min((totalRequests / 10000) * 100, 100);
+                document.getElementById('usageFill').style.width = percentage + '%';
+
+                // Check for unknown origins
+                checkUnknownOrigins();
+
+                // Check for high request volume
+                checkHighRequestVolume();
+            } catch (error) {
+                console.error('Error loading usage from table:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                }
+            }
+        }
                 console.error('Error loading API keys:', error);
                 if (isNetworkError(error)) {
                     showDatabaseMaintenanceModal();

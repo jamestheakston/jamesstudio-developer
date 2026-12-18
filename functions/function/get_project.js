@@ -71,6 +71,7 @@ export async function onRequestPost(context) {
     }
 
     const keyId = keys[0].id;
+    const userId = keys[0].user_id;
     const restrictionMode = keys[0].restriction_mode || 'unrestricted';
     const allowedOrigins = keys[0].allowed_origins || [];
 
@@ -152,6 +153,7 @@ export async function onRequestPost(context) {
       },
       body: JSON.stringify({
         api_key_id: keyId,
+        user_id: userId,
         function_name: 'get_project',
         status: 'success',
         origin: request.headers.get('origin') || request.headers.get('referer') || null,

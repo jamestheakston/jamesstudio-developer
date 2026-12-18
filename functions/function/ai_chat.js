@@ -413,6 +413,7 @@ Rules: No colons/semicolons/commas/brackets in tag fields (use dash). No invente
       },
       body: JSON.stringify({
         api_key_id: keyId,
+        user_id: userId,
         function_name: 'ai_chat',
         status: 'success',
         origin: request.headers.get('origin') || request.headers.get('referer') || null,
