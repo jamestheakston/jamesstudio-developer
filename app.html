@@ -1843,7 +1843,7 @@
 
                 // Show/Hide layover section
                 const layoverSection = document.getElementById('layoverSection');
-                if (totalRequests > 10000) {
+                if (totalRequests >= 10000) {
                     layoverSection.style.display = 'block';
                     document.getElementById('usageCountLimit').textContent = layoverUsage.toLocaleString();
 
