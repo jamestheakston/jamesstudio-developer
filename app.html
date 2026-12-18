@@ -512,7 +512,7 @@
 
         .tooltip-icon:hover::after {
             content: attr(data-tooltip);
-            position: absolute;
+            position: fixed;
             bottom: calc(100% + 8px);
             left: 50%;
             transform: translateX(-50%);
@@ -528,7 +528,7 @@
             min-width: 150px;
             text-align: center;
             line-height: 1.4;
-            z-index: 1000;
+            z-index: 99999;
             pointer-events: none;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
