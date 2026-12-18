@@ -1643,27 +1643,16 @@
             try {
                 const { data: keys } = await SupabaseClient
                     .from('api_keys')
-                    .select('id')
+                    .select('id, request_count')
                     .eq('user_id', cachedUser.id);
 
                 if (!keys || keys.length === 0) return;
 
-                const keyIds = keys.map(k => k.id);
+                const totalRequests = keys.reduce((sum, key) => sum + (key.request_count || 0), 0);
 
-                // Check requests in the last hour
-                const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-
-                const { data: usage } = await SupabaseClient
-                    .from('api_usage')
-                    .select('id')
-                    .in('api_key_id', keyIds)
-                    .gte('request_timestamp', oneHourAgo);
-
-                const recentRequestCount = usage ? usage.length : 0;
-
-                // Show warning if more than 1000 requests in the last hour
+                // Show warning if more than 1000 total requests
                 const warningCard = document.getElementById('ddosWarningCard');
-                if (recentRequestCount > 1000) {
+                if (totalRequests > 1000) {
                     warningCard.style.display = 'block';
                 } else {
                     warningCard.style.display = 'none';
