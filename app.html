@@ -5,9 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <title>Dashboard | James Studio Developer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="preconnect" href="https://pkqkqijmohbvfxxnzhyy.supabase.co">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="https://unpkg.com/lucide@0.344.0"></script>
     <style>
         :root {
             --bg: #ffffff;
@@ -73,8 +78,6 @@
         .btn:hover { border-color: var(--faint); }
         .btn-sm { height: 36px; padding: 0 14px; font-size: 13.5px; }
 
-        .brand-mark { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), #b4ee6a); display: grid; place-items: center; color: #04210f; font: 600 12px var(--serif); }
-
         .dashboard { display: grid; grid-template-columns: 220px 1fr; gap: 32px; padding: 40px 0; min-height: calc(100vh - 68px); }
 
         .sidebar { padding-right: 16px; }
@@ -101,7 +104,6 @@
         .key-date { font-size: 12px; color: var(--faint); }
         .key-actions-row { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
         .key-actions { display: flex; gap: 8px; }
-        .key-actions { display: flex; gap: 8px; }
         .key-action-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
         .key-action-btn:hover { border-color: var(--faint); }
         .key-action-btn i { width: 14px; height: 14px; }
@@ -127,38 +129,6 @@
             display: flex;
             align-items: center;
             gap: 8px;
-        }
-
-        .key-restriction-info {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: var(--line);
-            color: var(--muted);
-            font-size: 10px;
-            cursor: help;
-            position: relative;
-        }
-
-        .key-restriction-info:hover::after {
-            content: attr(data-tooltip);
-            position: absolute;
-            bottom: calc(100% + 6px);
-            left: 50%;
-            transform: translateX(-50%);
-            background: var(--fg);
-            color: var(--card);
-            padding: 6px 10px;
-            border-radius: 6px;
-            font-size: 11px;
-            white-space: normal;
-            max-width: 250px;
-            text-align: center;
-            z-index: 20;
-            pointer-events: none;
         }
 
         .key-restriction-mode {
@@ -463,24 +433,24 @@
         .connections-list {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 10px;
         }
 
         .connection-item {
             display: flex;
             align-items: center;
-            gap: 8px;
-            padding: 8px 10px;
+            gap: 14px;
+            padding: 14px 16px;
             background: var(--bg-soft);
-            border-radius: 6px;
+            border-radius: 8px;
             border: 1px solid var(--line);
             flex-wrap: wrap;
         }
 
         .connection-favicon {
-            width: 20px;
-            height: 20px;
-            border-radius: 4px;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
             background: var(--card);
             display: flex;
             align-items: center;
@@ -490,9 +460,9 @@
         }
 
         .connection-favicon img {
-            width: 20px;
-            height: 20px;
-            border-radius: 4px;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
         }
 
         .connection-info {
@@ -501,8 +471,8 @@
         }
 
         .connection-domain {
-            font-size: 12px;
-            font-weight: 500;
+            font-size: 15px;
+            font-weight: 600;
             color: var(--fg);
             white-space: nowrap;
             overflow: hidden;
@@ -513,16 +483,16 @@
             display: flex;
             align-items: center;
             gap: 6px;
-            margin-top: 1px;
+            margin-top: 2px;
         }
 
         .connection-count {
-            font-size: 10px;
+            font-size: 13px;
             color: var(--muted);
         }
 
         .connection-time {
-            font-size: 10px;
+            font-size: 13px;
             color: var(--faint);
         }
 
@@ -560,15 +530,15 @@
 
         .connection-actions {
             display: flex;
-            gap: 4px;
+            gap: 8px;
         }
 
         .connection-action-btn {
-            padding: 3px 6px;
-            border-radius: 4px;
+            padding: 7px 12px;
+            border-radius: 6px;
             border: 1px solid var(--line);
             background: var(--card);
-            font-size: 10px;
+            font-size: 12.5px;
             cursor: pointer;
             color: var(--muted);
             transition: all 0.2s;
@@ -781,19 +751,21 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(10, 15, 12, 0.4);
-            backdrop-filter: blur(4px);
+            background: rgba(10, 15, 12, 0.5);
             display: flex;
             align-items: center;
             justify-content: center;
             z-index: 1000;
             opacity: 0;
-            transition: opacity 0.1s ease;
+            visibility: hidden;
+            transition: opacity 0.08s ease, visibility 0.08s ease;
             pointer-events: none;
+            will-change: opacity, visibility;
         }
 
         .modal-overlay.active {
             opacity: 1;
+            visibility: visible;
             pointer-events: auto;
         }
 
@@ -807,12 +779,19 @@
             box-shadow: 0 40px 100px -30px rgba(10, 60, 30, .4), 0 2px 6px rgba(10, 30, 15, .08);
             transform: scale(0.95) translateY(10px);
             opacity: 0;
-            transition: transform 0.1s ease, opacity 0.1s ease;
+            transition: transform 0.08s ease, opacity 0.08s ease;
+            will-change: transform, opacity;
         }
 
         .modal-overlay.active .modal {
             transform: scale(1) translateY(0);
             opacity: 1;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .modal-overlay, .modal {
+                transition: none;
+            }
         }
 
         .modal-title {
@@ -859,37 +838,6 @@
             background: var(--accent);
             color: #fff;
             border-color: var(--accent);
-        }
-
-        .modal-btn-primary:hover {
-            opacity: 0.9;
-        }
-
-        .modal-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 8px;
-        }
-
-        .modal-btn {
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            border: 1px solid var(--line);
-            background: var(--card);
-            color: var(--fg);
-        }
-
-        .modal-btn:hover {
-            border-color: var(--faint);
-        }
-
-        .modal-btn-primary {
-            background: var(--accent);
-            color: #fff;
-            border: none;
         }
 
         .modal-btn-primary:hover {
@@ -1122,7 +1070,7 @@
     </div>
 
     <div class="modal-overlay" id="externalConnectionsModal">
-        <div class="modal" style="max-width: 500px;">
+        <div class="modal" style="max-width: 640px;">
             <div class="modal-title">External Connections</div>
             <div class="modal-message" style="max-height: 400px; overflow-y: auto; padding: 0;">
                 <div id="connectionsList" style="text-align: left;"></div>
@@ -1171,6 +1119,20 @@
         const supabaseKey = 'sb_publishable_Raqakv5Z4U8Wr7zmzIvLDA_TsnBSFyS';
         const SupabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
+        // Cache for user and keys
+        let cachedUser = null;
+        let cachedKeys = [];
+        let githubCommitsCache = null;
+        let githubCommitsCacheTime = 0;
+        const GITHUB_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
         // Modal functions
         function showModal(title, message, actions = []) {
             document.getElementById('modalTitle').textContent = title;
@@ -1214,6 +1176,7 @@
                 return;
             }
 
+            cachedUser = session.user;
             document.getElementById('userEmail').textContent = session.user.email;
             loadApiKeys();
         }
@@ -1223,16 +1186,16 @@
             const keysList = document.getElementById('keysList');
             
             try {
-                const { data: { user } } = await SupabaseClient.auth.getUser();
-                
                 const { data: keys, error } = await SupabaseClient
                     .from('api_keys')
                     .select('*')
-                    .eq('user_id', user.id)
+                    .eq('user_id', cachedUser.id)
                     .order('created_at', { ascending: false })
                     .eq('is_active', true);
 
                 if (error) throw error;
+
+                cachedKeys = keys || [];
 
                 if (!keys || keys.length === 0) {
                     keysList.innerHTML = `
@@ -1247,31 +1210,31 @@
                 }
 
                 keysList.innerHTML = keys.map(key => {
-                    const maskedKey = key.key_value.substring(0, 10) + '••••••••••••••';
+                    const maskedKey = escapeHtml(key.key_value.substring(0, 10) + '••••••••••••••');
                     const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
                     const timeAgo = getTimeAgo(key.created_at);
                     const restrictionMode = key.restriction_mode || 'unrestricted';
                     const allowedOrigins = key.allowed_origins || [];
-                    const originsDisplay = allowedOrigins.length > 0 ? allowedOrigins.join(', ') : 'None';
+                    const originsDisplay = allowedOrigins.length > 0 ? allowedOrigins.map(escapeHtml).join(', ') : 'None';
 
                     return `
-                        <div class="key-item">
+                        <div class="key-item" data-key-id="${escapeHtml(key.id)}">
                             <div class="key-dot"></div>
-                            <div class="key-code" data-full-key="${key.key_value}">${maskedKey}</div>
-                            <span class="key-badge">${key.key_type}</span>
+                            <div class="key-code" data-full-key="${escapeHtml(key.key_value)}">${maskedKey}</div>
+                            <span class="key-badge">${escapeHtml(key.key_type)}</span>
                             <span class="key-date">Created ${timeAgo}</span>
                             <div class="key-actions-row">
                                 <div class="key-actions">
-                                    <button class="key-action-btn" onclick="showKey('${key.key_value}')"><i data-lucide="eye"></i></button>
-                                    <button class="key-action-btn" onclick="copyKey('${key.key_value}')"><i data-lucide="copy"></i></button>
-                                    <button class="key-action-btn" onclick="deleteKey('${key.id}')"><i data-lucide="trash-2"></i></button>
+                                    <button class="key-action-btn" data-action="show" data-key="${escapeHtml(key.key_value)}"><i data-lucide="eye"></i></button>
+                                    <button class="key-action-btn" data-action="copy" data-key="${escapeHtml(key.key_value)}"><i data-lucide="copy"></i></button>
+                                    <button class="key-action-btn" data-action="delete" data-key-id="${escapeHtml(key.id)}"><i data-lucide="trash-2"></i></button>
                                 </div>
                             </div>
                             <div class="key-restriction">
                                 <div class="key-restriction-label">Restriction mode <span class="tooltip-icon" data-tooltip="Unrestricted: Works from any origin. Restricted: Only works from domains you specify.">?</span></div>
                                 <div class="key-restriction-toggle">
-                                    <button class="key-restriction-mode ${restrictionMode === 'unrestricted' ? 'active' : ''}" onclick="setKeyRestriction('${key.id}', 'unrestricted')">Unrestricted</button>
-                                    <button class="key-restriction-mode ${restrictionMode === 'restricted' ? 'active' : ''}" onclick="setKeyRestriction('${key.id}', 'restricted')">Restricted</button>
+                                    <button class="key-restriction-mode ${restrictionMode === 'unrestricted' ? 'active' : ''}" data-action="set-restriction" data-key-id="${escapeHtml(key.id)}" data-mode="unrestricted">Unrestricted</button>
+                                    <button class="key-restriction-mode ${restrictionMode === 'restricted' ? 'active' : ''}" data-action="set-restriction" data-key-id="${escapeHtml(key.id)}" data-mode="restricted">Restricted</button>
                                 </div>
                                 ${restrictionMode === 'restricted' ? `<div class="key-allowed-domains">Allowed: ${originsDisplay}</div>` : ''}
                             </div>
@@ -1286,10 +1249,10 @@
                 const keyMenu = document.getElementById('keyDropdownMenu');
                 keyMenu.innerHTML = '';
                 keys.forEach(key => {
-                    const maskedKey = key.key_value.substring(0, 10) + '•••••••••••••••';
+                    const maskedKey = escapeHtml(key.key_value.substring(0, 10) + '•••••••••••••••');
                     const item = document.createElement('div');
                     item.className = 'custom-dropdown-item';
-                    item.innerHTML = `<i data-lucide="key"></i> ${maskedKey} (${key.key_type})`;
+                    item.innerHTML = `<i data-lucide="key"></i> ${maskedKey} (${escapeHtml(key.key_type)})`;
                     item.dataset.value = key.key_value;
                     item.addEventListener('click', () => {
                         selectApiKey(key.key_value, `${maskedKey} (${key.key_type})`);
@@ -1300,22 +1263,16 @@
                 // Select first key by default
                 if (keys.length > 0) {
                     const firstKey = keys[0];
-                    const maskedKey = firstKey.key_value.substring(0, 10) + '•••••••••••••••';
+                    const maskedKey = escapeHtml(firstKey.key_value.substring(0, 10) + '•••••••••••••••');
                     document.getElementById('keyDropdownText').textContent = `${maskedKey} (${firstKey.key_type})`;
                     document.getElementById('keyDropdownMenu').dataset.selectedKey = firstKey.key_value;
                 }
 
-                // Initialize key dropdown trigger
-                const keyTrigger = document.getElementById('keyDropdownTrigger');
-                keyTrigger.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    keyMenu.classList.toggle('active');
-                });
-
-                lucide.createIcons();
-
-                // Load usage stats
-                loadUsageStats(user.id);
+                // Load usage stats from cached keys
+                const totalRequests = keys.reduce((sum, key) => sum + (key.request_count || 0), 0);
+                document.getElementById('usageCount').textContent = totalRequests.toLocaleString();
+                const percentage = Math.min((totalRequests / 10000) * 100, 100);
+                document.getElementById('usageFill').style.width = percentage + '%';
 
             } catch (error) {
                 console.error('Error loading API keys:', error);
@@ -1328,24 +1285,14 @@
             }
         }
 
-        // Load usage statistics
+        // Load usage statistics (uses cached keys)
         async function loadUsageStats(userId) {
-            try {
-                // Get total requests for this month
-                const { data: keys } = await SupabaseClient
-                    .from('api_keys')
-                    .select('request_count')
-                    .eq('user_id', userId);
-
-                if (keys && keys.length > 0) {
-                    const totalRequests = keys.reduce((sum, key) => sum + (key.request_count || 0), 0);
-                    document.getElementById('usageCount').textContent = totalRequests.toLocaleString();
-                    
-                    const percentage = Math.min((totalRequests / 10000) * 100, 100);
-                    document.getElementById('usageFill').style.width = percentage + '%';
-                }
-            } catch (error) {
-                console.error('Error loading usage:', error);
+            // Now uses cached keys from loadApiKeys
+            if (cachedKeys.length > 0) {
+                const totalRequests = cachedKeys.reduce((sum, key) => sum + (key.request_count || 0), 0);
+                document.getElementById('usageCount').textContent = totalRequests.toLocaleString();
+                const percentage = Math.min((totalRequests / 10000) * 100, 100);
+                document.getElementById('usageFill').style.width = percentage + '%';
             }
         }
 
@@ -1369,8 +1316,6 @@
             btn.textContent = 'Generating...';
 
             try {
-                const { data: { user } } = await SupabaseClient.auth.getUser();
-                
                 // Generate a secure random key client-side
                 const array = new Uint8Array(24);
                 crypto.getRandomValues(array);
@@ -1380,7 +1325,7 @@
                 const { error: insertError } = await SupabaseClient
                     .from('api_keys')
                     .insert({
-                        user_id: user.id,
+                        user_id: cachedUser.id,
                         key_name: 'API Key',
                         key_value: newKey,
                         key_type: 'Development',
@@ -1554,19 +1499,13 @@
 
         // Load account info
         async function loadAccountInfo() {
-            const { data: { user } } = await SupabaseClient.auth.getUser();
-            if (user) {
-                document.getElementById('accountEmail').textContent = user.email;
-                const createdDate = new Date(user.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+            if (cachedUser) {
+                document.getElementById('accountEmail').textContent = cachedUser.email;
+                const createdDate = new Date(cachedUser.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
                 document.getElementById('accountCreated').textContent = createdDate;
 
-                // Load usage count
-                const { data: keys } = await SupabaseClient
-                    .from('api_keys')
-                    .select('request_count')
-                    .eq('user_id', user.id);
-
-                const totalUsage = keys?.reduce((sum, key) => sum + (key.request_count || 0), 0) || 0;
+                // Load usage count from cached keys
+                const totalUsage = cachedKeys.reduce((sum, key) => sum + (key.request_count || 0), 0);
                 document.getElementById('accountUsageCount').textContent = totalUsage.toLocaleString();
             }
         }
@@ -1587,18 +1526,20 @@
             return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
         }
 
-        // Load external connections
+        // Load external connections (opens modal first, then loads data)
         async function loadExternalConnections() {
-            const { data: { user } } = await SupabaseClient.auth.getUser();
-            if (!user) return;
+            const connectionsList = document.getElementById('connectionsList');
+            connectionsList.innerHTML = '<div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 8px;">Loading...</p>';
+
+            if (!cachedUser) return;
 
             const { data: keys } = await SupabaseClient
                 .from('api_keys')
                 .select('id')
-                .eq('user_id', user.id);
+                .eq('user_id', cachedUser.id);
 
             if (!keys || keys.length === 0) {
-                document.getElementById('connectionsList').innerHTML = '<p style="color: var(--muted);">No API keys found.</p>';
+                connectionsList.innerHTML = '<p style="color: var(--muted);">No API keys found.</p>';
                 return;
             }
 
@@ -1612,7 +1553,7 @@
                 .limit(50);
 
             if (!usage || usage.length === 0) {
-                document.getElementById('connectionsList').innerHTML = '<p style="color: var(--muted);">No external connections recorded yet.</p>';
+                connectionsList.innerHTML = '<p style="color: var(--muted);">No external connections recorded yet.</p>';
                 return;
             }
 
@@ -1632,7 +1573,6 @@
             });
 
             // Render connections
-            const connectionsList = document.getElementById('connectionsList');
             connectionsList.innerHTML = '<div class="connections-list"></div>';
             const listContainer = connectionsList.querySelector('.connections-list');
 
@@ -1659,15 +1599,15 @@
                 item.innerHTML = `
                     <div class="connection-favicon">${faviconHtml}</div>
                     <div class="connection-info">
-                        <div class="connection-domain">${domainDisplay} ${tooltipHtml}</div>
+                        <div class="connection-domain">${escapeHtml(domainDisplay)} ${tooltipHtml}</div>
                         <div class="connection-details">
                             <span class="connection-count">${count} request${count > 1 ? 's' : ''}</span>
                             <span class="connection-time">• ${lastSeen}</span>
                         </div>
                     </div>
                     <div class="connection-actions">
-                        <button class="connection-action-btn" onclick="removeFromHistory('${domain}')">Remove</button>
-                        <button class="connection-action-btn" onclick="showDontRecognizeHelp()">Don't recognize?</button>
+                        <button class="connection-action-btn" data-action="remove-history" data-domain="${escapeHtml(domain)}">Remove</button>
+                        <button class="connection-action-btn" data-action="dont-recognize">Don't recognize?</button>
                     </div>
                 `;
                 listContainer.appendChild(item);
@@ -1681,37 +1621,30 @@
             loadExternalConnections();
         }
 
-        // Remove domain from history
+        // Remove domain from history (single filtered query)
         async function removeFromHistory(domain) {
-            const { data: { user } } = await SupabaseClient.auth.getUser();
-            if (!user) return;
+            if (!cachedUser) return;
 
             const { data: keys } = await SupabaseClient
                 .from('api_keys')
                 .select('id')
-                .eq('user_id', user.id);
+                .eq('user_id', cachedUser.id);
 
             if (!keys || keys.length === 0) return;
 
             const keyIds = keys.map(k => k.id);
 
-            // Delete usage records matching this domain
-            const { data: usage } = await SupabaseClient
+            // Delete usage records matching this domain in a single query
+            const { error } = await SupabaseClient
                 .from('api_usage')
-                .select('id, origin')
-                .in('api_key_id', keyIds);
+                .delete()
+                .in('api_key_id', keyIds)
+                .filter('origin', 'like', `%${domain}%`);
 
-            if (usage) {
-                const idsToDelete = usage
-                    .filter(u => extractDomain(u.origin) === domain)
-                    .map(u => u.id);
-
-                if (idsToDelete.length > 0) {
-                    await SupabaseClient
-                        .from('api_usage')
-                        .delete()
-                        .in('id', idsToDelete);
-                }
+            if (error) {
+                console.error('Error removing from history:', error);
+                showModal('Error', 'Failed to remove from history.');
+                return;
             }
 
             loadExternalConnections();
@@ -1728,8 +1661,8 @@
 
         // External connections modal
         document.getElementById('externalConnectionsBtn').addEventListener('click', () => {
-            loadExternalConnections();
             document.getElementById('externalConnectionsModal').classList.add('active');
+            loadExternalConnections();
         });
 
         function hideExternalConnectionsModal() {
@@ -1827,6 +1760,15 @@
             list.style.display = 'none';
             error.style.display = 'none';
 
+            // Check cache
+            const now = Date.now();
+            if (githubCommitsCache && (now - githubCommitsCacheTime) < GITHUB_CACHE_DURATION) {
+                renderCommits(githubCommitsCache);
+                loading.style.display = 'none';
+                list.style.display = 'block';
+                return;
+            }
+
             try {
                 const response = await fetch('https://api.github.com/repos/jamestheakston/jamesstudio-developer/commits?per_page=20');
                 
@@ -1836,62 +1778,11 @@
 
                 const commits = await response.json();
                 
-                if (commits.length === 0) {
-                    list.innerHTML = '<p style="text-align: center; padding: 20px; color: var(--muted);">No commits found.</p>';
-                } else {
-                    // Group commits by date
-                    const groupedByDate = {};
-                    
-                    commits.forEach(commit => {
-                        const dateObj = new Date(commit.commit.committer.date);
-                        const dateKey = dateObj.toLocaleDateString('en-GB', {
-                            day: 'numeric',
-                            month: 'long',
-                            year: 'numeric'
-                        });
-                        
-                        if (!groupedByDate[dateKey]) {
-                            groupedByDate[dateKey] = [];
-                        }
-                        
-                        groupedByDate[dateKey].push({
-                            message: commit.commit.message.split('\n')[0],
-                            hash: commit.sha.substring(0, 7),
-                            time: dateObj.toLocaleTimeString('en-GB', {
-                                hour: '2-digit',
-                                minute: '2-digit'
-                            }),
-                            url: commit.html_url
-                        });
-                    });
-                    
-                    let html = '';
-                    
-                    // Sort dates in descending order
-                    const sortedDates = Object.keys(groupedByDate).sort((a, b) => {
-                        return new Date(b) - new Date(a);
-                    });
-                    
-                    sortedDates.forEach(date => {
-                        html += `<div style="font-weight: 600; margin: 20px 0 12px; font-size: 14px; color: var(--fg);">${date}</div>`;
-                        
-                        groupedByDate[date].forEach(commit => {
-                            html += `
-                                <div class="commit-item">
-                                    <div class="commit-message">${commit.message}</div>
-                                    <div class="commit-meta">
-                                        <span class="commit-hash">${commit.hash}</span>
-                                        <span style="margin-left: 8px;">${commit.time}</span>
-                                        <a href="${commit.url}" target="_blank" style="margin-left: 8px; color: var(--accent);">View →</a>
-                                    </div>
-                                </div>
-                            `;
-                        });
-                    });
-                    
-                    list.innerHTML = html;
-                }
+                // Cache the response
+                githubCommitsCache = commits;
+                githubCommitsCacheTime = now;
 
+                renderCommits(commits);
                 loading.style.display = 'none';
                 list.style.display = 'block';
                 
@@ -1902,16 +1793,81 @@
             }
         }
 
+        function renderCommits(commits) {
+            const list = document.getElementById('versionsList');
+            
+            if (commits.length === 0) {
+                list.innerHTML = '<p style="text-align: center; padding: 20px; color: var(--muted);">No commits found.</p>';
+                return;
+            }
+
+            // Group commits by date
+            const groupedByDate = {};
+            
+            commits.forEach(commit => {
+                const dateObj = new Date(commit.commit.committer.date);
+                const dateKey = dateObj.toLocaleDateString('en-GB', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+                
+                if (!groupedByDate[dateKey]) {
+                    groupedByDate[dateKey] = [];
+                }
+                
+                groupedByDate[dateKey].push({
+                    message: commit.commit.message.split('\n')[0],
+                    hash: commit.sha.substring(0, 7),
+                    time: dateObj.toLocaleTimeString('en-GB', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }),
+                    url: commit.html_url
+                });
+            });
+            
+            let html = '';
+            
+            // Sort dates in descending order
+            const sortedDates = Object.keys(groupedByDate).sort((a, b) => {
+                return new Date(b) - new Date(a);
+            });
+            
+            sortedDates.forEach(date => {
+                html += `<div style="font-weight: 600; margin: 20px 0 12px; font-size: 14px; color: var(--fg);">${date}</div>`;
+                
+                groupedByDate[date].forEach(commit => {
+                    html += `
+                        <div class="commit-item">
+                            <div class="commit-message">${escapeHtml(commit.message)}</div>
+                            <div class="commit-meta">
+                                <span class="commit-hash">${escapeHtml(commit.hash)}</span>
+                                <span style="margin-left: 8px;">${commit.time}</span>
+                                <a href="${escapeHtml(commit.url)}" target="_blank" style="margin-left: 8px; color: var(--accent);">View →</a>
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+            
+            list.innerHTML = html;
+        }
+
         // Initialize
         checkAuth();
 
-        // Animated background pattern
+        // Animated background pattern (optimized)
         const canvas = document.getElementById('pattern-canvas');
         const ctx = canvas.getContext('2d');
         
         let width, height;
         let lines = [];
         let time = 0;
+        let animationId = null;
+        let lastFrameTime = 0;
+        const frameInterval = 1000 / 30; // Cap at 30fps
+        let resizeTimeout = null;
         
         function resize() {
             width = canvas.width = window.innerWidth;
@@ -1921,7 +1877,7 @@
 
         function initLines() {
             lines = [];
-            const numLines = 60;
+            const numLines = 20; // Reduced from 60
             
             for (let i = 0; i < numLines; i++) {
                 lines.push({
@@ -1945,7 +1901,14 @@
             return `rgb(${r}, ${g}, ${b})`;
         }
 
-        function drawPattern() {
+        function drawPattern(timestamp) {
+            // Cap at 30fps
+            if (timestamp - lastFrameTime < frameInterval) {
+                animationId = requestAnimationFrame(drawPattern);
+                return;
+            }
+            lastFrameTime = timestamp;
+
             ctx.clearRect(0, 0, width, height);
             
             const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1965,7 +1928,8 @@
                 const progress = i / lines.length;
                 const color = getGradientColor(progress);
                 
-                for (let x = 0; x <= width; x += 5) {
+                // Step by 10px instead of 5px
+                for (let x = 0; x <= width; x += 10) {
                     const t = x / width;
                     const baseY = startY + (endY - startY) * t;
                     
@@ -1995,12 +1959,38 @@
                 ctx.stroke();
             });
 
-            requestAnimationFrame(drawPattern);
+            animationId = requestAnimationFrame(drawPattern);
         }
 
-        window.addEventListener('resize', resize);
-        resize();
-        drawPattern();
+        // Debounced resize handler
+        window.addEventListener('resize', () => {
+            if (resizeTimeout) clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(resize, 100);
+        });
+
+        // Pause animation when tab is hidden
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+            } else {
+                const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (!prefersReducedMotion) {
+                    lastFrameTime = performance.now();
+                    animationId = requestAnimationFrame(drawPattern);
+                }
+            }
+        });
+
+        // Don't start animation if prefers-reduced-motion
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!prefersReducedMotion) {
+            resize();
+            lastFrameTime = performance.now();
+            animationId = requestAnimationFrame(drawPattern);
+        }
 
         // Initialize Lucide icons
         lucide.createIcons();
@@ -2080,6 +2070,42 @@
         document.getElementById('addDomainsModal').addEventListener('click', (e) => {
             if (e.target.id === 'addDomainsModal') {
                 hideAddDomainsModal();
+            }
+        });
+
+        // Event delegation for key action buttons
+        document.getElementById('keysList').addEventListener('click', (e) => {
+            const btn = e.target.closest('.key-action-btn, .key-restriction-mode');
+            if (!btn) return;
+
+            const action = btn.dataset.action;
+            const keyValue = btn.dataset.key;
+            const keyId = btn.dataset.keyId;
+            const mode = btn.dataset.mode;
+
+            if (action === 'show') {
+                showKey(keyValue);
+            } else if (action === 'copy') {
+                copyKey(keyValue);
+            } else if (action === 'delete') {
+                deleteKey(keyId);
+            } else if (action === 'set-restriction') {
+                setKeyRestriction(keyId, mode);
+            }
+        });
+
+        // Event delegation for connection action buttons
+        document.getElementById('connectionsList').addEventListener('click', (e) => {
+            const btn = e.target.closest('.connection-action-btn');
+            if (!btn) return;
+
+            const action = btn.dataset.action;
+            const domain = btn.dataset.domain;
+
+            if (action === 'remove-history') {
+                removeFromHistory(domain);
+            } else if (action === 'dont-recognize') {
+                showDontRecognizeHelp();
             }
         });
 
