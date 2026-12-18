@@ -238,6 +238,52 @@
             color: var(--fg);
         }
 
+        .warning-card {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 24px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .warning-card {
+                background: rgba(245, 158, 11, 0.1);
+                border-color: rgba(245, 158, 11, 0.3);
+            }
+        }
+
+        .warning-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #f59e0b;
+        }
+
+        .warning-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid #f59e0b;
+            background: #fff;
+            color: #f59e0b;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+
+        .warning-btn:hover {
+            background: #fffbeb;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .warning-btn {
+                background: var(--card);
+            }
+            .warning-btn:hover {
+                background: rgba(245, 158, 11, 0.1);
+            }
+        }
+
         .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
 
         .api-tester {
@@ -1065,6 +1111,16 @@
                         <button class="alert-btn" id="viewUnknownConnectionsBtn">View External Connections</button>
                         <button class="alert-btn alert-btn-secondary" id="ignoreUnknownBtn">Ignore forever</button>
                     </div>
+
+                    <div class="warning-card" id="ddosWarningCard" style="display: none;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                            <i data-lucide="zap" style="width:20px;height:20px;color:#f59e0b;"></i>
+                            <div class="warning-title">High Request Volume Detected</div>
+                        </div>
+                        <p style="color: var(--muted); font-size: 13px; margin-bottom: 12px;">There's been an unusually high number of requests to your API key. This could indicate a DDOS attack or abuse.</p>
+                        <button class="warning-btn" id="blockAllRequestsBtn">Block All Requests</button>
+                        <button class="warning-btn alert-btn-secondary" id="dismissWarningBtn">Dismiss</button>
+                    </div>
                 </div>
 
                 <div class="section" id="section-test">
@@ -1512,6 +1568,9 @@
                 // Check for unknown origins
                 checkUnknownOrigins();
 
+                // Check for high request volume
+                checkHighRequestVolume();
+
             } catch (error) {
                 console.error('Error loading API keys:', error);
                 if (isNetworkError(error)) {
@@ -1576,6 +1635,41 @@
                 }
             } catch (error) {
                 console.error('Error checking unknown origins:', error);
+            }
+        }
+
+        // Check for high request volume (possible DDOS)
+        async function checkHighRequestVolume() {
+            try {
+                const { data: keys } = await SupabaseClient
+                    .from('api_keys')
+                    .select('id')
+                    .eq('user_id', cachedUser.id);
+
+                if (!keys || keys.length === 0) return;
+
+                const keyIds = keys.map(k => k.id);
+
+                // Check requests in the last hour
+                const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+
+                const { data: usage } = await SupabaseClient
+                    .from('api_usage')
+                    .select('id')
+                    .in('api_key_id', keyIds)
+                    .gte('request_timestamp', oneHourAgo);
+
+                const recentRequestCount = usage ? usage.length : 0;
+
+                // Show warning if more than 1000 requests in the last hour
+                const warningCard = document.getElementById('ddosWarningCard');
+                if (recentRequestCount > 1000) {
+                    warningCard.style.display = 'block';
+                } else {
+                    warningCard.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error checking request volume:', error);
             }
         }
 
@@ -2670,6 +2764,50 @@
                     showModal('Error', 'Failed to ignore unknown connections.');
                 }
             }
+        });
+
+        // Block all requests button
+        document.getElementById('blockAllRequestsBtn').addEventListener('click', async () => {
+            const confirmed = await new Promise(resolve => {
+                showModal(
+                    'Block All Requests?',
+                    'This will deactivate all your API keys to prevent further requests. You can reactivate them later. Are you sure?',
+                    [
+                        {
+                            label: 'Cancel',
+                            onClick: () => resolve(false)
+                        },
+                        {
+                            label: 'Block All',
+                            primary: true,
+                            onClick: () => resolve(true)
+                        }
+                    ]
+                );
+            });
+
+            if (confirmed) {
+                try {
+                    const { error } = await SupabaseClient
+                        .from('api_keys')
+                        .update({ is_active: false })
+                        .eq('user_id', cachedUser.id);
+
+                    if (error) throw error;
+
+                    showModal('Blocked', 'All API keys have been deactivated. Requests will be blocked.');
+                    document.getElementById('ddosWarningCard').style.display = 'none';
+                    loadApiKeys();
+                } catch (error) {
+                    console.error('Error blocking requests:', error);
+                    showModal('Error', 'Failed to block requests.');
+                }
+            }
+        });
+
+        // Dismiss warning button
+        document.getElementById('dismissWarningBtn').addEventListener('click', () => {
+            document.getElementById('ddosWarningCard').style.display = 'none';
         });
 
         // Event delegation for key action buttons
