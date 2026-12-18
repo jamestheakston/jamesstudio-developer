@@ -38,33 +38,39 @@ ALTER TABLE public.api_usage ENABLE ROW LEVEL SECURITY;
 
 -- RLS policies for api_keys
 -- Users can only see their own keys
+DROP POLICY IF EXISTS "Users can view own API keys" ON public.api_keys;
 CREATE POLICY "Users can view own API keys"
     ON public.api_keys FOR SELECT
     USING (auth.uid() = user_id);
 
 -- Users can insert their own keys
+DROP POLICY IF EXISTS "Users can create own API keys" ON public.api_keys;
 CREATE POLICY "Users can create own API keys"
     ON public.api_keys FOR INSERT
     WITH CHECK (auth.uid() = user_id);
 
 -- Users can update their own keys
+DROP POLICY IF EXISTS "Users can update own API keys" ON public.api_keys;
 CREATE POLICY "Users can update own API keys"
     ON public.api_keys FOR UPDATE
     USING (auth.uid() = user_id)
     WITH CHECK (auth.uid() = user_id);
 
 -- Users can delete their own keys
+DROP POLICY IF EXISTS "Users can delete own API keys" ON public.api_keys;
 CREATE POLICY "Users can delete own API keys"
     ON public.api_keys FOR DELETE
     USING (auth.uid() = user_id);
 
 -- RLS policies for api_usage
 -- Users can view their own usage
+DROP POLICY IF EXISTS "Users can view own API usage" ON public.api_usage;
 CREATE POLICY "Users can view own API usage"
     ON public.api_usage FOR SELECT
     USING (auth.uid() = user_id);
 
 -- Users can insert usage for their own keys
+DROP POLICY IF EXISTS "Users can insert own API usage" ON public.api_usage;
 CREATE POLICY "Users can insert own API usage"
     ON public.api_usage FOR INSERT
     WITH CHECK (auth.uid() = user_id);
@@ -150,23 +156,28 @@ ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 
 -- RLS policies for conversations
+DROP POLICY IF EXISTS "Users can view own conversations" ON public.conversations;
 CREATE POLICY "Users can view own conversations"
     ON public.conversations FOR SELECT
     USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can create own conversations" ON public.conversations;
 CREATE POLICY "Users can create own conversations"
     ON public.conversations FOR INSERT
     WITH CHECK (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can update own conversations" ON public.conversations;
 CREATE POLICY "Users can update own conversations"
     ON public.conversations FOR UPDATE
     USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can delete own conversations" ON public.conversations;
 CREATE POLICY "Users can delete own conversations"
     ON public.conversations FOR DELETE
     USING (auth.uid() = user_id);
 
 -- RLS policies for messages
+DROP POLICY IF EXISTS "Users can view messages from own conversations" ON public.messages;
 CREATE POLICY "Users can view messages from own conversations"
     ON public.messages FOR SELECT
     USING (
@@ -175,6 +186,7 @@ CREATE POLICY "Users can view messages from own conversations"
         )
     );
 
+DROP POLICY IF EXISTS "Users can insert messages to own conversations" ON public.messages;
 CREATE POLICY "Users can insert messages to own conversations"
     ON public.messages FOR INSERT
     WITH CHECK (
@@ -207,3 +219,7 @@ BEGIN
         ALTER TABLE public.conversations ADD COLUMN secret_code TEXT NOT NULL DEFAULT '';
     END IF;
 END $$;
+
+-- Update secret_code for existing conversations if NULL
+UPDATE public.conversations SET secret_code = UPPER(SUBSTR(MD5(RANDOM()::TEXT), 1, 10)) WHERE secret_code IS NULL OR secret_code = '';
+ALTER TABLE public.conversations ALTER COLUMN secret_code SET NOT NULL;
