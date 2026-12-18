@@ -530,10 +530,11 @@
             padding: 6px 10px;
             border-radius: 6px;
             font-size: 11px;
-            white-space: nowrap;
-            z-index: 10;
+            white-space: normal;
             max-width: 200px;
             text-align: center;
+            z-index: 10;
+            pointer-events: none;
         }
 
         .connection-actions {
@@ -689,7 +690,7 @@
             justify-content: center;
             z-index: 1000;
             opacity: 0;
-            transition: opacity 0.2s ease;
+            transition: opacity 0.1s ease;
             pointer-events: none;
         }
 
@@ -708,7 +709,7 @@
             box-shadow: 0 40px 100px -30px rgba(10, 60, 30, .4), 0 2px 6px rgba(10, 30, 15, .08);
             transform: scale(0.95) translateY(10px);
             opacity: 0;
-            transition: transform 0.2s ease, opacity 0.2s ease;
+            transition: transform 0.1s ease, opacity 0.1s ease;
         }
 
         .modal-overlay.active .modal {
@@ -730,6 +731,8 @@
             line-height: 1.6;
             margin-bottom: 24px;
             white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
 
         .modal-actions {
@@ -762,15 +765,6 @@
 
         .modal-btn-primary:hover {
             opacity: 0.9;
-        }
-
-        .modal-message {
-            font-size: 14px;
-            color: var(--muted);
-            margin-bottom: 20px;
-            line-height: 1.5;
-            white-space: pre-wrap;
-            word-break: break-all;
         }
 
         .modal-actions {
@@ -1172,7 +1166,7 @@
                                 </div>
                             </div>
                             <div class="key-restriction">
-                                <div class="key-restriction-label">Restriction mode <span class="key-restriction-info" onclick="showRestrictionInfo()">?</span></div>
+                                <div class="key-restriction-label">Restriction mode <span class="key-restriction-info" data-tooltip="Learn about restriction modes" onclick="showRestrictionInfo()">?</span></div>
                                 <div class="key-restriction-toggle">
                                     <button class="key-restriction-mode ${restrictionMode === 'unrestricted' ? 'active' : ''}" onclick="setKeyRestriction('${key.id}', 'unrestricted')">Unrestricted</button>
                                     <button class="key-restriction-mode ${restrictionMode === 'restricted' ? 'active' : ''}" onclick="setKeyRestriction('${key.id}', 'restricted')">Restricted</button>
