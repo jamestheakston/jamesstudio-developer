@@ -3348,6 +3348,56 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="logInfoModal">
+        <div class="modal" style="max-width: 600px;">
+            <div class="modal-title">Log Information</div>
+            <div id="logInfoContent" style="display: flex; gap: 24px; padding: 0; margin-bottom: 16px;">
+                <div style="flex-shrink: 0; display: flex; flex-direction: column; align-items: center; min-width: 120px;">
+                    <div id="logInfoFavicon" style="width: 64px; height: 64px; border-radius: 12px; background: var(--card); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; overflow: hidden;">
+                        <img id="logInfoFaviconImg" src="" alt="" style="width: 64px; height: 64px; object-fit: cover; display: none;">
+                        <span id="logInfoFaviconText" style="font-size: 24px; font-weight: 600; color: var(--muted);"></span>
+                    </div>
+                    <div id="logInfoOriginName" style="font-weight: 600; font-size: 14px; text-align: center; word-break: break-all;"></div>
+                    <div id="logInfoDate" style="font-size: 12px; color: var(--muted); margin-top: 4px;"></div>
+                    <button id="logInfoViewIpBtn" class="modal-btn" style="margin-top: 12px; font-size: 12px; padding: 6px 12px;">View IP</button>
+                </div>
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--muted); font-size: 13px;">Endpoint</span>
+                        <span id="logInfoEndpoint" style="font-weight: 500;"></span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--muted); font-size: 13px;">Status</span>
+                        <span id="logInfoStatus" class="log-badge"></span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--muted); font-size: 13px;">Error Code</span>
+                        <span id="logInfoErrorCode"></span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--muted); font-size: 13px;">Response Time</span>
+                        <span id="logInfoResponseTime"></span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--muted); font-size: 13px;">Origin</span>
+                        <span id="logInfoOrigin" style="font-family: monospace; font-size: 12px; word-break: break-all;"></span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--muted); font-size: 13px;">IP Address</span>
+                        <span id="logInfoIp" style="font-family: monospace; font-size: 12px;"></span>
+                    </div>
+                    <div style="margin-top: 8px;">
+                        <span style="color: var(--muted); font-size: 13px; display: block; margin-bottom: 4px;">User Agent</span>
+                        <div id="logInfoUserAgent" style="font-size: 12px; color: var(--fg); word-break: break-all; max-height: 100px; overflow-y: auto; padding: 8px; background: var(--bg-soft); border-radius: 6px;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-primary" onclick="hideLogInfoModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="addDomainsModal">
         <div class="modal">
             <div class="modal-title">Add Allowed Domains</div>
@@ -6199,20 +6249,13 @@ print(response.json())`;
                     const responseTime = log.response_time_ms ? `${log.response_time_ms}ms` : 'N/A';
 
                     return `
-                        <tr class="logs-row-expandable" data-log-id="${escapeHtml(log.id)}">
+                        <tr class="logs-row" data-log-id="${escapeHtml(log.id)}" style="cursor: pointer;">
                             <td>${escapeHtml(time)}</td>
                             <td><code style="font-size: 12px;">${escapeHtml(log.function_name)}</code></td>
                             <td><span class="log-badge ${statusClass}">${escapeHtml(log.status)}</span></td>
                             <td>${escapeHtml(log.error_code || '-')}</td>
                             <td>${escapeHtml(responseTime)}</td>
                             <td>${escapeHtml(origin)}</td>
-                        </tr>
-                        <tr class="logs-details" id="log-details-${escapeHtml(log.id)}">
-                            <td colspan="6">
-                                <div><strong>User Agent:</strong> ${escapeHtml(log.user_agent || 'N/A')}</div>
-                                <div><strong>Full Origin:</strong> ${escapeHtml(log.origin || 'N/A')}</div>
-                                <div><strong>Timestamp:</strong> ${escapeHtml(log.request_timestamp)}</div>
-                            </td>
                         </tr>
                     `;
                 }).join('');
@@ -6233,6 +6276,95 @@ print(response.json())`;
                 }
             }
         }
+
+        function showLogInfoModal(log) {
+            const modal = document.getElementById('logInfoModal');
+            const faviconImg = document.getElementById('logInfoFaviconImg');
+            const faviconText = document.getElementById('logInfoFaviconText');
+            const originName = document.getElementById('logInfoOriginName');
+            const date = document.getElementById('logInfoDate');
+            const endpoint = document.getElementById('logInfoEndpoint');
+            const status = document.getElementById('logInfoStatus');
+            const errorCode = document.getElementById('logInfoErrorCode');
+            const responseTime = document.getElementById('logInfoResponseTime');
+            const origin = document.getElementById('logInfoOrigin');
+            const ip = document.getElementById('logInfoIp');
+            const userAgent = document.getElementById('logInfoUserAgent');
+            const viewIpBtn = document.getElementById('logInfoViewIpBtn');
+
+            // Set favicon
+            const domain = extractDomain(log.origin);
+            if (domain && domain !== 'Unknown') {
+                faviconImg.src = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+                faviconImg.onerror = () => {
+                    faviconImg.style.display = 'none';
+                    faviconText.style.display = 'block';
+                    faviconText.textContent = domain.charAt(0).toUpperCase();
+                };
+                faviconImg.onload = () => {
+                    faviconImg.style.display = 'block';
+                    faviconText.style.display = 'none';
+                };
+            } else {
+                faviconImg.style.display = 'none';
+                faviconText.style.display = 'block';
+                faviconText.textContent = '?';
+            }
+
+            // Set origin name
+            originName.textContent = domain || 'Unknown';
+
+            // Set date
+            const logDate = new Date(log.request_timestamp);
+            date.textContent = logDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            // Set endpoint
+            endpoint.textContent = log.function_name;
+
+            // Set status
+            status.textContent = log.status;
+            status.className = `log-badge ${log.status === 'success' ? 'success' : 'error'}`;
+
+            // Set error code
+            errorCode.textContent = log.error_code || '-';
+
+            // Set response time
+            responseTime.textContent = log.response_time_ms ? `${log.response_time_ms}ms` : 'N/A';
+
+            // Set origin
+            origin.textContent = log.origin || 'N/A';
+
+            // Set IP (initially hidden)
+            ip.textContent = 'Click "View IP" to reveal';
+            ip.style.filter = 'blur(4px)';
+            ip.style.userSelect = 'none';
+
+            // Set user agent
+            userAgent.textContent = log.user_agent || 'N/A';
+
+            // View IP button handler
+            viewIpBtn.onclick = () => {
+                // Extract IP from user agent or origin if available
+                // For now, we'll show a placeholder since IP isn't stored separately
+                ip.textContent = 'IP not available in log data';
+                ip.style.filter = 'none';
+                ip.style.userSelect = 'text';
+                viewIpBtn.disabled = true;
+            };
+
+            modal.classList.add('active');
+        }
+
+        function hideLogInfoModal() {
+            document.getElementById('logInfoModal').classList.remove('active');
+        }
+
+        // Close log info modal on overlay click
+        document.getElementById('logInfoModal').addEventListener('click', (e) => {
+            if (e.target.id === 'logInfoModal') {
+                hideLogInfoModal();
+            }
+        });
 
         function exportLogsCSV() {
             if (!logsCurrentData || logsCurrentData.length === 0) {
@@ -6908,14 +7040,14 @@ print(response.json())`;
                 }
             });
 
-            // Logs table expandable rows
+            // Logs table click to show modal
             document.getElementById('logsTableBody').addEventListener('click', (e) => {
-                const row = e.target.closest('.logs-row-expandable');
+                const row = e.target.closest('.logs-row');
                 if (row) {
                     const logId = row.dataset.logId;
-                    const details = document.getElementById(`log-details-${logId}`);
-                    if (details) {
-                        details.classList.toggle('open');
+                    const log = logsCurrentData.find(l => l.id === logId);
+                    if (log) {
+                        showLogInfoModal(log);
                     }
                 }
             });
