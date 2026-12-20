@@ -379,6 +379,35 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
       AND request_timestamp >= date_trunc('month', NOW());
 $$;
 
+-- Check if user has exceeded their monthly limit based on plan
+DROP FUNCTION IF EXISTS check_usage_limit(UUID);
+CREATE OR REPLACE FUNCTION check_usage_limit(p_user_id UUID DEFAULT NULL)
+RETURNS TABLE (count BIGINT, limit BIGINT, exceeded BOOLEAN)
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+    WITH usage_count AS (
+        SELECT COUNT(*) AS count
+        FROM public.api_usage
+        WHERE user_id = COALESCE(p_user_id, auth.uid())
+          AND request_timestamp >= date_trunc('month', NOW())
+    ),
+    user_plan AS (
+        SELECT COALESCE(plan, 'free') AS plan
+        FROM public.user_preferences
+        WHERE user_id = COALESCE(p_user_id, auth.uid())
+    )
+    SELECT 
+        uc.count,
+        CASE 
+            WHEN up.plan = 'pro' THEN 50000
+            ELSE 10000
+        END AS limit,
+        CASE 
+            WHEN up.plan = 'pro' THEN uc.count >= 50000
+            ELSE uc.count >= 10000
+        END AS exceeded
+    FROM usage_count uc, user_plan up;
+$$;
+
 -- Connection summary grouped by origin (this month, current user).
 -- user_agent is now the most recent one for each origin.
 DROP FUNCTION IF EXISTS get_connection_summary();
