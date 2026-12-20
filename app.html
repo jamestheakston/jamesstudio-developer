@@ -4806,7 +4806,8 @@ print(response.json())`;
                         }
                     });
 
-                    if (unknownOrigins.size > 0) {
+                    // Only add notification if the alert card is visible on API Keys screen
+                    if (unknownOrigins.size > 0 && document.getElementById('unknownAlertCard').style.display !== 'none') {
                         const timeAgo = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
                         notifications.push({
                             type: 'security',
@@ -4838,7 +4839,8 @@ print(response.json())`;
                     .eq('user_id', cachedUser.id)
                     .gte('request_timestamp', startOfMonthISO);
 
-                if (!error && count && count > 5000) {
+                // Only add notification if the warning card is visible on API Keys screen
+                if (!error && count && count > 5000 && document.getElementById('ddosWarningCard').style.display !== 'none') {
                     const timeAgo = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
                     notifications.push({
                         type: 'security',
