@@ -6248,7 +6248,8 @@ print(response.json())`;
 
                 tableBody.innerHTML = logsCurrentData.map(log => {
                     const time = new Date(log.request_timestamp).toLocaleString();
-                    const origin = extractDomain(log.origin) || 'Unknown';
+                    const isTerminalRequest = isTerminal(log.user_agent);
+                    const origin = isTerminalRequest ? 'Terminal' : (extractDomain(log.origin) || 'Unknown');
                     const statusClass = log.status === 'success' ? 'success' : 'error';
                     const responseTime = log.response_time_ms ? `${log.response_time_ms}ms` : 'N/A';
                     const statusCode = log.status === 'success' ? '200' : (log.error_code || 'Error');
@@ -6346,7 +6347,7 @@ print(response.json())`;
             os.textContent = detectOS(log.user_agent);
 
             // Set origin
-            origin.textContent = log.origin || 'N/A';
+            origin.textContent = isTerminalRequest ? 'Terminal' : (log.origin || 'N/A');
 
             // Reset IP state for each modal open
             ip.textContent = 'Click "View IP" to reveal';
