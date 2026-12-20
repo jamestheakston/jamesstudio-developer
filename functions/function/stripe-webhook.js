@@ -2,8 +2,9 @@
 // POST /functions/stripe-webhook
 //
 // Events handled:
-// - customer.subscription.deleted: Cancels user's subscription and downgrades to free
-// - invoice.payment_failed: Logs payment failure (future: auto-downgrade after multiple failures)
+// - customer.subscription.created: Welcome email when user subscribes
+// - customer.subscription.deleted: Cancel confirmation email when user cancels
+// - invoice.payment_succeeded: Receipt email when user is charged
 //
 // Security: To enable signature verification, add STRIPE_WEBHOOK_SECRET to environment variables
 // and uncomment the crypto verification code below
@@ -36,11 +37,11 @@ export async function onRequestPost(context) {
     const event = JSON.parse(body);
 
     // Handle subscription events
-    if (event.type === 'customer.subscription.deleted') {
+    if (event.type === 'customer.subscription.created') {
       const subscription = event.data.object;
       const customerId = subscription.customer;
 
-      // Get user_id from customer metadata
+      // Get user_id and email from customer metadata
       const customerResponse = await fetch(`https://api.stripe.com/v1/customers/${customerId}`, {
         headers: {
           'Authorization': `Basic ${btoa(stripeSecretKey + ':')}`
@@ -49,6 +50,62 @@ export async function onRequestPost(context) {
 
       const customer = await customerResponse.json();
       const userId = customer.metadata?.user_id;
+      const email = customer.email;
+
+      if (email) {
+        // Send welcome email
+        await fetch('https://pkqkqijmohbvfxxnzhyy.supabase.co/functions/v1/send-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            to: email,
+            subject: 'Welcome to James Studio Pro Plan',
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <div style="background: linear-gradient(135deg, #16b364, #10b981); padding: 30px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+                  <span style="font-size: 48px; font-weight: bold; color: white; display: inline-block;">J</span>
+                </div>
+                <h1 style="color: #0b0f0c; margin-bottom: 10px;">Welcome to Pro</h1>
+                <p style="color: #4a5568; line-height: 1.6;">Thank you for upgrading to the James Studio Pro Plan! You now have access to 50,000 API requests per month.</p>
+                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                  <h3 style="color: #0b0f0c; margin-top: 0;">Your Plan</h3>
+                  <ul style="color: #4a5568; line-height: 1.8;">
+                    <li>50,000 requests per month</li>
+                    <li>Priority support</li>
+                    <li>Advanced analytics</li>
+                  </ul>
+                </div>
+                <p style="color: #4a5568; line-height: 1.6;">Your subscription will be charged £3.99/month. You can cancel anytime from your Account settings.</p>
+                <p style="color: #4a5568; line-height: 1.6;">If you have any questions, please contact support at hello@jamesstudio.uk</p>
+                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;">
+                <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 0;">© 2026 James Studio. All rights reserved.</p>
+                <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 5px 0;">
+                  <a href="https://jamesstudio.uk" style="color: #9aa29c; text-decoration: none;">jamesstudio.uk</a> | 
+                  <a href="https://developer.jamesstudio.uk" style="color: #9aa29c; text-decoration: none;">developer.jamesstudio.uk</a>
+                </p>
+              </div>
+            `
+          })
+        });
+      }
+    }
+
+    if (event.type === 'customer.subscription.deleted') {
+      const subscription = event.data.object;
+      const customerId = subscription.customer;
+
+      // Get user_id and email from customer metadata
+      const customerResponse = await fetch(`https://api.stripe.com/v1/customers/${customerId}`, {
+        headers: {
+          'Authorization': `Basic ${btoa(stripeSecretKey + ':')}`
+        }
+      });
+
+      const customer = await customerResponse.json();
+      const userId = customer.metadata?.user_id;
+      const email = customer.email;
 
       if (userId) {
         // Downgrade user to free plan
@@ -63,6 +120,113 @@ export async function onRequestPost(context) {
             plan: 'free',
             stripe_subscription_id: null,
             updated_at: new Date().toISOString()
+          })
+        });
+      }
+
+      if (email) {
+        // Send cancellation email
+        await fetch('https://pkqkqijmohbvfxxnzhyy.supabase.co/functions/v1/send-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            to: email,
+            subject: 'Your James Studio Pro Plan has been cancelled',
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <div style="background: linear-gradient(135deg, #16b364, #10b981); padding: 30px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+                  <span style="font-size: 48px; font-weight: bold; color: white; display: inline-block;">J</span>
+                </div>
+                <h1 style="color: #0b0f0c; margin-bottom: 10px;">Subscription Cancelled</h1>
+                <p style="color: #4a5568; line-height: 1.6;">Your James Studio Pro Plan subscription has been cancelled. Your account has been downgraded to the Free plan.</p>
+                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                  <h3 style="color: #0b0f0c; margin-top: 0;">What happens now?</h3>
+                  <ul style="color: #4a5568; line-height: 1.8;">
+                    <li>Your request limit is now 10,000 per month</li>
+                    <li>You will no longer be charged £3.99/month</li>
+                    <li>You can upgrade again anytime from your Account settings</li>
+                  </ul>
+                </div>
+                <p style="color: #4a5568; line-height: 1.6;">If you didn't request this cancellation, please contact support immediately at hello@jamesstudio.uk</p>
+                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;">
+                <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 0;">© 2026 James Studio. All rights reserved.</p>
+                <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 5px 0;">
+                  <a href="https://jamesstudio.uk" style="color: #9aa29c; text-decoration: none;">jamesstudio.uk</a> | 
+                  <a href="https://developer.jamesstudio.uk" style="color: #9aa29c; text-decoration: none;">developer.jamesstudio.uk</a>
+                </p>
+              </div>
+            `
+          })
+        });
+      }
+    }
+
+    if (event.type === 'invoice.payment_succeeded') {
+      const invoice = event.data.object;
+      const customerId = invoice.customer;
+      const amount = invoice.amount_paid / 100; // Convert from pence to pounds
+      const date = new Date(invoice.created * 1000).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+
+      // Get user_id and email from customer metadata
+      const customerResponse = await fetch(`https://api.stripe.com/v1/customers/${customerId}`, {
+        headers: {
+          'Authorization': `Basic ${btoa(stripeSecretKey + ':')}`
+        }
+      });
+
+      const customer = await customerResponse.json();
+      const email = customer.email;
+
+      if (email) {
+        // Send receipt email
+        await fetch('https://pkqkqijmohbvfxxnzhyy.supabase.co/functions/v1/send-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            to: email,
+            subject: `Payment Receipt - James Studio Pro Plan - £${amount.toFixed(2)}`,
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <div style="background: linear-gradient(135deg, #16b364, #10b981); padding: 30px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+                  <span style="font-size: 48px; font-weight: bold; color: white; display: inline-block;">J</span>
+                </div>
+                <h1 style="color: #0b0f0c; margin-bottom: 10px;">Payment Receipt</h1>
+                <p style="color: #4a5568; line-height: 1.6;">Your payment for the James Studio Pro Plan was successful.</p>
+                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                  <h3 style="color: #0b0f0c; margin-top: 0;">Payment Details</h3>
+                  <table style="width: 100%; color: #4a5568;">
+                    <tr>
+                      <td style="padding: 8px 0;"><strong>Amount:</strong></td>
+                      <td style="padding: 8px 0; text-align: right;">£${amount.toFixed(2)}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 8px 0;"><strong>Date:</strong></td>
+                      <td style="padding: 8px 0; text-align: right;">${date}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 8px 0;"><strong>Description:</strong></td>
+                      <td style="padding: 8px 0; text-align: right;">Pro Plan - Monthly Subscription</td>
+                    </tr>
+                  </table>
+                </div>
+                <p style="color: #4a5568; line-height: 1.6;">Your next payment will be on the same date next month. You can manage your subscription from your Account settings.</p>
+                <p style="color: #4a5568; line-height: 1.6;">If you have any questions, please contact support at hello@jamesstudio.uk</p>
+                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;">
+                <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 0;">© 2026 James Studio. All rights reserved.</p>
+                <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 5px 0;">
+                  <a href="https://jamesstudio.uk" style="color: #9aa29c; text-decoration: none;">jamesstudio.uk</a> | 
+                  <a href="https://developer.jamesstudio.uk" style="color: #9aa29c; text-decoration: none;">developer.jamesstudio.uk</a>
+                </p>
+              </div>
+            `
           })
         });
       }
