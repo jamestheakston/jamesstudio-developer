@@ -5528,18 +5528,26 @@ print(response.json())`;
 
                 stripe = Stripe(stripePublishableKey);
 
-                // Create payment intent
+                // Create payment intent via Cloudflare Function
                 const purchaseAmount = document.getElementById('purchaseAmount').value;
-                const { data, error } = await SupabaseClient.functions.invoke('create-payment-intent', {
-                    body: {
+                const response = await fetch('/function/create-payment-intent', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
                         amount: Math.round(parseFloat(purchaseAmount) * 100), // Convert to cents
                         currency: 'gbp',
                         user_id: cachedUser.id
-                    }
+                    })
                 });
 
-                if (error) throw error;
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to create payment intent');
+                }
 
+                const data = await response.json();
                 stripeClientSecret = data.clientSecret;
 
                 // Create card element
