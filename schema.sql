@@ -67,10 +67,6 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     auto_block_at_limit BOOLEAN DEFAULT false,
-    auto_purchase_enabled BOOLEAN DEFAULT false,
-    purchase_threshold INTEGER DEFAULT 15000,
-    purchase_amount NUMERIC DEFAULT 10 CHECK (purchase_amount >= 1 AND purchase_amount <= 100),
-    stripe_customer_id TEXT,
     plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro')),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -131,39 +127,6 @@ UPDATE public.conversations
 SET secret_code = UPPER(SUBSTR(MD5(RANDOM()::TEXT), 1, 10))
 WHERE secret_code IS NULL OR secret_code = '';
 
--- auto_purchase_enabled on user_preferences
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'auto_purchase_enabled'
-    ) THEN
-        ALTER TABLE public.user_preferences ADD COLUMN auto_purchase_enabled BOOLEAN DEFAULT false;
-    END IF;
-END $$;
-
--- purchase_threshold on user_preferences
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'purchase_threshold'
-    ) THEN
-        ALTER TABLE public.user_preferences ADD COLUMN purchase_threshold INTEGER DEFAULT 15000;
-    END IF;
-END $$;
-
--- purchase_amount on user_preferences
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'purchase_amount'
-    ) THEN
-        ALTER TABLE public.user_preferences ADD COLUMN purchase_amount NUMERIC DEFAULT 10;
-    END IF;
-END $$;
-
 -- allowed_ips on api_keys
 DO $$
 BEGIN
@@ -172,33 +135,6 @@ BEGIN
         WHERE table_schema = 'public' AND table_name = 'api_keys' AND column_name = 'allowed_ips'
     ) THEN
         ALTER TABLE public.api_keys ADD COLUMN allowed_ips TEXT[];
-    END IF;
-END $$;
-
--- Add CHECK constraint for purchase_amount (1-100)
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'user_preferences_purchase_amount_check'
-    ) THEN
-        ALTER TABLE public.user_preferences
-        ADD CONSTRAINT user_preferences_purchase_amount_check
-        CHECK (purchase_amount >= 1 AND purchase_amount <= 100);
-    END IF;
-EXCEPTION
-    WHEN OTHERS THEN
-        NULL;
-END $$;
-
--- stripe_customer_id on user_preferences
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'stripe_customer_id'
-    ) THEN
-        ALTER TABLE public.user_preferences ADD COLUMN stripe_customer_id TEXT;
     END IF;
 END $$;
 
@@ -211,6 +147,47 @@ BEGIN
     ) THEN
         ALTER TABLE public.user_preferences ADD COLUMN plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro'));
     END IF;
+END $$;
+
+-- Remove old auto-purchase columns if they exist
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'auto_purchase_enabled'
+    ) THEN
+        ALTER TABLE public.user_preferences DROP COLUMN auto_purchase_enabled;
+    END IF;
+    
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'purchase_threshold'
+    ) THEN
+        ALTER TABLE public.user_preferences DROP COLUMN purchase_threshold;
+    END IF;
+    
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'purchase_amount'
+    ) THEN
+        ALTER TABLE public.user_preferences DROP COLUMN purchase_amount;
+    END IF;
+    
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'stripe_customer_id'
+    ) THEN
+        ALTER TABLE public.user_preferences DROP COLUMN stripe_customer_id;
+    END IF;
+END $$;
+
+-- Drop old purchase_amount constraint if it exists
+DO $$
+BEGIN
+    DROP CONSTRAINT IF EXISTS user_preferences_purchase_amount_check ON public.user_preferences;
+EXCEPTION
+    WHEN OTHERS THEN
+        NULL;
 END $$;
 
 -- FIX: make sure api_usage.api_key_id is ON DELETE SET NULL (not CASCADE),
