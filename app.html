@@ -104,6 +104,95 @@
         .sidebar-item:hover { background: var(--bg-soft); color: var(--fg); }
         .sidebar-item.active { background: var(--accent-tint); color: var(--accent-ink); font-weight: 500; }
 
+        .changelog-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: inline-block;
+            margin-left: auto;
+        }
+
+        .docs-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--muted);
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .docs-link:hover { background: var(--bg-soft); color: var(--fg); }
+        .docs-link i { width: 14px; height: 14px; }
+
+        .notifications-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .notification-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--card);
+        }
+
+        .notification-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: var(--bg-soft);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--fg);
+            margin-bottom: 4px;
+        }
+
+        .notification-message {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .notification-time {
+            font-size: 12px;
+            color: var(--faint);
+        }
+
+        .notification-dismiss {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--muted);
+            padding: 4px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-dismiss:hover {
+            background: var(--bg-soft);
+            color: var(--fg);
+        }
+
         .main-content { padding-top: 8px; }
         .section { display: none; }
         .section.active { display: block; }
@@ -2703,11 +2792,14 @@
                 <div class="sidebar-item" data-section="test">Test</div>
                 <div class="sidebar-item" data-section="analytics">Analytics</div>
                 <div class="sidebar-item" data-section="logs">Logs</div>
+                <div class="sidebar-label" style="margin-top: 24px;">Notifications</div>
+                <div class="sidebar-item" id="notificationsBtn" data-section="notifications">Notifications</div>
+                <div class="sidebar-item" id="changelogBtn" data-section="changelog">What's new <span class="changelog-dot" id="changelogDot" style="display: none;"></span></div>
                 <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
                 <div class="sidebar-item" id="accountBtn" data-section="account">Account</div>
                 <div class="sidebar-item" id="olderVersionsBtn">Older Versions</div>
-                <div class="sidebar-item" id="changelogBtn" data-section="changelog">What's new <span class="changelog-dot" id="changelogDot" style="display: none;"></span></div>
-                <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link"><i data-lucide="book"></i> Documentation</a>
+                <div class="sidebar-label" style="margin-top: 24px;">More</div>
+                <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link">Documentation <i data-lucide="external-link" style="width: 14px; height: 14px; margin-left: 4px;"></i></a>
             </aside>
 
             <main class="main-content">
@@ -3108,6 +3200,19 @@
                     </div>
                 </div>
 
+                <div class="section" id="section-notifications">
+                    <div class="section-header">
+                        <h1 class="section-title">Notifications</h1>
+                    </div>
+                    <p style="color: var(--muted); margin-bottom: 24px;">View important alerts about your API usage and security.</p>
+
+                    <div id="notificationsList" class="notifications-list"></div>
+                    <div id="noNotifications" style="display: none; text-align: center; padding: 40px; color: var(--muted);">
+                        <i data-lucide="bell" style="width: 48px; height: 48px; margin-bottom: 16px; opacity: 0.5;"></i>
+                        <p>No notifications</p>
+                    </div>
+                </div>
+
                 <div class="section" id="section-versions">
                     <div class="section-header">
                         <h1 class="section-title">Older Versions</h1>
@@ -3152,11 +3257,14 @@
         <div class="sidebar-item" onclick="navigateToSection('test'); closeMobileSidebar();">Test</div>
         <div class="sidebar-item" onclick="navigateToSection('analytics'); closeMobileSidebar();">Analytics</div>
         <div class="sidebar-item" onclick="navigateToSection('logs'); closeMobileSidebar();">Logs</div>
+        <div class="sidebar-label" style="margin-top: 24px;">Notifications</div>
+        <div class="sidebar-item" onclick="navigateToSection('notifications'); closeMobileSidebar();">Notifications</div>
+        <div class="sidebar-item" onclick="navigateToSection('changelog'); closeMobileSidebar();">What's new <span class="changelog-dot" id="mobileChangelogDot" style="display: none;"></span></div>
         <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
         <div class="sidebar-item" onclick="navigateToSection('account'); closeMobileSidebar();">Account</div>
         <div class="sidebar-item" id="mobileOlderVersionsBtn">Older Versions</div>
-        <div class="sidebar-item" onclick="navigateToSection('changelog'); showChangelog(); closeMobileSidebar();">What's new <span class="changelog-dot" id="mobileChangelogDot" style="display: none;"></span></div>
-        <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link"><i data-lucide="book"></i> Documentation</a>
+        <div class="sidebar-label" style="margin-top: 24px;">More</div>
+        <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link">Documentation <i data-lucide="external-link" style="width: 14px; height: 14px; margin-left: 4px;"></i></a>
     </div>
 
     <div class="modal-overlay" id="modalOverlay">
@@ -4602,6 +4710,11 @@ print(response.json())`;
                 if (section === 'logs') {
                     loadLogs();
                 }
+
+                // Mark changelog as seen if navigating to it
+                if (section === 'changelog') {
+                    showChangelog();
+                }
             });
         });
 
@@ -4610,6 +4723,106 @@ print(response.json())`;
             navigateToSection('account');
             loadAccountInfo();
         });
+
+        // Notifications button handler
+        document.getElementById('notificationsBtn').addEventListener('click', () => {
+            navigateToSection('notifications');
+            loadNotifications();
+        });
+
+        // Load notifications
+        async function loadNotifications() {
+            const notificationsList = document.getElementById('notificationsList');
+            const noNotifications = document.getElementById('noNotifications');
+            notificationsList.innerHTML = '';
+            
+            const notifications = [];
+
+            // Check for usage alerts
+            try {
+                const { data: usageData } = await SupabaseClient.rpc('check_monthly_usage');
+                if (usageData && usageData >= 8000) {
+                    const timeAgo = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+                    notifications.push({
+                        type: 'usage',
+                        icon: 'alert-triangle',
+                        iconColor: '#f59e0b',
+                        title: 'Usage Alert',
+                        message: usageData >= 10000 
+                            ? 'You have reached your monthly request limit.' 
+                            : `You've used ${usageData.toLocaleString()} of 10,000 requests this month.`,
+                        time: timeAgo
+                    });
+                }
+            } catch (error) {
+                console.error('Error checking usage for notifications:', error);
+            }
+
+            // Check for unknown access from api_usage
+            try {
+                const { data: unknownLogs } = await SupabaseClient
+                    .from('api_usage')
+                    .select('origin, request_timestamp')
+                    .eq('user_id', cachedUser.id)
+                    .order('request_timestamp', { ascending: false })
+                    .limit(1);
+                
+                if (unknownLogs && unknownLogs.length > 0) {
+                    const log = unknownLogs[0];
+                    const origin = log.origin || 'Unknown';
+                    const timeAgo = new Date(log.request_timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+                    
+                    notifications.push({
+                        type: 'security',
+                        icon: 'shield-alert',
+                        iconColor: '#ef4444',
+                        title: 'Unknown Access Detected',
+                        message: `Requests from ${origin} were detected.`,
+                        time: timeAgo
+                    });
+                }
+            } catch (error) {
+                console.error('Error checking unknown access for notifications:', error);
+            }
+
+            // Render notifications
+            if (notifications.length === 0) {
+                noNotifications.style.display = 'block';
+            } else {
+                noNotifications.style.display = 'none';
+                notifications.forEach((notif, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'notification-item';
+                    item.dataset.type = notif.type;
+                    item.innerHTML = `
+                        <div class="notification-icon">
+                            <i data-lucide="${notif.icon}" style="width: 20px; height: 20px; color: ${notif.iconColor};"></i>
+                        </div>
+                        <div class="notification-content">
+                            <div class="notification-title">${escapeHtml(notif.title)}</div>
+                            <div class="notification-message">${escapeHtml(notif.message)}</div>
+                            <div class="notification-time">${escapeHtml(notif.time)}</div>
+                        </div>
+                        <button class="notification-dismiss" data-index="${index}"><i data-lucide="x" style="width: 16px; height: 16px;"></i></button>
+                    `;
+                    notificationsList.appendChild(item);
+                });
+
+                // Add dismiss handlers
+                notificationsList.querySelectorAll('.notification-dismiss').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const item = btn.closest('.notification-item');
+                        item.remove();
+                        if (notificationsList.children.length === 0) {
+                            noNotifications.style.display = 'block';
+                        }
+                    });
+                });
+
+                lucide.createIcons();
+            }
+        }
 
         // Load account info
         async function loadAccountInfo() {
@@ -5747,11 +5960,6 @@ print(response.json())`;
             const targetItem = document.querySelector(`.sidebar-item[data-section="${sectionId}"]`);
             if (targetItem) {
                 targetItem.classList.add('active');
-            }
-
-            // Mark changelog as seen if navigating to it
-            if (sectionId === 'changelog') {
-                showChangelog();
             }
         }
 
