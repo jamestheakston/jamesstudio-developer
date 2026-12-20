@@ -507,6 +507,10 @@
             margin-bottom: 24px;
         }
 
+        .account-usage-suffix {
+            color: var(--muted);
+        }
+
         .account-row {
             display: flex;
             justify-content: space-between;
@@ -2161,7 +2165,7 @@
                         <div class="account-row">
                             <div class="account-label">Usage this month</div>
                             <div class="account-value">
-                                <span id="accountUsageCount">0</span> / 10,000 requests
+                                <span id="accountUsageCount">0</span><span class="account-usage-suffix"></span> / 10,000 requests</span>
                             </div>
                         </div>
                     </div>
@@ -2808,6 +2812,7 @@
 
                 // Show loading state
                 document.getElementById('usageCount').textContent = 'Loading...';
+                document.querySelector('.usage-total').style.display = 'inline';
                 document.getElementById('usageCountLimit').textContent = 'Loading...';
 
                 // Get start of current month
@@ -2831,51 +2836,59 @@
                 const layoverUsage = totalRequests > 10000 ? Math.min(totalRequests - 10000, 5000) : 0;
 
                 // Display base usage count
-                document.getElementById('usageCount').textContent = baseUsage.toLocaleString();
-
-                // First bar: 10,000 limit
-                const percentage1 = (baseUsage / 10000) * 100;
-                const usageFill = document.getElementById('usageFill');
-                usageFill.style.width = percentage1 + '%';
-
-                // Set base bar color based on capacity
-                if (percentage1 >= 90) {
-                    usageFill.style.background = '#ef4444';
-                } else if (percentage1 >= 70) {
-                    usageFill.style.background = '#f59e0b';
+                if (baseUsage === 0) {
+                    document.getElementById('usageCount').textContent = 'Please check API keys tab';
+                    document.querySelector('.usage-total').style.display = 'none';
+                    document.getElementById('usageFill').style.width = '0%';
+                    document.getElementById('layoverSection').style.display = 'none';
                 } else {
-                    usageFill.style.background = 'var(--accent)';
-                }
+                    document.getElementById('usageCount').textContent = baseUsage.toLocaleString();
+                    document.querySelector('.usage-total').style.display = 'inline';
 
-                // Show/Hide layover section
-                const layoverSection = document.getElementById('layoverSection');
-                if (totalRequests >= 10000) {
+                    // First bar: 10,000 limit
+                    const percentage1 = (baseUsage / 10000) * 100;
+                    const usageFill = document.getElementById('usageFill');
+                    usageFill.style.width = percentage1 + '%';
+
+                    // Set base bar color based on capacity
+                    if (percentage1 >= 90) {
+                        usageFill.style.background = '#ef4444';
+                    } else if (percentage1 >= 70) {
+                        usageFill.style.background = '#f59e0b';
+                    } else {
+                        usageFill.style.background = 'var(--accent)';
+                    }
+
+                    // Show/Hide layover section
+                    const layoverSection = document.getElementById('layoverSection');
+                    if (totalRequests >= 10000) {
                     layoverSection.style.display = 'block';
                     document.getElementById('usageCountLimit').textContent = layoverUsage.toLocaleString();
-                } else {
-                    layoverSection.style.display = 'none';
-                }
+                    } else {
+                        layoverSection.style.display = 'none';
+                    }
 
-                // Layover bar: 5,000 limit
-                const percentage2 = (layoverUsage / 5000) * 100;
-                const usageFillLimit = document.getElementById('usageFillLimit');
-                usageFillLimit.style.width = percentage2 + '%';
+                    // Layover bar: 5,000 limit
+                    const percentage2 = (layoverUsage / 5000) * 100;
+                    const usageFillLimit = document.getElementById('usageFillLimit');
+                    usageFillLimit.style.width = percentage2 + '%';
 
-                // Set layover bar color based on capacity
-                if (percentage2 >= 90) {
-                    usageFillLimit.style.background = '#ef4444';
-                } else if (percentage2 >= 70) {
-                    usageFillLimit.style.background = '#f59e0b';
-                } else {
-                    usageFillLimit.style.background = 'var(--accent)';
-                }
+                    // Set layover bar color based on capacity
+                    if (percentage2 >= 90) {
+                        usageFillLimit.style.background = '#ef4444';
+                    } else if (percentage2 >= 70) {
+                        usageFillLimit.style.background = '#f59e0b';
+                    } else {
+                        usageFillLimit.style.background = 'var(--accent)';
+                    }
 
-                // Show warning if over 15,000
-                const warningEl = document.getElementById('usageWarning');
-                if (totalRequests >= 15000) {
-                    warningEl.style.display = 'block';
-                } else {
-                    warningEl.style.display = 'none';
+                    // Show warning if over 15,000
+                    const warningEl = document.getElementById('usageWarning');
+                    if (totalRequests >= 15000) {
+                        warningEl.style.display = 'block';
+                    } else {
+                        warningEl.style.display = 'none';
+                    }
                 }
 
                 // Check for unknown origins
@@ -2897,12 +2910,19 @@
             if (cachedKeys.length > 0) {
                 // Show loading state
                 document.getElementById('usageCount').textContent = 'Loading...';
+                document.querySelector('.usage-total').style.display = 'inline';
 
                 const totalRequests = cachedKeys.reduce((sum, key) => sum + (key.request_count || 0), 0);
 
                 // Calculate base usage (capped at 10,000)
                 const baseUsage = Math.min(totalRequests, 10000);
-                document.getElementById('usageCount').textContent = baseUsage.toLocaleString();
+                if (baseUsage === 0) {
+                    document.getElementById('usageCount').textContent = 'Please check API keys tab';
+                    document.querySelector('.usage-total').style.display = 'none';
+                } else {
+                    document.getElementById('usageCount').textContent = baseUsage.toLocaleString();
+                    document.querySelector('.usage-total').style.display = 'inline';
+                }
 
                 const percentage = (baseUsage / 10000) * 100;
                 const usageFill = document.getElementById('usageFill');
@@ -2916,6 +2936,11 @@
                 } else {
                     usageFill.style.background = 'var(--accent)';
                 }
+            } else {
+                // No keys - show check API keys message
+                document.getElementById('usageCount').textContent = 'Please check API keys tab';
+                document.querySelector('.usage-total').style.display = 'none';
+                document.getElementById('usageFill').style.width = '0%';
             }
         }
 
@@ -3332,7 +3357,13 @@
 
                     // Load usage count from cached keys
                     const totalUsage = cachedKeys.reduce((sum, key) => sum + (key.request_count || 0), 0);
-                    document.getElementById('accountUsageCount').textContent = totalUsage.toLocaleString();
+                    if (totalUsage === 0) {
+                        document.getElementById('accountUsageCount').textContent = 'Please check API keys tab';
+                        document.querySelector('.account-usage-suffix').style.display = 'none';
+                    } else {
+                        document.getElementById('accountUsageCount').textContent = totalUsage.toLocaleString();
+                        document.querySelector('.account-usage-suffix').style.display = 'inline';
+                    }
 
                     // Load auto-block setting from database
                     const { data: prefs, error } = await SupabaseClient
