@@ -470,10 +470,15 @@
             border: 1px solid var(--line);
             font-family: monospace;
             font-size: 12px;
-            white-space: pre-wrap;
-            word-break: break-all;
+            white-space: normal;
             max-height: 200px;
             overflow-y: auto;
+        }
+
+        .tester-response pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-all;
         }
 
         .tester-response.error {
@@ -2783,7 +2788,7 @@
 
                     <div class="analytics-grid">
                         <div class="analytics-card">
-                            <div class="analytics-label">Total Requests (<span id="analyticsRangeLabel"></span>This month</span>)</div>
+                            <div class="analytics-label">Total Requests (<span id="analyticsRangeLabel">Last 7 days</span>)</div>
                             <div class="analytics-value" id="analyticsTotalRequests">0</div>
                         </div>
                         <div class="analytics-card">
@@ -2994,6 +2999,7 @@
         <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
         <div class="sidebar-item" onclick="navigateToSection('account'); closeMobileSidebar();">Account</div>
         <div class="sidebar-item" id="mobileOlderVersionsBtn">Older Versions</div>
+        <div class="sidebar-item" onclick="showChangelog(); closeMobileSidebar();">What's new <span class="changelog-dot" id="mobileChangelogDot" style="display: none;"></span></div>
         <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link"><i data-lucide="book"></i> Documentation</a>
     </div>
 
@@ -3329,42 +3335,52 @@
         // Changelog data
         const changelog = [
             {
-                version: '1.2.0',
-                date: '2025-01-15',
+                version: '1.3.0',
+                date: '2026-12-20',
                 bullets: [
-                    'Added Request Logs with filtering and pagination',
-                    'Added key name editing',
-                    'Added last used tracking',
-                    'Added analytics date range picker',
+                    'Added Request Logs with filtering, pagination, and CSV export',
+                    'Added key name editing with inline rename modal',
+                    'Added last used tracking and age badges',
+                    'Added analytics date range picker (7 days, 30 days, this month)',
                     'Added error breakdown and usage per key charts',
-                    'Added CSV export for logs and analytics',
-                    'Added usage alerts at 80% and 100%',
-                    'Added key age tracking and rotation reminders',
-                    'Added IP allowlist configuration',
-                    'Added theme toggle (light/dark mode)',
-                    'Added first-run checklist',
-                    'Added docs link in sidebar',
-                    'Added changelog panel'
+                    'Added usage alerts at 80% and 100% with separate dismissal',
+                    'Added key rotation reminder for keys older than 90 days',
+                    'Added "Create replacement key" for key rotation',
+                    'Added IP allowlist configuration with IPv4/IPv6/CIDR validation',
+                    'Added theme toggle (light/dark mode) with chart recoloring',
+                    'Added first-run checklist for new users',
+                    'Added What\'s New changelog panel',
+                    'Added Test page code snippets (cURL, JavaScript, Python)',
+                    'Added Test page request history (in-memory)',
+                    'Added Test page response status, time, and size display',
+                    'Fixed Account usage to use monthly api_usage count',
+                    'Fixed key deletion to preserve usage history',
+                    'Fixed external connections to show favicon from faviconapi.com'
+                ]
+            },
+            {
+                version: '1.2.0',
+                date: '2026-12-10',
+                bullets: [
+                    'Added auto-purchase extra credit feature',
+                    'Added analytics section with usage charts',
+                    'Added external connections view with origin tracking',
+                    'Added Active/Deactivated API key tabs',
+                    'Added key type editing (Development/Production)',
+                    'Added domain restriction mode (unrestricted/restricted)',
+                    'Added usage limit with layover credit (10,000 to 15,000)',
+                    'Added account auto-block at limit setting'
                 ]
             },
             {
                 version: '1.1.0',
-                date: '2025-01-01',
-                bullets: [
-                    'Added auto-purchase extra credit feature',
-                    'Added DDOS attack usage renewal',
-                    'Added analytics section with charts',
-                    'Added external connections view'
-                ]
-            },
-            {
-                version: '1.0.0',
-                date: '2024-12-01',
+                date: '2026-11-15',
                 bullets: [
                     'Initial release',
                     'API key management',
                     'Usage tracking',
-                    'Account settings'
+                    'Account settings',
+                    'API test playground'
                 ]
             }
         ];
@@ -3553,7 +3569,8 @@
                     const lastUsed = key.last_used_at ? getTimeAgo(key.last_used_at) : 'Never used';
                     const keyAge = Math.floor((Date.now() - new Date(key.created_at)) / (1000 * 60 * 60 * 24));
                     const isOld = keyAge > 90;
-                    const isUnused = !key.last_used_at || (Date.now() - new Date(key.last_used_at).getTime()) > (30 * 24 * 60 * 60 * 1000);
+                    const lastUsedMs = key.last_used_at ? new Date(key.last_used_at).getTime() : null;
+                    const isUnused = keyAge >= 30 && (lastUsedMs === null || Date.now() - lastUsedMs > 30 * 86400000);
                     const restrictionMode = key.restriction_mode || 'unrestricted';
                     const allowedOrigins = key.allowed_origins || [];
                     const originsDisplay = allowedOrigins.length > 0 ? allowedOrigins.map(escapeHtml).join(', ') : 'None';
@@ -4055,30 +4072,24 @@
                     .eq('id', originalKeyId)
                     .single();
 
+                // Build insert payload
+                const insertPayload = {
+                    user_id: cachedUser.id,
+                    key_name: originalKeyName + ' (copy)',
+                    key_value: newKeyValue,
+                    key_type: keyType,
+                    is_active: true
+                };
+
                 if (originalKey) {
-                    await SupabaseClient
-                        .from('api_keys')
-                        .insert({
-                            user_id: cachedUser.id,
-                            key_name: originalKeyName + ' (copy)',
-                            key_value: newKeyValue,
-                            key_type: keyType,
-                            is_active: true,
-                            restriction_mode: originalKey.restriction_mode,
-                            allowed_origins: originalKey.allowed_origins,
-                            allowed_ips: originalKey.allowed_ips
-                        });
-                } else {
-                    await SupabaseClient
-                        .from('api_keys')
-                        .insert({
-                            user_id: cachedUser.id,
-                            key_name: originalKeyName + ' (copy)',
-                            key_value: newKeyValue,
-                            key_type: keyType,
-                            is_active: true
-                        });
+                    insertPayload.restriction_mode = originalKey.restriction_mode;
+                    insertPayload.allowed_origins = originalKey.allowed_origins;
+                    insertPayload.allowed_ips = originalKey.allowed_ips;
                 }
+
+                // Insert and check for error
+                const { error: insertError } = await SupabaseClient.from('api_keys').insert(insertPayload);
+                if (insertError) throw insertError;
 
                 showToast('Replacement Key Created', 'A new key has been created with the same settings. The old key remains active.');
                 loadApiKeys();
@@ -4205,14 +4216,9 @@
                 const responseSize = new TextEncoder().encode(JSON.stringify(await response.clone().json())).length;
 
                 const data = await response.json();
-                responseDiv.innerHTML = `
-                    <div style="display: flex; gap: 12px; margin-bottom: 12px; align-items: center;">
-                        <span class="log-badge ${response.ok ? 'success' : 'error'}">${response.status} ${response.statusText}</span>
-                        <span style="font-size: 12px; color: var(--muted);">${responseTime}ms</span>
-                        <span style="font-size: 12px; color: var(--muted);">${(responseSize / 1024).toFixed(2)} KB</span>
-                    </div>
-                    <pre style="margin: 0;">${escapeHtml(JSON.stringify(data, null, 2))}</pre>
-                `;
+                const statusRow = `<div style="display: flex; gap: 12px; margin-bottom: 12px; align-items: center;"><span class="log-badge ${response.ok ? 'success' : 'error'}">${response.status} ${response.statusText}</span><span style="font-size: 12px; color: var(--muted);">${responseTime}ms</span><span style="font-size: 12px; color: var(--muted);">${(responseSize / 1024).toFixed(2)} KB</span></div>`;
+                const dataPre = `<pre style="margin: 0;">${escapeHtml(JSON.stringify(data, null, 2))}</pre>`;
+                responseDiv.innerHTML = statusRow + dataPre;
                 responseDiv.className = response.ok ? 'tester-response success' : 'tester-response error';
 
                 // Generate code snippets
@@ -6015,7 +6021,7 @@ print(response.json())`;
             const dismissed80Key = `usage_alert_80_dismissed_${yearMonth}`;
             const dismissed80 = localStorage.getItem(dismissed80Key);
 
-            if (usageCount >= 8000 && !dismissed80) {
+            if (usageCount >= 8000 && usageCount < 10000 && !dismissed80) {
                 banner.style.display = 'flex';
                 banner.classList.remove('critical');
                 banner.dataset.alertType = '80';
@@ -6461,9 +6467,16 @@ print(response.json())`;
         function updateChangelogDot() {
             const lastSeenVersion = localStorage.getItem('changelog_last_seen');
             const latestVersion = changelog[0].version;
+            const showDot = lastSeenVersion !== latestVersion;
+            
             const dot = document.getElementById('changelogDot');
             if (dot) {
-                dot.style.display = lastSeenVersion !== latestVersion ? 'inline-block' : 'none';
+                dot.style.display = showDot ? 'inline-block' : 'none';
+            }
+            
+            const mobileDot = document.getElementById('mobileChangelogDot');
+            if (mobileDot) {
+                mobileDot.style.display = showDot ? 'inline-block' : 'none';
             }
         }
 
