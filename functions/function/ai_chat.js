@@ -109,7 +109,7 @@ export async function onRequestPost(context) {
         const data = Array.isArray(usageData) ? usageData[0] : usageData;
         if (data) {
           monthlyUsage = data.count || 0;
-          usageLimit = data.limit || 10000;
+          usageLimit = data.usage_limit || 10000;
           limitExceeded = data.exceeded || false;
         }
       } catch (e) {

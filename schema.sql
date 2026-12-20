@@ -359,7 +359,7 @@ $$;
 -- Check if user has exceeded their monthly limit based on plan
 DROP FUNCTION IF EXISTS check_usage_limit(UUID);
 CREATE OR REPLACE FUNCTION check_usage_limit(p_user_id UUID DEFAULT NULL)
-RETURNS TABLE (count BIGINT, limit BIGINT, exceeded BOOLEAN)
+RETURNS TABLE (count BIGINT, usage_limit BIGINT, exceeded BOOLEAN)
 LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
     WITH usage_count AS (
         SELECT COUNT(*) AS count
@@ -377,7 +377,7 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
         CASE 
             WHEN up.plan = 'pro' THEN 50000
             ELSE 10000
-        END AS limit,
+        END AS usage_limit,
         CASE 
             WHEN up.plan = 'pro' THEN uc.count >= 50000
             ELSE uc.count >= 10000
