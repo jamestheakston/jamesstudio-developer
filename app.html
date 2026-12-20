@@ -1734,7 +1734,7 @@
 
         /* Status Checklist */
         .status-checklist {
-            display: flex;
+            display: none;
             flex-direction: column;
             gap: 12px;
             margin-bottom: 24px;
@@ -1820,6 +1820,66 @@
 
             .connection-line {
                 width: 60px;
+            }
+        }
+
+        /* Coming Soon Screen */
+        .coming-soon-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .coming-soon-icon {
+            width: 64px;
+            height: 64px;
+            background: var(--accent-tint);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            color: var(--accent);
+        }
+
+        .coming-soon-title {
+            font-family: var(--serif);
+            font-size: 20px;
+            font-weight: 500;
+            color: var(--fg);
+            margin-bottom: 12px;
+        }
+
+        .coming-soon-message {
+            font-size: 14px;
+            color: var(--muted);
+            line-height: 1.6;
+            max-width: 320px;
+        }
+
+        /* Large Loading Spinner */
+        .loading-spinner-large {
+            width: 48px;
+            height: 48px;
+            margin: 24px auto;
+            position: relative;
+        }
+
+        .spinner-ring-large {
+            width: 100%;
+            height: 100%;
+            border: 3px solid var(--line);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .spinner-ring-large {
+                animation: none;
             }
         }
 
@@ -2333,6 +2393,11 @@
                     <div class="step-number">3</div>
                     <div class="step-label">Connect</div>
                 </div>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item step-4" data-step="4">
+                    <div class="step-number">4</div>
+                    <div class="step-label">Done</div>
+                </div>
             </div>
             
             <!-- Error message -->
@@ -2416,8 +2481,6 @@
 
             <!-- Step 3: Bank connection -->
             <div id="autoPurchaseStep3" class="step-content">
-                <div class="modal-message">Connecting to your bank...</div>
-                
                 <div class="connection-graphic">
                     <div class="connection-node processor-node">
                         <div class="node-icon-wrapper">
@@ -2451,10 +2514,14 @@
                 
                 <div class="encryption-badge">
                     <i data-lucide="lock" class="lock-icon"></i>
-                    <span>256-bit encrypted</span>
+                    <span>Encrypted in Transit</span>
                 </div>
                 
-                <div class="status-checklist" id="statusChecklist" aria-live="polite">
+                <div class="loading-spinner-large">
+                    <div class="spinner-ring-large"></div>
+                </div>
+                
+                <div class="status-checklist" id="statusChecklist" aria-live="polite" style="display: none;">
                     <div class="status-item" data-index="0">
                         <div class="status-spinner">
                             <div class="spinner-ring"></div>
@@ -2467,31 +2534,26 @@
                         </div>
                         <span class="status-text">Encrypting data</span>
                     </div>
-                    <div class="status-item" data-index="2">
-                        <div class="status-spinner">
-                            <div class="spinner-ring"></div>
-                        </div>
-                        <span class="status-text">Verifying credentials</span>
-                    </div>
-                    <div class="status-item" data-index="3">
-                        <div class="status-spinner">
-                            <div class="spinner-ring"></div>
-                        </div>
-                        <span class="status-text">Authenticating</span>
-                    </div>
-                    <div class="status-item" data-index="4">
-                        <div class="status-spinner">
-                            <div class="spinner-ring"></div>
-                        </div>
-                        <span class="status-text">Finalizing</span>
-                    </div>
                 </div>
                 
                 <p style="text-align: center; font-size: 14px; color: var(--accent); font-weight: 500; min-height: 24px;" id="bankConnectionStatus"></p>
                 
                 <div class="modal-actions">
                     <button class="modal-btn" onclick="goToAutoPurchaseStep2()">Back</button>
-                    <button class="modal-btn modal-btn-primary" onclick="completeAutoPurchase()" id="completeAutoPurchaseBtn" disabled>Complete</button>
+                </div>
+            </div>
+
+            <!-- Step 4: Coming soon -->
+            <div id="autoPurchaseStep4" class="step-content">
+                <div class="coming-soon-content">
+                    <div class="coming-soon-icon">
+                        <i data-lucide="clock"></i>
+                    </div>
+                    <div class="coming-soon-title">Payment Processing Coming Soon</div>
+                    <div class="coming-soon-message">We're working on bringing automatic payment processing to your dashboard. Stay tuned for updates.</div>
+                </div>
+                <div class="modal-actions">
+                    <button class="modal-btn modal-btn-primary" onclick="hideAutoPurchaseModal()">Close</button>
                 </div>
             </div>
         </div>
@@ -3508,6 +3570,7 @@
             document.getElementById('autoPurchaseStep1').classList.add('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
+            document.getElementById('autoPurchaseStep4').classList.remove('active');
             document.querySelector('.auto-purchase-error').style.display = 'none';
             updateStepIndicator(1);
             clearBankConnectionTimers();
@@ -3533,6 +3596,7 @@
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.add('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
+            document.getElementById('autoPurchaseStep4').classList.remove('active');
             updateStepIndicator(2);
         }
 
@@ -3545,10 +3609,20 @@
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.add('active');
+            document.getElementById('autoPurchaseStep4').classList.remove('active');
             updateStepIndicator(3);
             
             // Start bank connection animation
             startBankConnectionAnimation();
+        }
+
+        function goToAutoPurchaseStep4() {
+            document.getElementById('autoPurchaseStep1').classList.remove('active');
+            document.getElementById('autoPurchaseStep2').classList.remove('active');
+            document.getElementById('autoPurchaseStep3').classList.remove('active');
+            document.getElementById('autoPurchaseStep4').classList.add('active');
+            updateStepIndicator(4);
+            clearBankConnectionTimers();
         }
 
         function updateStepIndicator(step) {
@@ -3582,8 +3656,9 @@
         function startBankConnectionAnimation() {
             const progress = document.getElementById('bankConnectionProgress');
             const status = document.getElementById('bankConnectionStatus');
-            const completeBtn = document.getElementById('completeAutoPurchaseBtn');
             const statusItems = document.querySelectorAll('.status-item');
+            const spinner = document.querySelector('.loading-spinner-large');
+            const checklist = document.getElementById('statusChecklist');
             
             // Clear any existing timers
             clearBankConnectionTimers();
@@ -3591,26 +3666,21 @@
             // Reset
             progress.style.width = '0%';
             status.textContent = '';
-            completeBtn.disabled = true;
+            
+            // Show spinner, hide checklist initially
+            spinner.style.display = 'block';
+            checklist.style.display = 'none';
             
             // Reset checklist
             statusItems.forEach(item => {
                 item.classList.remove('completed');
             });
             
-            const statusSteps = [
-                'Establishing secure connection',
-                'Encrypting data',
-                'Verifying credentials',
-                'Authenticating',
-                'Finalizing'
-            ];
-            
-            let currentStep = 0;
-            const totalSteps = statusSteps.length;
-            const stepDuration = 600; // ms per step
+            const totalSteps = 2;
+            const stepDuration = 1000; // ms per step
             
             // Animate checklist
+            let currentStep = 0;
             function completeNextStep() {
                 if (currentStep < totalSteps) {
                     statusItems[currentStep].classList.add('completed');
@@ -3619,19 +3689,24 @@
                     if (currentStep < totalSteps) {
                         bankConnectionTimers.messageInterval = setTimeout(completeNextStep, stepDuration);
                     } else {
-                        // All steps complete
-                        status.textContent = 'Connection Established';
-                        completeBtn.disabled = false;
+                        // All steps complete - show coming soon screen
+                        setTimeout(() => {
+                            goToAutoPurchaseStep4();
+                        }, 500);
                     }
                 }
             }
             
-            // Start checklist animation
-            bankConnectionTimers.messageInterval = setTimeout(completeNextStep, stepDuration);
+            // Start checklist animation after spinner runs
+            setTimeout(() => {
+                spinner.style.display = 'none';
+                checklist.style.display = 'flex';
+                bankConnectionTimers.messageInterval = setTimeout(completeNextStep, stepDuration);
+            }, 1000);
             
             // Animate progress bar in parallel
             let progressValue = 0;
-            const progressStep = 100 / (totalSteps * stepDuration / 20);
+            const progressStep = 100 / ((totalSteps * stepDuration + 1000) / 20);
             
             bankConnectionTimers.progressInterval = setInterval(() => {
                 progressValue += progressStep;
@@ -3662,8 +3737,7 @@
 
                 if (error) throw error;
 
-                showToast('Settings saved', 'Auto-purchase enabled');
-                hideAutoPurchaseModal();
+                showToast('Settings saved', 'Auto-purchase preferences saved');
             } catch (error) {
                 console.error('Error saving preference:', error);
                 showModal('Error', 'Failed to save settings. Please try again.');
