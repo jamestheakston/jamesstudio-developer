@@ -174,6 +174,29 @@
         .notification-time {
             font-size: 12px;
             color: var(--faint);
+            margin-bottom: 8px;
+        }
+
+        .notification-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .notification-action-btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            font-size: 12px;
+            cursor: pointer;
+            color: var(--fg);
+            transition: all 0.2s;
+        }
+
+        .notification-action-btn:hover {
+            border-color: var(--faint);
+            background: var(--bg-soft);
         }
 
         .notification-dismiss {
@@ -4758,31 +4781,80 @@ print(response.json())`;
                 console.error('Error checking usage for notifications:', error);
             }
 
-            // Check for unknown access from api_usage
+            // Check for unknown origins (same logic as checkUnknownOrigins)
             try {
-                const { data: unknownLogs } = await SupabaseClient
+                const now = new Date();
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                const startOfMonthISO = startOfMonth.toISOString();
+
+                const { data: usage } = await SupabaseClient
                     .from('api_usage')
-                    .select('origin, request_timestamp')
+                    .select('origin')
                     .eq('user_id', cachedUser.id)
-                    .order('request_timestamp', { ascending: false })
-                    .limit(1);
-                
-                if (unknownLogs && unknownLogs.length > 0) {
-                    const log = unknownLogs[0];
-                    const origin = log.origin || 'Unknown';
-                    const timeAgo = new Date(log.request_timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-                    
-                    notifications.push({
-                        type: 'security',
-                        icon: 'shield-alert',
-                        iconColor: '#ef4444',
-                        title: 'Unknown Access Detected',
-                        message: `Requests from ${origin} were detected.`,
-                        time: timeAgo
+                    .gte('request_timestamp', startOfMonthISO)
+                    .limit(100);
+
+                if (usage && usage.length > 0) {
+                    const ignoredUnknownOrigins = JSON.parse(localStorage.getItem('ignoredUnknownOrigins') || '[]');
+                    const unknownOrigins = new Set();
+                    usage.forEach(u => {
+                        const domain = extractDomain(u.origin);
+                        if (domain === 'Unknown' || domain === 'null' || !domain) {
+                            if (!ignoredUnknownOrigins.includes(domain)) {
+                                unknownOrigins.add(domain);
+                            }
+                        }
                     });
+
+                    if (unknownOrigins.size > 0) {
+                        const timeAgo = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+                        notifications.push({
+                            type: 'security',
+                            icon: 'alert-triangle',
+                            iconColor: '#ef4444',
+                            title: 'Urgent Attention Required',
+                            message: 'An unknown request was made to your API key. This could be unauthorized access.',
+                            time: timeAgo,
+                            buttons: [
+                                { text: 'View External Connections', action: 'view-connections' },
+                                { text: 'Ignore forever', action: 'ignore-unknown' }
+                            ]
+                        });
+                    }
                 }
             } catch (error) {
                 console.error('Error checking unknown access for notifications:', error);
+            }
+
+            // Check for high request volume (same logic as checkHighRequestVolume)
+            try {
+                const now = new Date();
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                const startOfMonthISO = startOfMonth.toISOString();
+
+                const { count, error } = await SupabaseClient
+                    .from('api_usage')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('user_id', cachedUser.id)
+                    .gte('request_timestamp', startOfMonthISO);
+
+                if (!error && count && count > 5000) {
+                    const timeAgo = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+                    notifications.push({
+                        type: 'security',
+                        icon: 'zap',
+                        iconColor: '#f59e0b',
+                        title: 'High Request Volume Detected',
+                        message: "There's been an unusually high number of requests to your API key. This could indicate a DDOS attack or abuse.",
+                        time: timeAgo,
+                        buttons: [
+                            { text: 'Block All Requests', action: 'block-all' },
+                            { text: 'Dismiss', action: 'dismiss-warning' }
+                        ]
+                    });
+                }
+            } catch (error) {
+                console.error('Error checking high request volume for notifications:', error);
             }
 
             // Render notifications
@@ -4794,6 +4866,16 @@ print(response.json())`;
                     const item = document.createElement('div');
                     item.className = 'notification-item';
                     item.dataset.type = notif.type;
+                    
+                    let buttonsHtml = '';
+                    if (notif.buttons) {
+                        buttonsHtml = '<div class="notification-actions">';
+                        notif.buttons.forEach(btn => {
+                            buttonsHtml += `<button class="notification-action-btn" data-action="${btn.action}">${escapeHtml(btn.text)}</button>`;
+                        });
+                        buttonsHtml += '</div>';
+                    }
+
                     item.innerHTML = `
                         <div class="notification-icon">
                             <i data-lucide="${notif.icon}" style="width: 20px; height: 20px; color: ${notif.iconColor};"></i>
@@ -4802,6 +4884,7 @@ print(response.json())`;
                             <div class="notification-title">${escapeHtml(notif.title)}</div>
                             <div class="notification-message">${escapeHtml(notif.message)}</div>
                             <div class="notification-time">${escapeHtml(notif.time)}</div>
+                            ${buttonsHtml}
                         </div>
                         <button class="notification-dismiss" data-index="${index}"><i data-lucide="x" style="width: 16px; height: 16px;"></i></button>
                     `;
@@ -4816,6 +4899,38 @@ print(response.json())`;
                         item.remove();
                         if (notificationsList.children.length === 0) {
                             noNotifications.style.display = 'block';
+                        }
+                    });
+                });
+
+                // Add action button handlers
+                notificationsList.querySelectorAll('.notification-action-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const action = btn.dataset.action;
+                        const item = btn.closest('.notification-item');
+                        
+                        if (action === 'view-connections') {
+                            document.getElementById('externalConnectionsModal').classList.add('active');
+                            loadExternalConnections();
+                        } else if (action === 'ignore-unknown') {
+                            ignoreUnknownConnections();
+                            item.remove();
+                            if (notificationsList.children.length === 0) {
+                                noNotifications.style.display = 'block';
+                            }
+                        } else if (action === 'block-all') {
+                            blockAllRequests();
+                            item.remove();
+                            if (notificationsList.children.length === 0) {
+                                noNotifications.style.display = 'block';
+                            }
+                        } else if (action === 'dismiss-warning') {
+                            dismissDdosWarning();
+                            item.remove();
+                            if (notificationsList.children.length === 0) {
+                                noNotifications.style.display = 'block';
+                            }
                         }
                     });
                 });
@@ -6010,7 +6125,7 @@ print(response.json())`;
         });
 
         // Ignore unknown origins button
-        document.getElementById('ignoreUnknownBtn').addEventListener('click', async () => {
+        async function ignoreUnknownConnections() {
             const confirmed = await new Promise(resolve => {
                 showModal(
                     'Ignore Unknown Connections',
@@ -6050,15 +6165,18 @@ print(response.json())`;
 
                     localStorage.setItem('ignoredUnknownOrigins', JSON.stringify(ignoredUnknownOrigins));
                     document.getElementById('unknownAlertCard').style.display = 'none';
+                    showToast('Ignored', 'Unknown connections have been ignored.');
                 } catch (error) {
                     console.error('Error ignoring unknown origins:', error);
                     showModal('Error', 'Failed to ignore unknown connections.');
                 }
             }
-        });
+        }
+
+        document.getElementById('ignoreUnknownBtn').addEventListener('click', ignoreUnknownConnections);
 
         // Block all requests button
-        document.getElementById('blockAllRequestsBtn').addEventListener('click', async () => {
+        async function blockAllRequests() {
             const confirmed = await new Promise(resolve => {
                 showModal(
                     'Block All Requests?',
@@ -6094,12 +6212,16 @@ print(response.json())`;
                     showModal('Error', 'Failed to block requests.');
                 }
             }
-        });
+        }
+
+        document.getElementById('blockAllRequestsBtn').addEventListener('click', blockAllRequests);
 
         // Dismiss warning button
-        document.getElementById('dismissWarningBtn').addEventListener('click', () => {
+        function dismissDdosWarning() {
             document.getElementById('ddosWarningCard').style.display = 'none';
-        });
+        }
+
+        document.getElementById('dismissWarningBtn').addEventListener('click', dismissDdosWarning);
 
         // Keys tab switching
         document.querySelectorAll('.keys-tab').forEach(tab => {
