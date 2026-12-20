@@ -1390,7 +1390,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 1000;
+            z-index: 1100;
             opacity: 0;
             visibility: hidden;
             transition: opacity 0.08s ease, visibility 0.08s ease;
@@ -1402,6 +1402,11 @@
             opacity: 1;
             visibility: visible;
             pointer-events: auto;
+        }
+
+        /* Auto-purchase modal should be lower z-index so other modals can appear on top */
+        #autoPurchaseModal {
+            z-index: 1000;
         }
 
         .modal {
@@ -5214,7 +5219,7 @@ print(response.json())`;
                 }
 
                 // Move to code entry step
-                goToAutoPurchaseStep0_5();
+                goToAutoPurchaseStep1();
                 showToast('Email Sent', `A verification code has been sent to ${cachedUser.email}`);
             } catch (error) {
                 console.error('Error sending verification email:', error);
