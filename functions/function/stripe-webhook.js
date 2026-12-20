@@ -1,5 +1,12 @@
 // Cloudflare Function: Handle Stripe webhooks for subscription events
 // POST /functions/stripe-webhook
+//
+// Events handled:
+// - customer.subscription.deleted: Cancels user's subscription and downgrades to free
+// - invoice.payment_failed: Logs payment failure (future: auto-downgrade after multiple failures)
+//
+// Security: To enable signature verification, add STRIPE_WEBHOOK_SECRET to environment variables
+// and uncomment the crypto verification code below
 
 export async function onRequestPost(context) {
   const { request, env } = context;
