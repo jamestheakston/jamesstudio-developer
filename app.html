@@ -214,8 +214,23 @@
             margin-top: 24px;
         }
 
+        .auto-purchase-error {
+            background: #fef2f2;
+            border: 1px solid #ef4444;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #ef4444;
+        }
+
         @media (prefers-color-scheme: dark) {
             .alert-card {
+                background: rgba(239, 68, 68, 0.1);
+                border-color: rgba(239, 68, 68, 0.3);
+            }
+            
+            .auto-purchase-error {
                 background: rgba(239, 68, 68, 0.1);
                 border-color: rgba(239, 68, 68, 0.3);
             }
@@ -1713,6 +1728,9 @@
         <div class="modal">
             <div class="modal-title">Auto-Purchase Extra Credit</div>
             
+            <!-- Error message -->
+            <div id="autoPurchaseError" style="display: none;" class="auto-purchase-error"></div>
+            
             <!-- Step 1: Configure settings -->
             <div id="autoPurchaseStep1">
                 <div class="modal-message">Configure when we should automatically purchase extra requests on your behalf.</div>
@@ -2747,16 +2765,24 @@
             document.getElementById('autoPurchaseStep1').style.display = 'block';
             document.getElementById('autoPurchaseStep2').style.display = 'none';
             document.getElementById('autoPurchaseStep3').style.display = 'none';
+            document.querySelector('.auto-purchase-error').style.display = 'none';
         }
 
         function goToAutoPurchaseStep2() {
             const amount = document.getElementById('purchaseAmount').value;
+            const errorDiv = document.querySelector('.auto-purchase-error');
+            
+            // Clear previous error
+            errorDiv.style.display = 'none';
+            
             if (!amount || parseFloat(amount) < 1) {
-                showModal('Invalid Amount', 'Please enter a valid amount (£1 minimum).');
+                errorDiv.textContent = 'Please enter a valid amount (£1 minimum).';
+                errorDiv.style.display = 'block';
                 return;
             }
             if (parseFloat(amount) > 100) {
-                showModal('Invalid Amount', 'Maximum amount is £100.');
+                errorDiv.textContent = 'Maximum amount is £100.';
+                errorDiv.style.display = 'block';
                 return;
             }
             document.getElementById('autoPurchaseStep1').style.display = 'none';
