@@ -5548,10 +5548,14 @@ print(response.json())`;
         // Stripe integration
         async function initializeStripe() {
             try {
-                // Get Stripe publishable key from environment variable or use placeholder
-                const stripePublishableKey = typeof STRIPE_PUBLISHABLE_KEY !== 'undefined'
-                    ? STRIPE_PUBLISHABLE_KEY
-                    : 'pk_test_your_key_here';
+                // Get Stripe publishable key from Cloudflare Function
+                const configResponse = await fetch('/function/stripe-config');
+                const configData = await configResponse.json();
+                const stripePublishableKey = configData.publishableKey;
+
+                if (!stripePublishableKey || stripePublishableKey === '') {
+                    throw new Error('Stripe is not configured. Please add STRIPE_PUBLISHABLE_KEY to Cloudflare Pages environment variables.');
+                }
 
                 stripe = Stripe(stripePublishableKey);
 
