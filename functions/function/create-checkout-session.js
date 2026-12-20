@@ -1,4 +1,4 @@
-// Cloudflare Function: Create Stripe Payment Intent for Pro Plan subscription
+// Cloudflare Function: Create Stripe Checkout Session for Pro Plan subscription
 // POST /functions/create-checkout-session
 
 export async function onRequestPost(context) {
@@ -26,7 +26,7 @@ export async function onRequestPost(context) {
     const preferences = await preferencesResponse.json();
     let customerId = preferences?.[0]?.stripe_customer_id;
 
-    // Call Stripe REST API to create customer and payment intent
+    // Call Stripe REST API to create customer and subscription
     const stripeSecretKey = env.STRIPE_SECRET_KEY;
     const stripeAuth = `Basic ${btoa(stripeSecretKey + ':')}`;
 
@@ -53,29 +53,36 @@ export async function onRequestPost(context) {
       customerId = customer.id;
     }
 
-    // Create payment intent for one-time setup (first month)
-    const paymentIntentResponse = await fetch('https://api.stripe.com/v1/payment_intents', {
+    // Create or retrieve price for £3.99/month
+    const priceId = await getOrCreatePrice(stripeAuth);
+
+    // Create subscription
+    const subscriptionResponse = await fetch('https://api.stripe.com/v1/subscriptions', {
       method: 'POST',
       headers: {
         'Authorization': stripeAuth,
         'Content-Type': 'application/x-www-form-urlencoded'
       },
       body: new URLSearchParams({
-        amount: '399', // £3.99 in pence
-        currency: 'gbp',
         customer: customerId,
+        items: JSON.stringify([{ price: priceId, quantity: 1 }]),
         'metadata[user_id]': user_id,
-        'description': 'Pro Plan - First Month',
-        'setup_future_usage': 'off_session'
+        'description': 'Pro Plan - Monthly Subscription',
+        payment_behavior: 'default_incomplete',
+        payment_settings: {
+          payment_method_types: ['card'],
+          save_default_payment_method: 'on_subscription'
+        },
+        expand: ['latest_invoice.payment_intent']
       })
     });
 
-    if (!paymentIntentResponse.ok) {
-      const error = await paymentIntentResponse.json();
-      throw new Error(error.error?.message || 'Failed to create payment intent');
+    if (!subscriptionResponse.ok) {
+      const error = await subscriptionResponse.json();
+      throw new Error(error.error?.message || 'Failed to create subscription');
     }
 
-    const paymentIntent = await paymentIntentResponse.json();
+    const subscription = await subscriptionResponse.json();
 
     // Update customer ID in database
     await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${user_id}`, {
@@ -91,15 +98,88 @@ export async function onRequestPost(context) {
       })
     });
 
+    // Return client secret from the subscription's payment intent
+    const clientSecret = subscription.latest_invoice?.payment_intent?.client_secret;
+
+    if (!clientSecret) {
+      throw new Error('No client secret from subscription');
+    }
+
     return new Response(
-      JSON.stringify({ clientSecret: paymentIntent.client_secret, customerId }),
+      JSON.stringify({ clientSecret, customerId, subscriptionId: subscription.id }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   } catch (error) {
-    console.error('Payment intent creation error:', error);
+    console.error('Subscription creation error:', error);
     return new Response(
       JSON.stringify({ error: error.message }),
       { status: 500, headers: { 'Content-Type': 'application/json' } }
     );
   }
+}
+
+async function getOrCreatePrice(stripeAuth) {
+  // Try to find existing price for £3.99/month recurring
+  const pricesResponse = await fetch('https://api.stripe.com/v1/prices?limit=100', {
+    headers: {
+      'Authorization': stripeAuth
+    }
+  });
+
+  if (pricesResponse.ok) {
+    const prices = await pricesResponse.json();
+    const existingPrice = prices.data.find(p =>
+      p.unit_amount === 399 &&
+      p.currency === 'gbp' &&
+      p.recurring?.interval === 'month' &&
+      p.recurring?.interval_count === 1
+    );
+
+    if (existingPrice) {
+      return existingPrice.id;
+    }
+  }
+
+  // Create new product and price
+  const productResponse = await fetch('https://api.stripe.com/v1/products', {
+    method: 'POST',
+    headers: {
+      'Authorization': stripeAuth,
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: new URLSearchParams({
+      name: 'Pro Plan',
+      description: '50,000 API requests per month with priority support'
+    })
+  });
+
+  if (!productResponse.ok) {
+    const error = await productResponse.json();
+    throw new Error(error.error?.message || 'Failed to create product');
+  }
+
+  const product = await productResponse.json();
+
+  const priceResponse = await fetch('https://api.stripe.com/v1/prices', {
+    method: 'POST',
+    headers: {
+      'Authorization': stripeAuth,
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: new URLSearchParams({
+      product: product.id,
+      unit_amount: '399',
+      currency: 'gbp',
+      'recurring[interval]': 'month',
+      'recurring[interval_count]': '1'
+    })
+  });
+
+  if (!priceResponse.ok) {
+    const error = await priceResponse.json();
+    throw new Error(error.error?.message || 'Failed to create price');
+  }
+
+  const price = await priceResponse.json();
+  return price.id;
 }

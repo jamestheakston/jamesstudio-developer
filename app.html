@@ -3617,13 +3617,14 @@
 
             <div class="upgrade-note" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3);">
                 <i data-lucide="alert-triangle" style="width: 16px; height: 16px; color: #ef4444;"></i>
-                <span style="color: #ef4444;">Your request limit will be reduced to 10,000 per month. If you exceed this limit and auto-block is disabled, you will still have layover usage.</span>
+                <span style="color: #ef4444;">Your Stripe subscription will be cancelled and you will lose access to Pro features immediately.</span>
             </div>
 
             <div class="modal-actions">
                 <button class="modal-btn" onclick="hideDowngradeModal()">Cancel</button>
-                <button class="modal-btn modal-btn-primary" style="background: #ef4444;" onclick="confirmDowngrade()">
-                    Downgrade
+                <button class="modal-btn modal-btn-primary" style="background: #ef4444;" id="cancelSubscriptionBtn" onclick="confirmDowngrade()">
+                    <span id="cancelSubscriptionText">Cancel Subscription</span>
+                    <div id="cancelSubscriptionSpinner" class="btn-spinner" style="display: none;"></div>
                 </button>
             </div>
         </div>
@@ -3742,6 +3743,7 @@
         let stripe;
         let cardElement;
         let stripeClientSecret = null;
+        let stripeSubscriptionId = null;
 
         // Changelog data
         const changelog = [
@@ -5203,12 +5205,43 @@ print(response.json())`;
         }
 
         async function confirmDowngrade() {
+            const submitBtn = document.getElementById('cancelSubscriptionBtn');
+            const submitText = document.getElementById('cancelSubscriptionText');
+            const submitSpinner = document.getElementById('cancelSubscriptionSpinner');
+
             try {
+                // Show loading state
+                submitBtn.disabled = true;
+                submitText.style.display = 'none';
+                submitSpinner.style.display = 'inline-block';
+
+                // Get user's subscription ID
+                const { data: prefs } = await SupabaseClient
+                    .from('user_preferences')
+                    .select('stripe_subscription_id')
+                    .eq('user_id', cachedUser.id)
+                    .single();
+
+                // Cancel Stripe subscription if exists
+                if (prefs?.stripe_subscription_id) {
+                    await fetch('/function/cancel-subscription', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            subscription_id: prefs.stripe_subscription_id
+                        })
+                    });
+                }
+
+                // Downgrade plan in database
                 const { error } = await SupabaseClient
                     .from('user_preferences')
                     .upsert({
                         user_id: cachedUser.id,
                         plan: 'free',
+                        stripe_subscription_id: null,
                         updated_at: new Date().toISOString()
                     }, {
                         onConflict: 'user_id'
@@ -5220,13 +5253,18 @@ print(response.json())`;
                 localStorage.setItem('lastKnownPlan', 'pro');
                 localStorage.setItem('lastPlanCheckTime', new Date(Date.now() - 1000 * 60 * 60).toISOString()); // 1 hour ago
 
-                showToast('Success', 'You have been downgraded to the Free plan.');
+                showToast('Success', 'Your subscription has been cancelled and you have been downgraded to the Free plan.');
                 hideDowngradeModal();
                 loadAccountInfo(); // Refresh to show new plan
                 loadNotifications(); // Refresh notifications
             } catch (error) {
                 console.error('Error downgrading plan:', error);
-                showModal('Error', 'Failed to downgrade. Please try again.');
+                showModal('Error', 'Failed to cancel subscription. Please try again.');
+            } finally {
+                // Reset button state
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline';
+                submitSpinner.style.display = 'none';
             }
         }
 
@@ -5263,6 +5301,7 @@ print(response.json())`;
 
                 const data = await response.json();
                 stripeClientSecret = data.clientSecret;
+                stripeSubscriptionId = data.subscriptionId;
 
                 // Create card element
                 const elements = stripe.elements({
@@ -5339,13 +5378,14 @@ print(response.json())`;
                 }
 
                 if (paymentIntent.status === 'succeeded') {
-                    // Save plan and Stripe customer ID
+                    // Save plan, Stripe customer ID, and subscription ID
                     const { error: upsertError } = await SupabaseClient
                         .from('user_preferences')
                         .upsert({
                             user_id: cachedUser.id,
                             plan: 'pro',
                             stripe_customer_id: paymentIntent.customer,
+                            stripe_subscription_id: subscriptionId,
                             updated_at: new Date().toISOString()
                         }, {
                             onConflict: 'user_id'

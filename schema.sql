@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     auto_block_at_limit BOOLEAN DEFAULT false,
     plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro')),
     stripe_customer_id TEXT,
+    stripe_subscription_id TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     UNIQUE (user_id)
@@ -201,6 +202,17 @@ BEGIN
         WHERE table_name = 'user_preferences' AND column_name = 'stripe_customer_id'
     ) THEN
         ALTER TABLE public.user_preferences ADD COLUMN stripe_customer_id TEXT;
+    END IF;
+END $$;
+
+-- Add stripe_subscription_id column for Stripe subscriptions
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'user_preferences' AND column_name = 'stripe_subscription_id'
+    ) THEN
+        ALTER TABLE public.user_preferences ADD COLUMN stripe_subscription_id TEXT;
     END IF;
 END $$;
 
