@@ -50,6 +50,22 @@
             }
         }
 
+        :root[data-theme="dark"] {
+            --bg: #090c0a;
+            --bg-soft: #0e130f;
+            --fg: #f1f5f2;
+            --muted: #a2aca4;
+            --faint: #6c756e;
+            --line: #1f2822;
+            --accent: #2fd57e;
+            --accent-ink: #5be39a;
+            --accent-tint: #112a1c;
+            --card: #0f1511;
+            --btn-bg: #f1f5f2;
+            --btn-fg: #0b0f0c;
+            color-scheme: dark;
+        }
+
         * { box-sizing: border-box; }
         body { 
             background: var(--bg); 
@@ -2085,7 +2101,7 @@
             background: var(--bg-soft);
         }
 
-        .status-badge {
+        .log-badge {
             display: inline-block;
             padding: 2px 8px;
             border-radius: 4px;
@@ -2093,12 +2109,12 @@
             font-weight: 500;
         }
 
-        .status-badge.success {
+        .log-badge.success {
             background: var(--accent-tint);
             color: var(--accent-ink);
         }
 
-        .status-badge.error {
+        .log-badge.error {
             background: rgba(239, 68, 68, 0.1);
             color: #ef4444;
         }
@@ -2449,6 +2465,99 @@
             width: 16px;
             height: 16px;
         }
+
+        /* Code snippets */
+        .code-snippets {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .snippet-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+
+        .snippet-tab {
+            padding: 6px 12px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--card);
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .snippet-tab:hover {
+            border-color: var(--faint);
+        }
+
+        .snippet-tab.active {
+            background: var(--accent-tint);
+            color: var(--accent-ink);
+            border-color: var(--accent);
+        }
+
+        .snippet-copy-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--card);
+            color: var(--fg);
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .snippet-copy-btn:hover {
+            border-color: var(--faint);
+        }
+
+        .snippet-code {
+            background: var(--bg-soft);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 12px;
+            margin: 0;
+            font-family: monospace;
+            font-size: 12px;
+            color: var(--fg);
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        /* Request history */
+        .request-history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: var(--bg-soft);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .request-history-item:hover {
+            border-color: var(--faint);
+        }
+
+        .request-history-endpoint {
+            font-family: monospace;
+            color: var(--fg);
+        }
+
+        .request-history-time {
+            font-size: 11px;
+            color: var(--muted);
+        }
     </style>
 </head>
 <body>
@@ -2496,6 +2605,7 @@
                 <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
                 <div class="sidebar-item" id="accountBtn" data-section="account">Account</div>
                 <div class="sidebar-item" id="olderVersionsBtn">Older Versions</div>
+                <div class="sidebar-item" id="changelogBtn">What's new <span class="changelog-dot" id="changelogDot" style="display: none;"></span></div>
                 <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link"><i data-lucide="book"></i> Documentation</a>
             </aside>
 
@@ -2633,6 +2743,28 @@
                             <button class="tester-btn" id="testApiBtn">Send Request</button>
                         </div>
                         <div class="tester-response" id="testerResponse" style="display: none;"></div>
+
+                        <div class="code-snippets" id="codeSnippets" style="display: none; margin-top: 24px;">
+                            <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 12px;">Code Snippets</h3>
+                            <div class="snippet-tabs">
+                                <button class="snippet-tab active" data-lang="curl">cURL</button>
+                                <button class="snippet-tab" data-lang="javascript">JavaScript</button>
+                                <button class="snippet-tab" data-lang="python">Python</button>
+                            </div>
+                            <div class="snippet-controls" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                                    <input type="checkbox" id="revealKeyCheckbox">
+                                    <span>Reveal key</span>
+                                </label>
+                                <button class="snippet-copy-btn" id="snippetCopyBtn"><i data-lucide="copy" style="width:14px;height:14px;"></i> Copy</button>
+                            </div>
+                            <pre class="snippet-code" id="snippetCode"></pre>
+                        </div>
+
+                        <div class="request-history" id="requestHistory" style="display: none; margin-top: 24px;">
+                            <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 12px;">Request History</h3>
+                            <div id="requestHistoryList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -2651,7 +2783,7 @@
 
                     <div class="analytics-grid">
                         <div class="analytics-card">
-                            <div class="analytics-label">Total Requests (This Month)</div>
+                            <div class="analytics-label">Total Requests (<span id="analyticsRangeLabel"></span>This month</span>)</div>
                             <div class="analytics-value" id="analyticsTotalRequests">0</div>
                         </div>
                         <div class="analytics-card">
@@ -2669,7 +2801,7 @@
                     </div>
 
                     <div class="analytics-section">
-                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px;">Usage Over Time (<span id="usageChartTitle"></span>Last 7 days</span>)</h3>
+                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px;">Usage Over Time</h3>
                         <div class="chart-container" id="usageChart">
                             <canvas id="usageChartCanvas"></canvas>
                         </div>
@@ -3140,6 +3272,16 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="changelogModal">
+        <div class="modal" style="max-width: 500px;">
+            <div class="modal-title">What's New</div>
+            <div id="changelogContent"></div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-primary" onclick="hideChangelogModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="dontRecognizeModal">
         <div class="modal">
             <div class="modal-title">Don't recognize a connection?</div>
@@ -3411,6 +3553,7 @@
                     const lastUsed = key.last_used_at ? getTimeAgo(key.last_used_at) : 'Never used';
                     const keyAge = Math.floor((Date.now() - new Date(key.created_at)) / (1000 * 60 * 60 * 24));
                     const isOld = keyAge > 90;
+                    const isUnused = !key.last_used_at || (Date.now() - new Date(key.last_used_at).getTime()) > (30 * 24 * 60 * 60 * 1000);
                     const restrictionMode = key.restriction_mode || 'unrestricted';
                     const allowedOrigins = key.allowed_origins || [];
                     const originsDisplay = allowedOrigins.length > 0 ? allowedOrigins.map(escapeHtml).join(', ') : 'None';
@@ -3429,6 +3572,7 @@
                                 <span class="key-badge">${escapeHtml(key.key_type)}</span>
                                 <button class="key-type-edit-btn" data-action="edit-type" data-key-id="${escapeHtml(key.id)}" data-key-type="${escapeHtml(key.key_type)}" data-tooltip="Edit key type" tabindex="0" aria-label="Edit key type"><i data-lucide="edit-2" style="width:12px;height:12px;"></i></button>
                                 <span class="key-last-used">${escapeHtml(lastUsed)}</span>
+                                ${isUnused ? '<span class="key-unused-badge">Unused for 30+ days</span>' : ''}
                                 ${isOld ? '<span class="key-unused-badge rotate">Consider rotating</span>' : ''}
                                 <span class="key-age-badge ${isOld ? 'rotate' : ''}">${keyAge}d old</span>
                             </div>
@@ -3440,6 +3584,7 @@
                                         <button class="key-action-btn" data-action="copy" data-key="${escapeHtml(key.key_value)}" data-tooltip="Copy API key" tabindex="0" aria-label="Copy API key"><i data-lucide="copy"></i></button>
                                         <button class="key-action-btn" data-action="deactivate" data-key-id="${escapeHtml(key.id)}" data-tooltip="Deactivate API key" tabindex="0" aria-label="Deactivate API key"><i data-lucide="power"></i></button>
                                         <button class="key-action-btn" data-action="delete" data-key-id="${escapeHtml(key.id)}" data-tooltip="Delete API key" tabindex="0" aria-label="Delete API key"><i data-lucide="trash-2"></i></button>
+                                        ${isOld ? `<button class="key-action-btn" data-action="create-replacement" data-key-id="${escapeHtml(key.id)}" data-key-name="${escapeHtml(keyName)}" data-key-type="${escapeHtml(key.key_type)}" data-tooltip="Create replacement key" tabindex="0" aria-label="Create replacement key"><i data-lucide="refresh-cw"></i></button>` : ''}
                                     ` : `
                                         <button class="key-action-btn" data-action="reactivate" data-key-id="${escapeHtml(key.id)}" data-tooltip="Reactivate API key" tabindex="0" aria-label="Reactivate API key"><i data-lucide="power-off"></i></button>
                                         <button class="key-action-btn" data-action="delete" data-key-id="${escapeHtml(key.id)}" data-tooltip="Delete API key" tabindex="0" aria-label="Delete API key"><i data-lucide="trash-2"></i></button>
@@ -3895,6 +4040,58 @@
             }
         }
 
+        // Create replacement key
+        async function createReplacementKey(originalKeyId, originalKeyName, keyType) {
+            try {
+                const { data, error } = await SupabaseClient.rpc('generate_api_key');
+                if (error) throw error;
+
+                const newKeyValue = data;
+
+                // Copy settings from original key
+                const { data: originalKey } = await SupabaseClient
+                    .from('api_keys')
+                    .select('restriction_mode, allowed_origins, allowed_ips')
+                    .eq('id', originalKeyId)
+                    .single();
+
+                if (originalKey) {
+                    await SupabaseClient
+                        .from('api_keys')
+                        .insert({
+                            user_id: cachedUser.id,
+                            key_name: originalKeyName + ' (copy)',
+                            key_value: newKeyValue,
+                            key_type: keyType,
+                            is_active: true,
+                            restriction_mode: originalKey.restriction_mode,
+                            allowed_origins: originalKey.allowed_origins,
+                            allowed_ips: originalKey.allowed_ips
+                        });
+                } else {
+                    await SupabaseClient
+                        .from('api_keys')
+                        .insert({
+                            user_id: cachedUser.id,
+                            key_name: originalKeyName + ' (copy)',
+                            key_value: newKeyValue,
+                            key_type: keyType,
+                            is_active: true
+                        });
+                }
+
+                showToast('Replacement Key Created', 'A new key has been created with the same settings. The old key remains active.');
+                loadApiKeys();
+            } catch (error) {
+                console.error('Error creating replacement key:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    showModal('Error', 'Failed to create replacement key. Please try again.');
+                }
+            }
+        }
+
         // Sign out
         document.getElementById('headerSignOutBtn').addEventListener('click', async () => {
             const confirmed = await new Promise(resolve => {
@@ -3993,6 +4190,7 @@
             responseDiv.className = 'tester-response';
 
             try {
+                const startTime = Date.now();
                 const response = await fetch(`https://developer.jamesstudio.uk/function/${endpoint}`, {
                     method: 'POST',
                     headers: {
@@ -4002,9 +4200,27 @@
                     body: JSON.stringify(body)
                 });
 
+                const endTime = Date.now();
+                const responseTime = endTime - startTime;
+                const responseSize = new TextEncoder().encode(JSON.stringify(await response.clone().json())).length;
+
                 const data = await response.json();
-                responseDiv.textContent = JSON.stringify(data, null, 2);
+                responseDiv.innerHTML = `
+                    <div style="display: flex; gap: 12px; margin-bottom: 12px; align-items: center;">
+                        <span class="log-badge ${response.ok ? 'success' : 'error'}">${response.status} ${response.statusText}</span>
+                        <span style="font-size: 12px; color: var(--muted);">${responseTime}ms</span>
+                        <span style="font-size: 12px; color: var(--muted);">${(responseSize / 1024).toFixed(2)} KB</span>
+                    </div>
+                    <pre style="margin: 0;">${escapeHtml(JSON.stringify(data, null, 2))}</pre>
+                `;
                 responseDiv.className = response.ok ? 'tester-response success' : 'tester-response error';
+
+                // Generate code snippets
+                generateCodeSnippets(endpoint, apiKey, body);
+                document.getElementById('codeSnippets').style.display = 'block';
+
+                // Add to request history
+                addToRequestHistory(endpoint, body);
             } catch (error) {
                 console.error('API test error:', error);
                 if (isNetworkError(error)) {
@@ -4018,6 +4234,96 @@
                 btn.textContent = 'Send Request';
             }
         });
+
+        // Code snippets generation
+        let currentSnippetLang = 'curl';
+        let currentSnippetData = { endpoint: '', apiKey: '', body: {} };
+
+        function generateCodeSnippets(endpoint, apiKey, body) {
+            currentSnippetData = { endpoint, apiKey, body };
+            updateSnippetCode();
+        }
+
+        function updateSnippetCode() {
+            const { endpoint, apiKey, body } = currentSnippetData;
+            const revealKey = document.getElementById('revealKeyCheckbox').checked;
+            const displayKey = revealKey ? apiKey : apiKey.substring(0, 10) + '••••••••••••••';
+            const bodyStr = JSON.stringify(body, null, 2);
+
+            let code = '';
+            switch (currentSnippetLang) {
+                case 'curl':
+                    code = `curl -X POST https://developer.jamesstudio.uk/function/${endpoint} \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer ${displayKey}" \\
+  -d '${bodyStr}'`;
+                    break;
+                case 'javascript':
+                    code = `fetch('https://developer.jamesstudio.uk/function/${endpoint}', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ${displayKey}'
+  },
+  body: JSON.stringify(${bodyStr})
+})
+  .then(response => response.json())
+  .then(data => console.log(data));`;
+                    break;
+                case 'python':
+                    code = `import requests
+
+url = 'https://developer.jamesstudio.uk/function/${endpoint}'
+headers = {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ${displayKey}'
+}
+response = requests.post(url, json=${bodyStr}, headers=headers)
+print(response.json())`;
+                    break;
+            }
+
+            document.getElementById('snippetCode').textContent = code;
+        }
+
+        // Request history (in-memory only)
+        let requestHistory = [];
+
+        function addToRequestHistory(endpoint, body) {
+            requestHistory.unshift({ endpoint, body, timestamp: Date.now() });
+            if (requestHistory.length > 10) {
+                requestHistory.pop();
+            }
+            updateRequestHistoryUI();
+        }
+
+        function updateRequestHistoryUI() {
+            const container = document.getElementById('requestHistoryList');
+            const wrapper = document.getElementById('requestHistory');
+
+            if (requestHistory.length === 0) {
+                wrapper.style.display = 'none';
+                return;
+            }
+
+            wrapper.style.display = 'block';
+            container.innerHTML = requestHistory.map((item, index) => `
+                <div class="request-history-item" onclick="restoreFromHistory(${index})">
+                    <span class="request-history-endpoint">${escapeHtml(item.endpoint)}</span>
+                    <span class="request-history-time">${getTimeAgo(item.timestamp)}</span>
+                </div>
+            `).join('');
+        }
+
+        function restoreFromHistory(index) {
+            const item = requestHistory[index];
+            const endpointItem = document.querySelector(`.custom-dropdown-item[data-value="${item.endpoint}"]`);
+            if (endpointItem) {
+                endpointItem.click();
+            }
+            document.getElementById('testerBody').value = JSON.stringify(item.body, null, 2);
+            document.getElementById('testApiBtn').click();
+        }
 
         // Sidebar navigation
         document.querySelectorAll('.sidebar-item').forEach(item => {
@@ -4060,7 +4366,7 @@
                     document.getElementById('accountCreated').textContent = createdDate;
 
                     // Load usage count from monthly api_usage table via RPC
-                    const { data: usageData, error: usageError } = await SupabaseClient.rpc('check_monthly_usage', { p_user_id: cachedUser.id });
+                    const { data: usageData, error: usageError } = await SupabaseClient.rpc('check_monthly_usage');
                     if (!usageError && usageData !== null) {
                         if (usageData === 0) {
                             document.getElementById('accountUsageCount').textContent = 'Please check API keys tab';
@@ -5348,6 +5654,8 @@
                 showRenameKeyModal(keyId, btn.dataset.keyName);
             } else if (action === 'edit-ips') {
                 showIpAllowlistModal(keyId, btn.dataset.ips);
+            } else if (action === 'create-replacement') {
+                createReplacementKey(keyId, btn.dataset.keyName, keyType);
             }
         });
 
@@ -5515,7 +5823,8 @@
 
         function showIpAllowlistModal(keyId, currentIps) {
             currentEditingIpKeyId = keyId;
-            document.getElementById('ipAllowlistInput').value = currentIps || '';
+            const ipsArray = currentIps ? currentIps.split(',') : [];
+            document.getElementById('ipAllowlistInput').value = ipsArray.join('\n');
             document.getElementById('ipAllowlistModal').classList.add('active');
         }
 
@@ -5524,15 +5833,70 @@
             currentEditingIpKeyId = null;
         }
 
+        function validateIPv4(ip) {
+            const parts = ip.split('/');
+            const address = parts[0];
+            const cidr = parts[1];
+
+            // Validate CIDR range (0-32)
+            if (cidr !== undefined) {
+                const cidrNum = parseInt(cidr, 10);
+                if (isNaN(cidrNum) || cidrNum < 0 || cidrNum > 32) {
+                    return false;
+                }
+            }
+
+            // Validate octets (0-255)
+            const octets = address.split('.');
+            if (octets.length !== 4) return false;
+            for (const octet of octets) {
+                const num = parseInt(octet, 10);
+                if (isNaN(num) || num < 0 || num > 255) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function validateIPv6(ip) {
+            const parts = ip.split('/');
+            const address = parts[0];
+            const cidr = parts[1];
+
+            // Validate CIDR range (0-128)
+            if (cidr !== undefined) {
+                const cidrNum = parseInt(cidr, 10);
+                if (isNaN(cidrNum) || cidrNum < 0 || cidrNum > 128) {
+                    return false;
+                }
+            }
+
+            // Validate IPv6 format
+            const ipv6Regex = /^([0-9a-fA-F]{0,4}:){1,7}[0-9a-fA-F]{0,4}$/;
+            return ipv6Regex.test(address);
+        }
+
         async function saveIpAllowlist() {
             const input = document.getElementById('ipAllowlistInput').value;
             const ips = input.split('\n').map(ip => ip.trim()).filter(ip => ip.length > 0);
 
             // Validate IPs
-            const ipRegex = /^(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,3})?$|^[0-9a-fA-F:]{0,4}(?::[0-9a-fA-F:]{0,4}){0,6}(?:\/\d{1,3})?$/;
             for (const ip of ips) {
-                if (!ipRegex.test(ip)) {
-                    showModal('Invalid IP', `"${escapeHtml(ip)}" is not a valid IPv4, IPv6, or CIDR address.`);
+                const isIPv4 = ip.includes('.');
+                const isIPv6 = ip.includes(':');
+
+                if (isIPv4) {
+                    if (!validateIPv4(ip)) {
+                        showModal('Invalid IP', `"${escapeHtml(ip)}" is not a valid IPv4 address or CIDR (octets must be 0-255, CIDR 0-32).`);
+                        return;
+                    }
+                } else if (isIPv6) {
+                    if (!validateIPv6(ip)) {
+                        showModal('Invalid IP', `"${escapeHtml(ip)}" is not a valid IPv6 address or CIDR.`);
+                        return;
+                    }
+                } else {
+                    showModal('Invalid IP', `"${escapeHtml(ip)}" is not a valid IP address.`);
                     return;
                 }
             }
@@ -5591,35 +5955,52 @@
 
         function updateThemeIcon() {
             const theme = document.documentElement.getAttribute('data-theme') || 'light';
-            const icon = document.querySelector('#themeToggle i');
-            if (icon) {
-                icon.setAttribute('data-lucide', theme === 'dark' ? 'sun' : 'moon');
+            const toggle = document.getElementById('themeToggle');
+            if (toggle) {
+                const iconName = theme === 'dark' ? 'sun' : 'moon';
+                toggle.innerHTML = `<i data-lucide="${iconName}"></i>`;
                 lucide.createIcons();
             }
         }
 
         // Usage alerts
-        function checkUsageAlerts() {
+        async function checkUsageAlerts() {
             const now = new Date();
             const yearMonth = `${now.getFullYear()}-${now.getMonth()}`;
-            const dismissedKey = `usage_alert_dismissed_${yearMonth}`;
-            const alreadyDismissed = localStorage.getItem(dismissedKey);
-
-            if (alreadyDismissed) return;
 
             const usageCount = parseInt(document.getElementById('usageCount').textContent.replace(/,/g, '')) || 0;
-            const autoBlockEnabled = document.getElementById('autoBlockToggle')?.checked;
-            const autoPurchaseEnabled = document.getElementById('autoPurchaseToggle')?.checked;
+
+            // Get user preferences from database
+            let autoBlockEnabled = false;
+            let autoPurchaseEnabled = false;
+            try {
+                const { data: prefs } = await SupabaseClient
+                    .from('user_preferences')
+                    .select('auto_block_at_limit, auto_purchase_enabled')
+                    .eq('user_id', cachedUser.id)
+                    .single();
+                if (prefs) {
+                    autoBlockEnabled = prefs.auto_block_at_limit || false;
+                    autoPurchaseEnabled = prefs.auto_purchase_enabled || false;
+                }
+            } catch (error) {
+                console.error('Error loading preferences for alerts:', error);
+            }
 
             const banner = document.getElementById('usageAlertBanner');
             const title = document.getElementById('usageAlertTitle');
             const message = document.getElementById('usageAlertMessage');
 
-            if (usageCount >= 10000) {
+            // Check 100% alert
+            const dismissed100Key = `usage_alert_100_dismissed_${yearMonth}`;
+            const dismissed100 = localStorage.getItem(dismissed100Key);
+
+            if (usageCount >= 10000 && !dismissed100) {
                 banner.style.display = 'flex';
                 banner.classList.add('critical');
+                banner.dataset.alertType = '100';
                 title.textContent = 'Usage Limit Reached';
-                
+
                 if (autoBlockEnabled) {
                     message.textContent = 'You have reached 10,000 requests. Auto-block is enabled - requests will be blocked.';
                 } else if (autoPurchaseEnabled) {
@@ -5627,22 +6008,40 @@
                 } else {
                     message.textContent = 'You have reached 10,000 requests. Enable auto-purchase in Account settings to automatically add extra credit.';
                 }
-            } else if (usageCount >= 8000) {
+                return;
+            }
+
+            // Check 80% alert
+            const dismissed80Key = `usage_alert_80_dismissed_${yearMonth}`;
+            const dismissed80 = localStorage.getItem(dismissed80Key);
+
+            if (usageCount >= 8000 && !dismissed80) {
                 banner.style.display = 'flex';
                 banner.classList.remove('critical');
+                banner.dataset.alertType = '80';
                 title.textContent = 'Usage Warning';
                 message.textContent = `You have used ${usageCount.toLocaleString()} of 10,000 requests (80%). Consider enabling auto-purchase in Account settings.`;
-            } else {
-                banner.style.display = 'none';
+                return;
             }
+
+            banner.style.display = 'none';
         }
 
         function dismissUsageAlert() {
             const now = new Date();
             const yearMonth = `${now.getFullYear()}-${now.getMonth()}`;
-            const dismissedKey = `usage_alert_dismissed_${yearMonth}`;
-            localStorage.setItem(dismissedKey, 'true');
-            document.getElementById('usageAlertBanner').style.display = 'none';
+            const banner = document.getElementById('usageAlertBanner');
+            const alertType = banner.dataset.alertType;
+
+            if (alertType === '100') {
+                localStorage.setItem(`usage_alert_100_dismissed_${yearMonth}`, 'true');
+            } else if (alertType === '80') {
+                localStorage.setItem(`usage_alert_80_dismissed_${yearMonth}`, 'true');
+            }
+
+            banner.style.display = 'none';
+            // Re-check to see if another alert should show
+            checkUsageAlerts();
         }
 
         // Logs functionality
@@ -5660,7 +6059,7 @@
             try {
                 let query = SupabaseClient
                     .from('api_usage')
-                    .select('*')
+                    .select('*', { count: 'exact' })
                     .eq('user_id', cachedUser.id)
                     .order('request_timestamp', { ascending: false });
 
@@ -5708,7 +6107,7 @@
                         <tr class="logs-row-expandable" data-log-id="${escapeHtml(log.id)}">
                             <td>${escapeHtml(time)}</td>
                             <td><code style="font-size: 12px;">${escapeHtml(log.function_name)}</code></td>
-                            <td><span class="status-badge ${statusClass}">${escapeHtml(log.status)}</span></td>
+                            <td><span class="log-badge ${statusClass}">${escapeHtml(log.status)}</span></td>
                             <td>${escapeHtml(log.error_code || '-')}</td>
                             <td>${escapeHtml(responseTime)}</td>
                             <td>${escapeHtml(origin)}</td>
@@ -5800,6 +6199,10 @@
 
                 const startDateISO = startDate.toISOString();
 
+                // Update range label
+                const rangeLabel = analyticsDateRange === 'month' ? 'This month' : `Last ${analyticsDateRange} days`;
+                document.getElementById('analyticsRangeLabel').textContent = rangeLabel;
+
                 const { data: requests, error } = await SupabaseClient
                     .from('api_usage')
                     .select('*')
@@ -5864,7 +6267,7 @@
                 `).join('');
         }
 
-        function generateUsagePerKey(requests) {
+        async function generateUsagePerKey(requests) {
             const keyCounts = {};
             requests.forEach(r => {
                 const keyId = r.api_key_id || 'deleted';
@@ -5877,13 +6280,37 @@
                 return;
             }
 
+            // Fetch key names for the IDs we have
+            const keyIds = Object.keys(keyCounts).filter(id => id !== 'deleted');
+            let keyNames = {};
+            if (keyIds.length > 0) {
+                try {
+                    const { data: keys } = await SupabaseClient
+                        .from('api_keys')
+                        .select('id, key_name')
+                        .in('id', keyIds);
+                    if (keys) {
+                        keys.forEach(k => {
+                            keyNames[k.id] = k.key_name || 'API Key';
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error fetching key names:', error);
+                }
+            }
+
             const maxCount = Math.max(...Object.values(keyCounts));
 
             container.innerHTML = Object.entries(keyCounts)
                 .sort((a, b) => b[1] - a[1])
                 .map(([keyId, count]) => {
                     const percentage = (count / maxCount) * 100;
-                    const displayName = keyId === 'deleted' ? 'Deleted key' : keyId.substring(0, 8) + '...';
+                    let displayName;
+                    if (keyId === 'deleted') {
+                        displayName = 'Deleted key';
+                    } else {
+                        displayName = keyNames[keyId] || keyId.substring(0, 8) + '...';
+                    }
                     return `
                         <div class="usage-per-key-item">
                             <div class="usage-per-key-name">
@@ -6020,13 +6447,24 @@
                 </ul>
             `).join('<hr style="border-color: var(--line); margin: 16px 0;">');
 
-            showModal(
-                `What's New${lastSeenVersion !== latestVersion ? ' <span class="changelog-dot"></span>' : ''}`,
-                content,
-                [{ label: 'Close', primary: true }]
-            );
+            document.getElementById('changelogContent').innerHTML = content;
+            document.getElementById('changelogModal').classList.add('active');
 
             localStorage.setItem('changelog_last_seen', latestVersion);
+            updateChangelogDot();
+        }
+
+        function hideChangelogModal() {
+            document.getElementById('changelogModal').classList.remove('active');
+        }
+
+        function updateChangelogDot() {
+            const lastSeenVersion = localStorage.getItem('changelog_last_seen');
+            const latestVersion = changelog[0].version;
+            const dot = document.getElementById('changelogDot');
+            if (dot) {
+                dot.style.display = lastSeenVersion !== latestVersion ? 'inline-block' : 'none';
+            }
         }
 
         async function saveKeyType() {
@@ -6278,8 +6716,8 @@
                     document.querySelectorAll('.date-range-btn').forEach(b => b.classList.remove('active'));
                     btn.classList.add('active');
                     analyticsDateRange = btn.dataset.range === 'month' ? 'month' : parseInt(btn.dataset.range);
-                    const title = btn.dataset.range === 'month' ? 'This month' : `Last ${btn.dataset.range} days`;
-                    document.getElementById('usageChartTitle').textContent = title;
+                    const rangeLabel = btn.dataset.range === 'month' ? 'This month' : `Last ${btn.dataset.range} days`;
+                    document.getElementById('analyticsRangeLabel').textContent = rangeLabel;
                     loadAnalyticsData();
                 });
             });
@@ -6350,17 +6788,43 @@
                 }
             });
 
-            // Sidebar changelog indicator
-            const lastSeenVersion = localStorage.getItem('changelog_last_seen');
-            const latestVersion = changelog[0].version;
-            if (lastSeenVersion !== latestVersion) {
-                const olderVersionsBtn = document.getElementById('olderVersionsBtn');
-                if (olderVersionsBtn) {
-                    olderVersionsBtn.innerHTML = `<i data-lucide="bell" style="width:16px;height:16px;"></i> What's new`;
-                    olderVersionsBtn.style.color = 'var(--accent)';
-                    olderVersionsBtn.addEventListener('click', showChangelog);
+            // Changelog button
+            document.getElementById('changelogBtn').addEventListener('click', showChangelog);
+
+            // Close changelog modal
+            document.getElementById('changelogModal').addEventListener('click', (e) => {
+                if (e.target.id === 'changelogModal') {
+                    hideChangelogModal();
                 }
-            }
+            });
+
+            // Update changelog dot on load
+            updateChangelogDot();
+
+            // Snippet tabs
+            document.querySelectorAll('.snippet-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.snippet-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    currentSnippetLang = tab.dataset.lang;
+                    updateSnippetCode();
+                });
+            });
+
+            // Reveal key checkbox
+            document.getElementById('revealKeyCheckbox').addEventListener('change', updateSnippetCode);
+
+            // Copy snippet button
+            document.getElementById('snippetCopyBtn').addEventListener('click', () => {
+                const revealKey = document.getElementById('revealKeyCheckbox').checked;
+                if (!revealKey) {
+                    showModal('Key Hidden', 'Please reveal the key first before copying.');
+                    return;
+                }
+                const code = document.getElementById('snippetCode').textContent;
+                navigator.clipboard.writeText(code);
+                showToast('Copied', 'Code snippet copied to clipboard.');
+            });
         });
     </script>
 </body>
