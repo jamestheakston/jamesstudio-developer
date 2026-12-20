@@ -56,32 +56,29 @@ export async function onRequestPost(context) {
     // Create or retrieve price for £3.99/month
     const priceId = await getOrCreatePrice(stripeAuth);
 
-    // Create subscription using JSON
-    const subscriptionResponse = await fetch('https://api.stripe.com/v1/subscriptions', {
+    // Create payment intent for first month
+    const paymentIntentResponse = await fetch('https://api.stripe.com/v1/payment_intents', {
       method: 'POST',
       headers: {
         'Authorization': stripeAuth,
         'Content-Type': 'application/x-www-form-urlencoded'
       },
       body: new URLSearchParams({
+        amount: '399',
+        currency: 'gbp',
         customer: customerId,
-        'items[0][price]': priceId,
-        'items[0][quantity]': '1',
         'metadata[user_id]': user_id,
-        description: 'Pro Plan - Monthly Subscription',
-        payment_behavior: 'default_incomplete',
-        'payment_settings[payment_method_types][0]': 'card',
-        'payment_settings[save_default_payment_method]': 'on_subscription',
-        'expand[0]': 'latest_invoice.payment_intent'
+        description: 'Pro Plan - First Month',
+        'setup_future_usage': 'off_session'
       })
     });
 
-    if (!subscriptionResponse.ok) {
-      const error = await subscriptionResponse.json();
-      throw new Error(error.error?.message || 'Failed to create subscription');
+    if (!paymentIntentResponse.ok) {
+      const error = await paymentIntentResponse.json();
+      throw new Error(error.error?.message || 'Failed to create payment intent');
     }
 
-    const subscription = await subscriptionResponse.json();
+    const paymentIntent = await paymentIntentResponse.json();
 
     // Update customer ID in database
     await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${user_id}`, {
@@ -97,15 +94,8 @@ export async function onRequestPost(context) {
       })
     });
 
-    // Return client secret from the subscription's payment intent
-    const clientSecret = subscription.latest_invoice?.payment_intent?.client_secret;
-
-    if (!clientSecret) {
-      throw new Error('No client secret from subscription');
-    }
-
     return new Response(
-      JSON.stringify({ clientSecret, customerId, subscriptionId: subscription.id }),
+      JSON.stringify({ clientSecret: paymentIntent.client_secret, customerId, subscriptionId: null }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   } catch (error) {

@@ -3850,7 +3850,6 @@
         let stripe;
         let cardElement;
         let stripeClientSecret = null;
-        let stripeSubscriptionId = null;
 
         // Changelog data
         const changelog = [
@@ -5412,7 +5411,6 @@ print(response.json())`;
 
                 const data = await response.json();
                 stripeClientSecret = data.clientSecret;
-                stripeSubscriptionId = data.subscriptionId;
 
                 // Create card element
                 const elements = stripe.elements({
@@ -5513,14 +5511,13 @@ print(response.json())`;
                 }
 
                 if (paymentIntent.status === 'succeeded') {
-                    // Save plan, Stripe customer ID, and subscription ID
+                    // Save plan and Stripe customer ID
                     const { error: upsertError } = await SupabaseClient
                         .from('user_preferences')
                         .upsert({
                             user_id: cachedUser.id,
                             plan: 'pro',
                             stripe_customer_id: paymentIntent.customer,
-                            stripe_subscription_id: stripeSubscriptionId,
                             updated_at: new Date().toISOString()
                         }, {
                             onConflict: 'user_id'
