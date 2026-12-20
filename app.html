@@ -2651,7 +2651,7 @@
                         <button class="keys-tab" data-tab="deactivated">Deactivated</button>
                     </div>
 
-                    <div class="keys-tab-content" id="tab-getting-started">
+                    <div class="keys-tab-content active" id="tab-getting-started">
                         <div class="first-run-checklist">
                             <div class="first-run-title">Getting Started</div>
                             <div class="first-run-item" id="firstRunItemKeys">
@@ -2666,10 +2666,11 @@
                                 <i data-lucide="circle"></i>
                                 <span class="first-run-text">Restrict your key</span>
                             </div>
+                            <button class="key-action-btn" style="margin-top: 12px;" onclick="dismissFirstRun()">Dismiss</button>
                         </div>
                     </div>
 
-                    <div class="keys-tab-content active" id="tab-active">
+                    <div class="keys-tab-content" id="tab-active">
                         <div class="keys-list" id="keysList">
                             <div class="empty-state">
                                 <h3>No API keys yet</h3>
@@ -3053,7 +3054,7 @@
         <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
         <div class="sidebar-item" onclick="navigateToSection('account'); closeMobileSidebar();">Account</div>
         <div class="sidebar-item" id="mobileOlderVersionsBtn">Older Versions</div>
-        <div class="sidebar-item" onclick="showChangelog(); closeMobileSidebar();">What's new <span class="changelog-dot" id="mobileChangelogDot" style="display: none;"></span></div>
+        <div class="sidebar-item" onclick="navigateToSection('changelog'); showChangelog(); closeMobileSidebar();">What's new <span class="changelog-dot" id="mobileChangelogDot" style="display: none;"></span></div>
         <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link"><i data-lucide="book"></i> Documentation</a>
     </div>
 
@@ -3398,8 +3399,7 @@
                     'Added Test page request history (in-memory)',
                     'Added Test page response status, time, and size display',
                     'Fixed Account usage to use monthly api_usage count',
-                    'Fixed key deletion to preserve usage history',
-                    'Fixed external connections to show favicon from faviconapi.com'
+                    'Fixed key deletion to preserve usage history'
                 ]
             },
             {
@@ -3741,6 +3741,12 @@
                     showDatabaseMaintenanceModal();
                 } else {
                     keysList.innerHTML = `
+                        <div class="empty-state">
+                            <h3>Error loading keys</h3>
+                            <p>Please try refreshing the page.</p>
+                        </div>
+                    `;
+                    deactivatedKeysList.innerHTML = `
                         <div class="empty-state">
                             <h3>Error loading keys</h3>
                             <p>Please try refreshing the page.</p>
@@ -4447,11 +4453,7 @@ print(response.json())`;
                     // Load usage count from monthly api_usage table via RPC
                     const { data: usageData, error: usageError } = await SupabaseClient.rpc('check_monthly_usage');
                     if (!usageError && usageData !== null) {
-                        if (usageData === 0) {
-                            document.getElementById('accountUsageCount').textContent = 'Please check API keys tab';
-                        } else {
-                            document.getElementById('accountUsageCount').textContent = usageData.toLocaleString();
-                        }
+                        document.getElementById('accountUsageCount').textContent = (usageData || 0).toLocaleString();
                     }
 
                     // Load auto-block setting from database
@@ -5554,6 +5556,11 @@ print(response.json())`;
             if (targetItem) {
                 targetItem.classList.add('active');
             }
+
+            // Mark changelog as seen if navigating to it
+            if (sectionId === 'changelog') {
+                showChangelog();
+            }
         }
 
         // Close external connections modal when clicking overlay
@@ -5713,8 +5720,8 @@ print(response.json())`;
         });
 
         // Event delegation for key action buttons
-        document.getElementById('keysList').addEventListener('click', (e) => {
-            const btn = e.target.closest('.key-action-btn, .key-restriction-mode, .key-type-edit-btn');
+        function handleKeyListClick(e) {
+            const btn = e.target.closest('.key-action-btn, .key-restriction-mode, .key-type-edit-btn, .key-name-edit-btn');
             if (!btn) return;
 
             const action = btn.dataset.action;
@@ -5744,7 +5751,10 @@ print(response.json())`;
             } else if (action === 'create-replacement') {
                 createReplacementKey(keyId, btn.dataset.keyName, keyType);
             }
-        });
+        }
+
+        document.getElementById('keysList').addEventListener('click', handleKeyListClick);
+        document.getElementById('deactivatedKeysList').addEventListener('click', handleKeyListClick);
 
         // Event delegation for connection action buttons
         document.addEventListener('click', (e) => {
@@ -6028,14 +6038,14 @@ print(response.json())`;
         function toggleTheme() {
             const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
             const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-            
+
             document.documentElement.setAttribute('data-theme', newTheme);
             localStorage.setItem('theme', newTheme);
             updateThemeIcon();
-            
-            // Redraw chart if it exists
-            const canvas = document.getElementById('usageChartCanvas');
-            if (canvas) {
+
+            // Redraw chart only if Analytics section is active
+            const analyticsSection = document.getElementById('section-analytics');
+            if (analyticsSection && analyticsSection.classList.contains('active')) {
                 loadAnalyticsData();
             }
         }
@@ -6471,35 +6481,52 @@ print(response.json())`;
 
                 const dismissed = localStorage.getItem('first_run_dismissed');
                 if (dismissed) {
-                    // Hide getting started tab if dismissed
-                    const gettingStartedTab = document.getElementById('tab-getting-started');
-                    if (gettingStartedTab) {
-                        gettingStartedTab.style.display = 'none';
+                    // Hide getting started tab button and content if dismissed
+                    const gettingStartedTabBtn = document.querySelector('.keys-tab[data-tab="getting-started"]');
+                    const gettingStartedTabContent = document.getElementById('tab-getting-started');
+                    if (gettingStartedTabBtn) gettingStartedTabBtn.style.display = 'none';
+                    if (gettingStartedTabContent) gettingStartedTabContent.style.display = 'none';
+                    // Switch to Active tab if Getting Started was selected
+                    if (activeKeysTab === 'getting-started') {
+                        activeKeysTab = 'active';
+                        document.querySelector('.keys-tab[data-tab="active"]').classList.add('active');
+                        document.getElementById('tab-active').classList.add('active');
                     }
                     return;
                 }
 
                 if (hasKeys && hasUsage && hasRestrictedKey) {
                     localStorage.setItem('first_run_dismissed', 'true');
+                    // Hide getting started tab button and content
+                    const gettingStartedTabBtn = document.querySelector('.keys-tab[data-tab="getting-started"]');
+                    const gettingStartedTabContent = document.getElementById('tab-getting-started');
+                    if (gettingStartedTabBtn) gettingStartedTabBtn.style.display = 'none';
+                    if (gettingStartedTabContent) gettingStartedTabContent.style.display = 'none';
+                    // Switch to Active tab if Getting Started was selected
+                    if (activeKeysTab === 'getting-started') {
+                        activeKeysTab = 'active';
+                        document.querySelector('.keys-tab[data-tab="active"]').classList.add('active');
+                        document.getElementById('tab-active').classList.add('active');
+                    }
                     return;
                 }
 
-                // Update static checklist items
+                // Update static checklist items by rebuilding innerHTML
                 const keysItem = document.getElementById('firstRunItemKeys');
                 const testItem = document.getElementById('firstRunItemTest');
                 const restrictItem = document.getElementById('firstRunItemRestrict');
 
                 if (keysItem) {
                     keysItem.className = `first-run-item ${hasKeys ? 'completed' : 'pending'}`;
-                    keysItem.querySelector('i').setAttribute('data-lucide', hasKeys ? 'check-circle' : 'circle');
+                    keysItem.innerHTML = `<i data-lucide="${hasKeys ? 'check-circle' : 'circle'}"></i><span class="first-run-text">Create an API key</span>`;
                 }
                 if (testItem) {
                     testItem.className = `first-run-item ${hasUsage ? 'completed' : 'pending'}`;
-                    testItem.querySelector('i').setAttribute('data-lucide', hasUsage ? 'check-circle' : 'circle');
+                    testItem.innerHTML = `<i data-lucide="${hasUsage ? 'check-circle' : 'circle'}"></i><span class="first-run-text">Send a test request</span>`;
                 }
                 if (restrictItem) {
                     restrictItem.className = `first-run-item ${hasRestrictedKey ? 'completed' : 'pending'}`;
-                    restrictItem.querySelector('i').setAttribute('data-lucide', hasRestrictedKey ? 'check-circle' : 'circle');
+                    restrictItem.innerHTML = `<i data-lucide="${hasRestrictedKey ? 'check-circle' : 'circle'}"></i><span class="first-run-text">Restrict your key</span>`;
                 }
 
                 lucide.createIcons();
@@ -6509,10 +6536,23 @@ print(response.json())`;
         }
 
         function dismissFirstRun() {
-            localStorage.setItem('first_run_dismissed', 'true');
-            const gettingStartedTab = document.getElementById('tab-getting-started');
-            if (gettingStartedTab) {
-                gettingStartedTab.style.display = 'none';
+            try {
+                localStorage.setItem('first_run_dismissed', 'true');
+            } catch (e) {
+                console.error('Error saving dismissal:', e);
+            }
+            // Hide getting started tab button and content
+            const gettingStartedTabBtn = document.querySelector('.keys-tab[data-tab="getting-started"]');
+            const gettingStartedTabContent = document.getElementById('tab-getting-started');
+            if (gettingStartedTabBtn) gettingStartedTabBtn.style.display = 'none';
+            if (gettingStartedTabContent) gettingStartedTabContent.style.display = 'none';
+            // Switch to Active tab if Getting Started was selected
+            if (activeKeysTab === 'getting-started') {
+                activeKeysTab = 'active';
+                document.querySelectorAll('.keys-tab').forEach(t => t.classList.remove('active'));
+                document.querySelector('.keys-tab[data-tab="active"]').classList.add('active');
+                document.querySelectorAll('.keys-tab-content').forEach(c => c.classList.remove('active'));
+                document.getElementById('tab-active').classList.add('active');
             }
         }
 
