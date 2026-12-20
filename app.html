@@ -2270,7 +2270,14 @@
             border: 1px solid var(--accent);
             border-radius: 12px;
             padding: 20px;
-            margin-bottom: 24px;
+        }
+
+        .keys-tab-content {
+            display: none;
+        }
+
+        .keys-tab-content.active {
+            display: block;
         }
 
         .first-run-title {
@@ -2311,7 +2318,7 @@
             color: var(--muted);
         }
 
-        /* Changelog modal */
+        /* Changelog inline section */
         .changelog-version {
             font-size: 18px;
             font-weight: 600;
@@ -2349,6 +2356,14 @@
             background: var(--accent);
             border-radius: 50%;
             margin-left: 8px;
+        }
+
+        .changelog-entry {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
         }
 
         /* Theme toggle */
@@ -2610,7 +2625,7 @@
                 <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
                 <div class="sidebar-item" id="accountBtn" data-section="account">Account</div>
                 <div class="sidebar-item" id="olderVersionsBtn">Older Versions</div>
-                <div class="sidebar-item" id="changelogBtn">What's new <span class="changelog-dot" id="changelogDot" style="display: none;"></span></div>
+                <div class="sidebar-item" id="changelogBtn" data-section="changelog">What's new <span class="changelog-dot" id="changelogDot" style="display: none;"></span></div>
                 <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link"><i data-lucide="book"></i> Documentation</a>
             </aside>
 
@@ -2631,14 +2646,44 @@
                     </div>
 
                     <div class="keys-tabs">
-                        <button class="keys-tab active" data-tab="active">Active</button>
+                        <button class="keys-tab active" data-tab="getting-started">Getting Started</button>
+                        <button class="keys-tab" data-tab="active">Active</button>
                         <button class="keys-tab" data-tab="deactivated">Deactivated</button>
                     </div>
 
-                    <div class="keys-list" id="keysList">
-                        <div class="empty-state">
-                            <h3>No API keys yet</h3>
-                            <p>Generate your first API key to start using the James Studio API.</p>
+                    <div class="keys-tab-content" id="tab-getting-started">
+                        <div class="first-run-checklist">
+                            <div class="first-run-title">Getting Started</div>
+                            <div class="first-run-item" id="firstRunItemKeys">
+                                <i data-lucide="circle"></i>
+                                <span class="first-run-text">Create an API key</span>
+                            </div>
+                            <div class="first-run-item" id="firstRunItemTest">
+                                <i data-lucide="circle"></i>
+                                <span class="first-run-text">Send a test request</span>
+                            </div>
+                            <div class="first-run-item" id="firstRunItemRestrict">
+                                <i data-lucide="circle"></i>
+                                <span class="first-run-text">Restrict your key</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="keys-tab-content active" id="tab-active">
+                        <div class="keys-list" id="keysList">
+                            <div class="empty-state">
+                                <h3>No API keys yet</h3>
+                                <p>Generate your first API key to start using the James Studio API.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="keys-tab-content" id="tab-deactivated">
+                        <div class="keys-list" id="deactivatedKeysList">
+                            <div class="empty-state">
+                                <h3>No deactivated keys</h3>
+                                <p>Deactivated keys will appear here.</p>
+                            </div>
                         </div>
                     </div>
 
@@ -2883,6 +2928,15 @@
                         <span id="logsPageInfo" style="color: var(--muted); font-size: 13px;">Page 1</span>
                         <button id="logsNextBtn" disabled>Next</button>
                     </div>
+                </div>
+
+                <div class="section" id="section-changelog">
+                    <div class="section-header">
+                        <h1 class="section-title">What's New</h1>
+                    </div>
+                    <p style="color: var(--muted); margin-bottom: 24px;">See the latest updates and improvements to the James Studio API.</p>
+
+                    <div id="changelogContent"></div>
                 </div>
 
                 <div class="section" id="section-account">
@@ -3278,16 +3332,6 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="changelogModal">
-        <div class="modal" style="max-width: 500px;">
-            <div class="modal-title">What's New</div>
-            <div id="changelogContent"></div>
-            <div class="modal-actions">
-                <button class="modal-btn modal-btn-primary" onclick="hideChangelogModal()">Close</button>
-            </div>
-        </div>
-    </div>
-
     <div class="modal-overlay" id="dontRecognizeModal">
         <div class="modal">
             <div class="modal-title">Don't recognize a connection?</div>
@@ -3503,11 +3547,13 @@
         }
 
         // Load API keys from Supabase
-        let activeKeysTab = 'active';
+        let activeKeysTab = 'getting-started';
 
         async function loadApiKeys() {
             const keysList = document.getElementById('keysList');
+            const deactivatedKeysList = document.getElementById('deactivatedKeysList');
             keysList.innerHTML = '<div class="loading-container"><div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 16px;">Loading...</p></div>';
+            deactivatedKeysList.innerHTML = '<div class="loading-container"><div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 16px;">Loading...</p></div>';
 
             try {
                 const { data: keys, error } = await SupabaseClient
@@ -3518,50 +3564,23 @@
 
                 if (error) throw error;
 
-                // Filter keys based on active tab
-                const filteredKeys = (keys || []).filter(key => {
-                    if (activeKeysTab === 'active') return key.is_active === true;
-                    return key.is_active === false;
-                });
-
                 // Cache only active keys for usage tracking
                 cachedKeys = (keys || []).filter(key => key.is_active === true);
 
-                if (!filteredKeys || filteredKeys.length === 0) {
-                    const hasActiveKeys = (keys || []).some(key => key.is_active === true);
-                    const hasDeactivatedKeys = (keys || []).some(key => key.is_active === false);
+                // Split keys into active and deactivated
+                const activeKeys = (keys || []).filter(key => key.is_active === true);
+                const deactivatedKeys = (keys || []).filter(key => key.is_active === false);
 
-                    let emptyMessage, emptySub;
-                    if (activeKeysTab === 'active') {
-                        if (hasDeactivatedKeys) {
-                            emptyMessage = 'No active API keys';
-                            emptySub = 'Please check the Deactivated tab.';
-                        } else {
-                            emptyMessage = 'No API keys yet';
-                            emptySub = 'Generate your first API key to start using the James Studio API.';
-                        }
-                    } else {
-                        if (hasActiveKeys) {
-                            emptyMessage = 'No deactivated keys';
-                            emptySub = 'Please check the Active tab.';
-                        } else {
-                            emptyMessage = 'No deactivated keys';
-                            emptySub = 'Deactivated keys will appear here.';
-                        }
-                    }
-
+                // Populate active keys tab
+                if (!activeKeys || activeKeys.length === 0) {
                     keysList.innerHTML = `
                         <div class="empty-state">
-                            <h3>${emptyMessage}</h3>
-                            <p>${emptySub}</p>
+                            <h3>No API keys yet</h3>
+                            <p>Generate your first API key to start using the James Studio API.</p>
                         </div>
                     `;
-                    // Still load usage from api_usage table even with no keys
-                    await loadUsageFromTable();
-                    return;
-                }
-
-                keysList.innerHTML = filteredKeys.map(key => {
+                } else {
+                    keysList.innerHTML = activeKeys.map(key => {
                     const maskedKey = escapeHtml(key.key_value.substring(0, 10) + '••••••••••••••');
                     const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
                     const timeAgo = getTimeAgo(key.created_at);
@@ -3623,6 +3642,52 @@
                         </div>
                     `;
                 }).join('');
+
+                // Populate deactivated keys tab
+                if (!deactivatedKeys || deactivatedKeys.length === 0) {
+                    deactivatedKeysList.innerHTML = `
+                        <div class="empty-state">
+                            <h3>No deactivated keys</h3>
+                            <p>Deactivated keys will appear here.</p>
+                        </div>
+                    `;
+                } else {
+                    deactivatedKeysList.innerHTML = deactivatedKeys.map(key => {
+                        const maskedKey = escapeHtml(key.key_value.substring(0, 10) + '•••••••••••••••');
+                        const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                        const timeAgo = getTimeAgo(key.created_at);
+                        const keyName = key.key_name || 'API Key';
+                        const lastUsed = key.last_used_at ? getTimeAgo(key.last_used_at) : 'Never used';
+                        const keyAge = Math.floor((Date.now() - new Date(key.created_at)) / (1000 * 60 * 60 * 24));
+                        const restrictionMode = key.restriction_mode || 'unrestricted';
+                        const allowedOrigins = key.allowed_origins || [];
+                        const originsDisplay = allowedOrigins.length > 0 ? allowedOrigins.map(escapeHtml).join(', ') : 'None';
+                        const allowedIps = key.allowed_ips || [];
+                        const ipsDisplay = allowedIps.length > 0 ? allowedIps.map(escapeHtml).join(', ') : 'None';
+
+                        return `
+                            <div class="key-item" data-key-id="${escapeHtml(key.id)}">
+                                <div class="key-dot" style="background: var(--faint);"></div>
+                                <div class="key-code" data-full-key="${escapeHtml(key.key_value)}">${maskedKey}</div>
+                                <div class="key-name-display">
+                                    <span class="key-name-text">${escapeHtml(keyName)}</span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <span class="key-badge">${escapeHtml(key.key_type)}</span>
+                                    <span class="key-last-used">${escapeHtml(lastUsed)}</span>
+                                    <span class="key-age-badge">${keyAge}d old</span>
+                                </div>
+                                <span class="key-date">Created ${timeAgo}</span>
+                                <div class="key-actions-row">
+                                    <div class="key-actions">
+                                        <button class="key-action-btn" data-action="reactivate" data-key-id="${escapeHtml(key.id)}" data-tooltip="Reactivate API key" tabindex="0" aria-label="Reactivate API key"><i data-lucide="power-off"></i></button>
+                                        <button class="key-action-btn" data-action="delete" data-key-id="${escapeHtml(key.id)}" data-tooltip="Delete API key" tabindex="0" aria-label="Delete API key"><i data-lucide="trash-2"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
 
                 // Reinitialize Lucide icons for dynamically added content
                 lucide.createIcons();
@@ -4253,7 +4318,7 @@
         function updateSnippetCode() {
             const { endpoint, apiKey, body } = currentSnippetData;
             const revealKey = document.getElementById('revealKeyCheckbox').checked;
-            const displayKey = revealKey ? apiKey : apiKey.substring(0, 10) + '••••••••••••••';
+            const displayKey = revealKey ? apiKey : 'YOUR_API_KEY';
             const bodyStr = JSON.stringify(body, null, 2);
 
             let code = '';
@@ -4290,6 +4355,14 @@ print(response.json())`;
             }
 
             document.getElementById('snippetCode').textContent = code;
+
+            // Disable copy button if key is not revealed
+            const copyBtn = document.getElementById('snippetCopyBtn');
+            if (copyBtn) {
+                copyBtn.disabled = !revealKey;
+                copyBtn.style.opacity = revealKey ? '1' : '0.5';
+                copyBtn.style.cursor = revealKey ? 'pointer' : 'not-allowed';
+            }
         }
 
         // Request history (in-memory only)
@@ -4328,7 +4401,6 @@ print(response.json())`;
                 endpointItem.click();
             }
             document.getElementById('testerBody').value = JSON.stringify(item.body, null, 2);
-            document.getElementById('testApiBtn').click();
         }
 
         // Sidebar navigation
@@ -5627,7 +5699,15 @@ print(response.json())`;
                 document.querySelectorAll('.keys-tab').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
                 activeKeysTab = tab.dataset.tab;
-                loadApiKeys();
+
+                // Show/hide tab content
+                document.querySelectorAll('.keys-tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                const targetContent = document.getElementById(`tab-${activeKeysTab}`);
+                if (targetContent) {
+                    targetContent.classList.add('active');
+                }
             });
         });
 
@@ -6046,8 +6126,6 @@ print(response.json())`;
             }
 
             banner.style.display = 'none';
-            // Re-check to see if another alert should show
-            checkUsageAlerts();
         }
 
         // Logs functionality
@@ -6391,43 +6469,38 @@ print(response.json())`;
                 const hasRestrictedKey = keys && keys.some(k => k.restriction_mode === 'restricted');
 
                 const dismissed = localStorage.getItem('first_run_dismissed');
-                if (dismissed) return;
+                if (dismissed) {
+                    // Hide getting started tab if dismissed
+                    const gettingStartedTab = document.getElementById('tab-getting-started');
+                    if (gettingStartedTab) {
+                        gettingStartedTab.style.display = 'none';
+                    }
+                    return;
+                }
 
                 if (hasKeys && hasUsage && hasRestrictedKey) {
                     localStorage.setItem('first_run_dismissed', 'true');
                     return;
                 }
 
-                // Show checklist
-                const keysSection = document.getElementById('section-api-keys');
-                if (!keysSection) return;
+                // Update static checklist items
+                const keysItem = document.getElementById('firstRunItemKeys');
+                const testItem = document.getElementById('firstRunItemTest');
+                const restrictItem = document.getElementById('firstRunItemRestrict');
 
-                const checklistHtml = `
-                    <div class="first-run-checklist">
-                        <div class="first-run-title">Getting Started</div>
-                        <div class="first-run-item ${hasKeys ? 'completed' : 'pending'}">
-                            <i data-lucide="${hasKeys ? 'check-circle' : 'circle'}"></i>
-                            <span class="first-run-text">Create an API key</span>
-                        </div>
-                        <div class="first-run-item ${hasUsage ? 'completed' : 'pending'}">
-                            <i data-lucide="${hasUsage ? 'check-circle' : 'circle'}"></i>
-                            <span class="first-run-text">Send a test request</span>
-                        </div>
-                        <div class="first-run-item ${hasRestrictedKey ? 'completed' : 'pending'}">
-                            <i data-lucide="${hasRestrictedKey ? 'check-circle' : 'circle'}"></i>
-                            <span class="first-run-text">Restrict your key</span>
-                        </div>
-                        <button class="key-action-btn" style="margin-top: 12px;" onclick="dismissFirstRun()">Dismiss</button>
-                    </div>
-                `;
-
-                const existingChecklist = keysSection.querySelector('.first-run-checklist');
-                if (existingChecklist) {
-                    existingChecklist.remove();
+                if (keysItem) {
+                    keysItem.className = `first-run-item ${hasKeys ? 'completed' : 'pending'}`;
+                    keysItem.querySelector('i').setAttribute('data-lucide', hasKeys ? 'check-circle' : 'circle');
+                }
+                if (testItem) {
+                    testItem.className = `first-run-item ${hasUsage ? 'completed' : 'pending'}`;
+                    testItem.querySelector('i').setAttribute('data-lucide', hasUsage ? 'check-circle' : 'circle');
+                }
+                if (restrictItem) {
+                    restrictItem.className = `first-run-item ${hasRestrictedKey ? 'completed' : 'pending'}`;
+                    restrictItem.querySelector('i').setAttribute('data-lucide', hasRestrictedKey ? 'check-circle' : 'circle');
                 }
 
-                const header = keysSection.querySelector('.section-header');
-                header.insertAdjacentHTML('afterend', checklistHtml);
                 lucide.createIcons();
             } catch (error) {
                 console.error('Error checking first-run checklist:', error);
@@ -6436,32 +6509,34 @@ print(response.json())`;
 
         function dismissFirstRun() {
             localStorage.setItem('first_run_dismissed', 'true');
-            const checklist = document.querySelector('.first-run-checklist');
-            if (checklist) checklist.remove();
+            const gettingStartedTab = document.getElementById('tab-getting-started');
+            if (gettingStartedTab) {
+                gettingStartedTab.style.display = 'none';
+            }
         }
 
-        // Changelog
+        // Changelog - render inline section
+        function renderChangelog() {
+            const content = changelog.map(entry => `
+                <div class="changelog-entry">
+                    <div class="changelog-version">${escapeHtml(entry.version)}</div>
+                    <div class="changelog-date">${escapeHtml(entry.date)}</div>
+                    <ul class="changelog-bullets">
+                        ${entry.bullets.map(bullet => `<li>${escapeHtml(bullet)}</li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+
+            document.getElementById('changelogContent').innerHTML = content;
+        }
+
+        // Changelog - mark as seen when sidebar item is clicked
         function showChangelog() {
             const lastSeenVersion = localStorage.getItem('changelog_last_seen');
             const latestVersion = changelog[0].version;
 
-            const content = changelog.map(entry => `
-                <div class="changelog-version">${escapeHtml(entry.version)}</div>
-                <div class="changelog-date">${escapeHtml(entry.date)}</div>
-                <ul class="changelog-bullets">
-                    ${entry.bullets.map(bullet => `<li>${escapeHtml(bullet)}</li>`).join('')}
-                </ul>
-            `).join('<hr style="border-color: var(--line); margin: 16px 0;">');
-
-            document.getElementById('changelogContent').innerHTML = content;
-            document.getElementById('changelogModal').classList.add('active');
-
             localStorage.setItem('changelog_last_seen', latestVersion);
             updateChangelogDot();
-        }
-
-        function hideChangelogModal() {
-            document.getElementById('changelogModal').classList.remove('active');
         }
 
         function updateChangelogDot() {
@@ -6716,6 +6791,9 @@ print(response.json())`;
 
         // Event listeners for new features
         document.addEventListener('DOMContentLoaded', () => {
+            // Render changelog inline
+            renderChangelog();
+
             // Theme toggle
             initTheme();
             document.getElementById('themeToggle').addEventListener('click', toggleTheme);
@@ -6801,16 +6879,6 @@ print(response.json())`;
                 }
             });
 
-            // Changelog button
-            document.getElementById('changelogBtn').addEventListener('click', showChangelog);
-
-            // Close changelog modal
-            document.getElementById('changelogModal').addEventListener('click', (e) => {
-                if (e.target.id === 'changelogModal') {
-                    hideChangelogModal();
-                }
-            });
-
             // Update changelog dot on load
             updateChangelogDot();
 
@@ -6829,11 +6897,6 @@ print(response.json())`;
 
             // Copy snippet button
             document.getElementById('snippetCopyBtn').addEventListener('click', () => {
-                const revealKey = document.getElementById('revealKeyCheckbox').checked;
-                if (!revealKey) {
-                    showModal('Key Hidden', 'Please reveal the key first before copying.');
-                    return;
-                }
                 const code = document.getElementById('snippetCode').textContent;
                 navigator.clipboard.writeText(code);
                 showToast('Copied', 'Code snippet copied to clipboard.');
