@@ -4856,6 +4856,58 @@ print(response.json())`;
             
             const notifications = [];
 
+            // Check for plan changes (upgrade/downgrade)
+            try {
+                const { data: prefs } = await SupabaseClient
+                    .from('user_preferences')
+                    .select('plan, updated_at')
+                    .eq('user_id', cachedUser.id)
+                    .single();
+
+                if (prefs) {
+                    const currentPlan = prefs.plan || 'free';
+                    const lastKnownPlan = localStorage.getItem('lastKnownPlan');
+                    const lastPlanCheckTime = localStorage.getItem('lastPlanCheckTime');
+
+                    // Check if plan changed since last check (within last 24 hours)
+                    if (lastKnownPlan && lastKnownPlan !== currentPlan) {
+                        const now = new Date();
+                        const lastCheck = lastPlanCheckTime ? new Date(lastPlanCheckTime) : null;
+                        const hoursSinceCheck = lastCheck ? (now - lastCheck) / (1000 * 60 * 60) : 999;
+
+                        if (hoursSinceCheck < 24) {
+                            const timeAgo = prefs.updated_at ? new Date(prefs.updated_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Just now';
+
+                            if (currentPlan === 'pro' && lastKnownPlan === 'free') {
+                                notifications.push({
+                                    type: 'upgrade',
+                                    icon: 'star',
+                                    iconColor: '#16b364',
+                                    title: 'Plan Upgraded',
+                                    message: 'You have been upgraded to the Pro plan with 50,000 requests per month.',
+                                    time: timeAgo
+                                });
+                            } else if (currentPlan === 'free' && lastKnownPlan === 'pro') {
+                                notifications.push({
+                                    type: 'downgrade',
+                                    icon: 'arrow-down-circle',
+                                    iconColor: '#f59e0b',
+                                    title: 'Plan Downgraded',
+                                    message: 'You have been downgraded to the Free plan with 10,000 requests per month.',
+                                    time: timeAgo
+                                });
+                            }
+                        }
+                    }
+
+                    // Update last known plan
+                    localStorage.setItem('lastKnownPlan', currentPlan);
+                    localStorage.setItem('lastPlanCheckTime', new Date().toISOString());
+                }
+            } catch (error) {
+                console.error('Error checking plan changes for notifications:', error);
+            }
+
             // Check for usage alerts
             try {
                 const { data: usageData } = await SupabaseClient.rpc('check_monthly_usage');
@@ -5164,9 +5216,14 @@ print(response.json())`;
 
                 if (error) throw error;
 
+                // Update localStorage so notification shows immediately
+                localStorage.setItem('lastKnownPlan', 'pro');
+                localStorage.setItem('lastPlanCheckTime', new Date(Date.now() - 1000 * 60 * 60).toISOString()); // 1 hour ago
+
                 showToast('Success', 'You have been downgraded to the Free plan.');
                 hideDowngradeModal();
                 loadAccountInfo(); // Refresh to show new plan
+                loadNotifications(); // Refresh notifications
             } catch (error) {
                 console.error('Error downgrading plan:', error);
                 showModal('Error', 'Failed to downgrade. Please try again.');
@@ -5296,9 +5353,14 @@ print(response.json())`;
 
                     if (upsertError) throw upsertError;
 
+                    // Update localStorage so notification shows immediately
+                    localStorage.setItem('lastKnownPlan', 'free');
+                    localStorage.setItem('lastPlanCheckTime', new Date(Date.now() - 1000 * 60 * 60).toISOString()); // 1 hour ago
+
                     showToast('Success', 'You have been upgraded to the Pro plan!');
                     hideUpgradeModal();
                     loadAccountInfo(); // Refresh to show new plan
+                    loadNotifications(); // Refresh notifications
                 }
             } catch (error) {
                 console.error('Payment error:', error);
