@@ -2078,6 +2078,23 @@
             border-color: var(--accent);
         }
 
+        .logs-origin-dropdown label {
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 4px 0;
+        }
+
+        .logs-origin-dropdown label:hover {
+            color: var(--accent);
+        }
+
+        .logs-origin-dropdown input[type="checkbox"] {
+            cursor: pointer;
+        }
+
         .logs-table {
             width: 100%;
             border-collapse: collapse;
@@ -2908,6 +2925,22 @@
                         <select class="logs-filter" id="logsKeyFilter" style="min-width: 150px;">
                             <option value="">All Keys</option>
                         </select>
+                        <div style="position: relative;">
+                            <button class="logs-filter" id="logsOriginFilterBtn" style="min-width: 150px; text-align: left; display: flex; justify-content: space-between; align-items: center;">
+                                <span>Filter by Origin</span>
+                                <i data-lucide="chevron-down" style="width:14px;height:14px;"></i>
+                            </button>
+                            <div id="logsOriginDropdown" class="logs-origin-dropdown" style="display: none; position: absolute; top: 100%; left: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 250px; z-index: 100; max-height: 300px; overflow-y: auto;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                    <label style="font-size: 13px; display: flex; align-items: center; gap: 8px;">
+                                        <input type="checkbox" id="selectAllOrigins" checked>
+                                        Select All
+                                    </label>
+                                    <button id="clearOriginFilters" style="font-size: 12px; background: none; border: none; color: var(--muted); cursor: pointer;">Clear</button>
+                                </div>
+                                <div id="logsOriginCheckboxes" style="display: flex; flex-direction: column; gap: 6px;"></div>
+                            </div>
+                        </div>
                         <input type="text" id="logsSearchInput" class="logs-filter" placeholder="Search logs..." style="min-width: 200px;">
                     </div>
 
@@ -6204,6 +6237,7 @@ print(response.json())`;
         let logsFilterEndpoint = '';
         let logsFilterKey = '';
         let logsSearchTerm = '';
+        let logsFilterOrigins = []; // Array of selected origins
         let logsCurrentData = [];
 
         async function loadLogs() {
@@ -6249,6 +6283,16 @@ print(response.json())`;
                         return origin.includes(searchTerm) ||
                                functionName.includes(searchTerm) ||
                                userAgent.includes(searchTerm);
+                    });
+                }
+
+                // Apply origin filter client-side
+                if (logsFilterOrigins.length > 0) {
+                    logsCurrentData = logsCurrentData.filter(log => {
+                        const domain = extractDomain(log.origin) || 'Unknown';
+                        const isTerminal = isTerminal(log.user_agent);
+                        const originDisplay = isTerminal ? 'Terminal' : domain;
+                        return logsFilterOrigins.includes(originDisplay);
                     });
                 }
 
@@ -7049,6 +7093,80 @@ print(response.json())`;
                     logsPage = 1;
                     loadLogs();
                 }, 300);
+            });
+
+            // Logs origin filter dropdown
+            const originFilterBtn = document.getElementById('logsOriginFilterBtn');
+            const originDropdown = document.getElementById('logsOriginDropdown');
+            const selectAllOrigins = document.getElementById('selectAllOrigins');
+            const clearOriginFilters = document.getElementById('clearOriginFilters');
+            const logsOriginCheckboxes = document.getElementById('logsOriginCheckboxes');
+
+            originFilterBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                originDropdown.style.display = originDropdown.style.display === 'none' ? 'block' : 'none';
+                if (originDropdown.style.display === 'block') {
+                    populateOriginCheckboxes();
+                }
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!originDropdown.contains(e.target) && e.target !== originFilterBtn) {
+                    originDropdown.style.display = 'none';
+                }
+            });
+
+            // Populate origin checkboxes from current logs
+            function populateOriginCheckboxes() {
+                const origins = new Set();
+                logsCurrentData.forEach(log => {
+                    const domain = extractDomain(log.origin) || 'Unknown';
+                    const isTerminal = isTerminal(log.user_agent);
+                    const originDisplay = isTerminal ? 'Terminal' : domain;
+                    origins.add(originDisplay);
+                });
+
+                const sortedOrigins = Array.from(origins).sort();
+                logsOriginCheckboxes.innerHTML = sortedOrigins.map(origin => `
+                    <label>
+                        <input type="checkbox" value="${escapeHtml(origin)}" ${logsFilterOrigins.length === 0 || logsFilterOrigins.includes(origin) ? 'checked' : ''}>
+                        ${escapeHtml(origin)}
+                    </label>
+                `).join('');
+
+                // Add change listeners to checkboxes
+                logsOriginCheckboxes.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                    checkbox.addEventListener('change', () => {
+                        updateOriginFilters();
+                    });
+                });
+
+                // Update select all checkbox state
+                selectAllOrigins.checked = logsFilterOrigins.length === 0;
+            }
+
+            // Update origin filters based on checkbox selections
+            function updateOriginFilters() {
+                const checked = Array.from(logsOriginCheckboxes.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+                logsFilterOrigins = checked;
+                logsPage = 1;
+                loadLogs();
+            }
+
+            // Select all origins
+            selectAllOrigins.addEventListener('change', (e) => {
+                const checkboxes = logsOriginCheckboxes.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(cb => cb.checked = e.target.checked);
+                updateOriginFilters();
+            });
+
+            // Clear origin filters
+            clearOriginFilters.addEventListener('click', () => {
+                logsFilterOrigins = [];
+                logsPage = 1;
+                loadLogs();
+                originDropdown.style.display = 'none';
             });
 
             // Logs pagination
