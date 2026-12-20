@@ -696,6 +696,109 @@
             margin-bottom: 24px;
         }
 
+        .upgrade-card {
+            background: linear-gradient(135deg, rgba(22, 179, 100, 0.1), rgba(22, 179, 100, 0.05));
+            border: 2px solid var(--accent);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upgrade-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: var(--accent);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .upgrade-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--fg);
+            margin-bottom: 8px;
+        }
+
+        .upgrade-price {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 20px;
+        }
+
+        .upgrade-period {
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--muted);
+        }
+
+        .upgrade-features {
+            margin-bottom: 20px;
+        }
+
+        .upgrade-feature {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--fg);
+        }
+
+        .feature-icon {
+            width: 16px;
+            height: 16px;
+            color: var(--accent);
+        }
+
+        .upgrade-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s ease;
+        }
+
+        .upgrade-btn:hover {
+            opacity: 0.9;
+        }
+
+        .upgrade-modal {
+            max-width: 450px;
+        }
+
+        .upgrade-summary {
+            background: var(--bg-soft);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .upgrade-note {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
         .account-row {
             display: flex;
             justify-content: space-between;
@@ -3176,14 +3279,39 @@
                         </div>
                         <div class="account-row">
                             <div class="account-label">Plan</div>
-                            <div class="account-value"><span class="status-badge">Free</span></div>
+                            <div class="account-value" id="accountPlan">
+                                <span class="status-badge">Free</span>
+                            </div>
                         </div>
                         <div class="account-row">
                             <div class="account-label">Usage this month</div>
                             <div class="account-value">
-                                <span id="accountUsageCount">0</span> / 10,000 requests
+                                <span id="accountUsageCount">0</span> / <span id="accountUsageLimit">10,000</span> requests
                             </div>
                         </div>
+                    </div>
+
+                    <div class="upgrade-card" id="upgradeCard">
+                        <div class="upgrade-badge">Recommended</div>
+                        <div class="upgrade-title">Pro Plan</div>
+                        <div class="upgrade-price">£3.99<span class="upgrade-period">/month</span></div>
+                        <div class="upgrade-features">
+                            <div class="upgrade-feature">
+                                <i data-lucide="check" class="feature-icon"></i>
+                                <span>50,000 requests per month</span>
+                            </div>
+                            <div class="upgrade-feature">
+                                <i data-lucide="check" class="feature-icon"></i>
+                                <span>Priority support</span>
+                            </div>
+                            <div class="upgrade-feature">
+                                <i data-lucide="check" class="feature-icon"></i>
+                                <span>Advanced analytics</span>
+                            </div>
+                        </div>
+                        <button class="upgrade-btn" id="upgradeBtn" onclick="showUpgradeModal()">
+                            Upgrade to Pro
+                        </button>
                     </div>
 
                     <div class="account-card">
@@ -3372,6 +3500,38 @@
             <div class="modal-actions">
                 <button class="modal-btn" onclick="hideEditKeyTypeModal()">Cancel</button>
                 <button class="modal-btn modal-btn-primary" onclick="saveKeyType()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="upgradeModal">
+        <div class="modal upgrade-modal">
+            <div class="modal-title">Upgrade to Pro Plan</div>
+            <div class="modal-message">Get 50,000 requests per month with priority support and advanced analytics.</div>
+
+            <div class="upgrade-summary">
+                <div class="summary-row">
+                    <span class="summary-label">Plan</span>
+                    <span class="summary-value">Pro</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Price</span>
+                    <span class="summary-value">£3.99/month</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Requests</span>
+                    <span class="summary-value">50,000/month</span>
+                </div>
+            </div>
+
+            <div class="upgrade-note">
+                <i data-lucide="info" style="width: 16px; height: 16px;"></i>
+                <span>Your plan will be updated immediately. Billing starts from today.</span>
+            </div>
+
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideUpgradeModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="confirmUpgrade()">Upgrade Now</button>
             </div>
         </div>
     </div>
@@ -4778,15 +4938,31 @@ print(response.json())`;
                         document.getElementById('accountUsageCount').textContent = (usageData || 0).toLocaleString();
                     }
 
-                    // Load auto-block setting from database
+                    // Load preferences from database
                     const { data: prefs, error } = await SupabaseClient
                         .from('user_preferences')
-                        .select('auto_block_at_limit, auto_purchase_enabled, purchase_threshold, purchase_amount')
+                        .select('auto_block_at_limit, plan')
                         .eq('user_id', cachedUser.id)
                         .single();
 
                     if (prefs) {
                         document.getElementById('autoBlockToggle').checked = prefs.auto_block_at_limit || false;
+
+                        // Update plan display
+                        const plan = prefs.plan || 'free';
+                        const accountPlan = document.getElementById('accountPlan');
+                        const upgradeCard = document.getElementById('upgradeCard');
+                        const accountUsageLimit = document.getElementById('accountUsageLimit');
+
+                        if (plan === 'pro') {
+                            accountPlan.innerHTML = '<span class="status-badge" style="background: var(--accent-tint); color: var(--accent-ink);">Pro</span>';
+                            accountUsageLimit.textContent = '50,000';
+                            upgradeCard.style.display = 'none';
+                        } else {
+                            accountPlan.innerHTML = '<span class="status-badge">Free</span>';
+                            accountUsageLimit.textContent = '10,000';
+                            upgradeCard.style.display = 'block';
+                        }
                     } else if (error && error.code !== 'PGRST116') {
                         // PGRST116 = no rows returned, which is fine for new users
                         console.error('Error loading preferences:', error);
@@ -4891,6 +5067,45 @@ print(response.json())`;
                 showModal('Error', 'Failed to save settings. Please try again.');
             }
         }
+
+        // Upgrade modal functions
+        function showUpgradeModal() {
+            document.getElementById('upgradeModal').classList.add('active');
+        }
+
+        function hideUpgradeModal() {
+            document.getElementById('upgradeModal').classList.remove('active');
+        }
+
+        async function confirmUpgrade() {
+            try {
+                const { error } = await SupabaseClient
+                    .from('user_preferences')
+                    .upsert({
+                        user_id: cachedUser.id,
+                        plan: 'pro',
+                        updated_at: new Date().toISOString()
+                    }, {
+                        onConflict: 'user_id'
+                    });
+
+                if (error) throw error;
+
+                showToast('Success', 'You have been upgraded to the Pro plan!');
+                hideUpgradeModal();
+                loadAccountInfo(); // Refresh to show new plan
+            } catch (error) {
+                console.error('Error upgrading plan:', error);
+                showModal('Error', 'Failed to upgrade. Please try again.');
+            }
+        }
+
+        // Close upgrade modal when clicking overlay
+        document.getElementById('upgradeModal').addEventListener('click', (e) => {
+            if (e.target.id === 'upgradeModal') {
+                hideUpgradeModal();
+            }
+        });
 
         // Show toast function
         function showToast(title, description) {

@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     purchase_threshold INTEGER DEFAULT 15000,
     purchase_amount NUMERIC DEFAULT 10 CHECK (purchase_amount >= 1 AND purchase_amount <= 100),
     stripe_customer_id TEXT,
+    plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro')),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     UNIQUE (user_id)
@@ -198,6 +199,17 @@ BEGIN
         WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'stripe_customer_id'
     ) THEN
         ALTER TABLE public.user_preferences ADD COLUMN stripe_customer_id TEXT;
+    END IF;
+END $$;
+
+-- plan on user_preferences
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'plan'
+    ) THEN
+        ALTER TABLE public.user_preferences ADD COLUMN plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro'));
     END IF;
 END $$;
 
