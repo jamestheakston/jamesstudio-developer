@@ -3407,12 +3407,27 @@
                 
                 <div style="text-align: center; padding: 32px 0;">
                     <i data-lucide="mail" style="width: 64px; height: 64px; color: var(--muted); margin-bottom: 16px;"></i>
-                    <p style="color: var(--muted); font-size: 14px;">A verification email will be sent to your registered email address.</p>
+                    <p style="color: var(--muted); font-size: 14px;">A verification code will be sent to your registered email address.</p>
                 </div>
                 
                 <div class="modal-actions">
                     <button class="modal-btn" onclick="hideAutoPurchaseModal()">Cancel</button>
-                    <button class="modal-btn modal-btn-primary" onclick="sendVerificationEmail()">Send Verification Email</button>
+                    <button class="modal-btn modal-btn-primary" id="sendVerificationBtn" onclick="sendVerificationEmail()">Send Verification Code</button>
+                </div>
+            </div>
+
+            <!-- Step 0.5: Enter verification code -->
+            <div id="autoPurchaseStep0_5" class="step-content">
+                <div class="modal-message">Enter the verification code sent to your email.</div>
+                
+                <div style="text-align: center; padding: 32px 0;">
+                    <input type="text" id="verificationCodeInput" style="width: 200px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 18px; text-align: center; letter-spacing: 4px; font-family: var(--sans);" placeholder="••••••" maxlength="6">
+                    <p style="color: var(--muted); font-size: 13px; margin-top: 12px;">Enter the 6-digit code from your email</p>
+                </div>
+                
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="goToAutoPurchaseStep0()">Back</button>
+                    <button class="modal-btn modal-btn-primary" onclick="verifyCode()">Verify</button>
                 </div>
             </div>
 
@@ -5115,6 +5130,8 @@ print(response.json())`;
             loadAccountInfo();
             // Reset steps
             goToAutoPurchaseStep0();
+            // Clear verification input
+            document.getElementById('verificationCodeInput').value = '';
         }
 
         // Timer references for clearing
@@ -5127,6 +5144,7 @@ print(response.json())`;
 
         function goToAutoPurchaseStep0() {
             document.getElementById('autoPurchaseStep0').classList.add('active');
+            document.getElementById('autoPurchaseStep0_5').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
@@ -5134,8 +5152,114 @@ print(response.json())`;
             updateStepIndicator(0);
         }
 
+        function goToAutoPurchaseStep0_5() {
+            document.getElementById('autoPurchaseStep0').classList.remove('active');
+            document.getElementById('autoPurchaseStep0_5').classList.add('active');
+            document.getElementById('autoPurchaseStep1').classList.remove('active');
+            document.getElementById('autoPurchaseStep2').classList.remove('active');
+            document.getElementById('autoPurchaseStep3').classList.remove('active');
+            document.getElementById('autoPurchaseStep4').classList.remove('active');
+            updateStepIndicator(0);
+        }
+
+        let currentVerificationCode = null;
+
+        async function sendVerificationEmail() {
+            const btn = document.getElementById('sendVerificationBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+
+            try {
+                // Generate a random 6-digit code
+                currentVerificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+                
+                // Store code in session storage (temporarily)
+                sessionStorage.setItem('verificationCode', currentVerificationCode);
+                sessionStorage.setItem('verificationEmail', cachedUser.email);
+                sessionStorage.setItem('verificationTimestamp', Date.now().toString());
+
+                // Call the Resend function
+                const response = await fetch('https://pkqkqijmohbvfxxnzhyy.supabase.co/functions/v1/send-email', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${supabaseKey}`
+                    },
+                    body: JSON.stringify({
+                        to: cachedUser.email,
+                        subject: 'James Studio - Email Verification Code',
+                        html: `
+                            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                                <h2 style="color: #2fd57e;">James Studio Email Verification</h2>
+                                <p>Your verification code is:</p>
+                                <div style="background: #f5f5f5; padding: 20px; text-align: center; font-size: 32px; font-weight: bold; letter-spacing: 4px; margin: 20px 0;">
+                                    ${currentVerificationCode}
+                                </div>
+                                <p style="color: #666; font-size: 14px;">This code will expire in 10 minutes.</p>
+                                <p style="color: #666; font-size: 14px;">If you didn't request this code, please ignore this email.</p>
+                            </div>
+                        `
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.error) {
+                    throw new Error(result.error);
+                }
+
+                // Move to code entry step
+                goToAutoPurchaseStep0_5();
+                showToast('Email Sent', `A verification code has been sent to ${cachedUser.email}`);
+            } catch (error) {
+                console.error('Error sending verification email:', error);
+                showModal('Error', 'Failed to send verification email. Please try again.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Send Verification Code';
+            }
+        }
+
+        function verifyCode() {
+            const enteredCode = document.getElementById('verificationCodeInput').value.trim();
+            const storedCode = sessionStorage.getItem('verificationCode');
+            const storedTimestamp = parseInt(sessionStorage.getItem('verificationTimestamp') || '0');
+            const currentTime = Date.now();
+            const storedEmail = sessionStorage.getItem('verificationEmail');
+
+            // Check if code expired (10 minutes)
+            if (currentTime - storedTimestamp > 10 * 60 * 1000) {
+                showModal('Code Expired', 'The verification code has expired. Please request a new one.');
+                goToAutoPurchaseStep0();
+                return;
+            }
+
+            // Check if email matches
+            if (storedEmail !== cachedUser.email) {
+                showModal('Invalid Session', 'Please request a new verification code.');
+                goToAutoPurchaseStep0();
+                return;
+            }
+
+            // Verify code
+            if (enteredCode === storedCode) {
+                // Clear verification data
+                sessionStorage.removeItem('verificationCode');
+                sessionStorage.removeItem('verificationEmail');
+                sessionStorage.removeItem('verificationTimestamp');
+                
+                // Proceed to settings step
+                goToAutoPurchaseStep1();
+                showToast('Verified', 'Your email has been verified successfully.');
+            } else {
+                showModal('Invalid Code', 'The verification code you entered is incorrect. Please try again.');
+                document.getElementById('verificationCodeInput').value = '';
+            }
+        }
+
         function goToAutoPurchaseStep1() {
             document.getElementById('autoPurchaseStep0').classList.remove('active');
+            document.getElementById('autoPurchaseStep0_5').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.add('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
@@ -5167,6 +5291,7 @@ print(response.json())`;
                 return;
             }
             document.getElementById('autoPurchaseStep0').classList.remove('active');
+            document.getElementById('autoPurchaseStep0_5').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.add('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
@@ -5188,6 +5313,7 @@ print(response.json())`;
 
             agreementWarning.style.display = 'none';
             document.getElementById('autoPurchaseStep0').classList.remove('active');
+            document.getElementById('autoPurchaseStep0_5').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.add('active');
@@ -5200,6 +5326,7 @@ print(response.json())`;
 
         function goToAutoPurchaseStep4() {
             document.getElementById('autoPurchaseStep0').classList.remove('active');
+            document.getElementById('autoPurchaseStep0_5').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
@@ -5208,17 +5335,10 @@ print(response.json())`;
             clearBankConnectionTimers();
         }
 
-        function sendVerificationEmail() {
-            // For now, just proceed to step 1
-            // In production, this would send an actual verification email
-            goToAutoPurchaseStep1();
-            showToast('Email Sent', 'A verification email has been sent to your email address.');
-        }
-
         function updateStepIndicator(step) {
             const items = document.querySelectorAll('.step-indicator-item');
             items.forEach((item, index) => {
-                const stepNum = index + 1;
+                const stepNum = index;
                 item.classList.remove('active', 'completed');
                 if (stepNum === step) {
                     item.classList.add('active');
