@@ -38,25 +38,6 @@ export async function onRequestPost(context) {
     const restrictionMode = keys[0].restriction_mode || 'unrestricted';
     const allowedOrigins = keys[0].allowed_origins || [];
 
-    // Check if user has auto-block enabled (block at 10,000 instead of 15,000)
-    let autoBlockAtLimit = false;
-    try {
-      const prefResponse = await fetch(`${supabaseUrl}/rest/v1/user_preferences?user_id=eq.${userId}&select=auto_block_at_limit`, {
-        headers: {
-          'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`
-        }
-      });
-      if (prefResponse.ok) {
-        const prefs = await prefResponse.json();
-        if (prefs && prefs.length > 0) {
-          autoBlockAtLimit = prefs[0].auto_block_at_limit || false;
-        }
-      }
-    } catch (e) {
-      console.error('Error fetching user preferences:', e);
-    }
-
     // Check origin restriction
     if (restrictionMode === 'restricted') {
       const origin = request.headers.get('origin') || request.headers.get('referer') || null;
@@ -79,8 +60,8 @@ export async function onRequestPost(context) {
       }
     }
 
-    // Check monthly usage limit (15,000 requests per month)
-    const usageCheckResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/check_monthly_usage`, {
+    // Check monthly usage limit based on plan (10k free, 50k pro)
+    const usageCheckResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/check_usage_limit`, {
       method: 'POST',
       headers: {
         'apikey': supabaseKey,
@@ -91,20 +72,47 @@ export async function onRequestPost(context) {
     });
 
     let monthlyUsage = 0;
+    let usageLimit = 10000;
+    let limitExceeded = false;
+
     if (usageCheckResponse.ok) {
       try {
         const usageData = await usageCheckResponse.json();
-        monthlyUsage = Array.isArray(usageData) ? (usageData[0] || 0) : (usageData || 0);
+        // Supabase RPC returns as array or single value
+        const data = Array.isArray(usageData) ? usageData[0] : usageData;
+        if (data) {
+          monthlyUsage = data.count || 0;
+          usageLimit = data.limit || 10000;
+          limitExceeded = data.exceeded || false;
+        }
       } catch (e) {
         console.error('Error parsing usage check response:', e);
       }
     }
 
-    const limit = autoBlockAtLimit ? 10000 : 15000;
+    // Check if user has auto-block enabled (block at limit instead of allowing layover)
+    let autoBlockAtLimit = false;
+    try {
+      const prefResponse = await fetch(`${supabaseUrl}/rest/v1/user_preferences?user_id=eq.${userId}&select=auto_block_at_limit`, {
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`
+        }
+      });
+      if (prefResponse.ok) {
+        const prefs = await prefResponse.json();
+        if (prefs && prefs.length > 0) {
+          autoBlockAtLimit = prefs[0].auto_block_at_limit || false;
+        }
+      }
+    } catch (e) {
+      console.error('Error fetching user preferences:', e);
+    }
 
-    if (monthlyUsage >= limit) {
+    // Only enforce limit if auto-block is enabled
+    if (autoBlockAtLimit && limitExceeded) {
       return new Response(JSON.stringify({
-        message: `Monthly usage limit exceeded. You have reached the ${limit.toLocaleString()} request limit for this month.`,
+        message: `Monthly usage limit exceeded. You have reached the ${usageLimit.toLocaleString()} request limit for this month.`,
         error_code: 429
       }), {
         status: 429,
