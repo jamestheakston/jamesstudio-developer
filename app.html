@@ -1240,6 +1240,585 @@
             }
         }
 
+        /* Auto-Purchase Modal Styles */
+        .auto-purchase-modal {
+            max-width: 520px;
+        }
+
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 32px;
+            padding: 0 16px;
+        }
+
+        .step-indicator-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            opacity: 0.5;
+            transition: opacity 0.2s ease;
+        }
+
+        .step-indicator-item.active {
+            opacity: 1;
+        }
+
+        .step-indicator-item.completed .step-number {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .step-indicator-item.completed .step-number::after {
+            content: '✓';
+            font-size: 12px;
+        }
+
+        .step-number {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--line);
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        .step-indicator-item.active .step-number {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .step-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--muted);
+        }
+
+        .step-indicator-line {
+            flex: 1;
+            height: 2px;
+            background: var(--line);
+            border-radius: 1px;
+            max-width: 40px;
+        }
+
+        .step-indicator-item.completed + .step-indicator-line {
+            background: var(--accent);
+        }
+
+        .step-content {
+            display: none;
+            opacity: 0;
+            transform: translateX(20px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .step-content.active {
+            display: block;
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .step-content {
+                transition: none;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--fg);
+            margin-bottom: 8px;
+        }
+
+        .form-select, .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            font-family: var(--sans);
+            font-size: 14px;
+            background: var(--card);
+            color: var(--fg);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .form-select:focus, .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-tint);
+        }
+
+        .form-hint {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        .amount-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .currency-prefix {
+            position: absolute;
+            left: 16px;
+            font-size: 14px;
+            color: var(--muted);
+            pointer-events: none;
+        }
+
+        .amount-input-wrapper .form-input {
+            padding-left: 36px;
+        }
+
+        .quick-pick-chips {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            padding: 8px 16px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: var(--card);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--fg);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .chip:hover {
+            border-color: var(--accent);
+            background: var(--accent-tint);
+        }
+
+        .chip.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .preview-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: var(--accent-tint);
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            margin-top: 16px;
+        }
+
+        .preview-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .preview-content {
+            flex: 1;
+        }
+
+        .preview-label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 2px;
+        }
+
+        .preview-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--accent-ink);
+        }
+
+        .terms-container {
+            position: relative;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 16px;
+            background: var(--bg-soft);
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            margin-bottom: 16px;
+        }
+
+        .terms-content {
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--fg);
+        }
+
+        .terms-content h4 {
+            margin: 0 0 12px 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--fg);
+        }
+
+        .terms-content p {
+            margin: 0 0 12px 0;
+        }
+
+        .terms-content p:last-child {
+            margin-bottom: 0;
+        }
+
+        .terms-fade {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: linear-gradient(transparent, var(--bg-soft));
+            pointer-events: none;
+        }
+
+        .checkbox-wrapper {
+            margin-bottom: 16px;
+        }
+
+        .custom-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        .custom-checkbox input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .checkbox-box {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--line);
+            border-radius: 4px;
+            background: var(--card);
+            transition: all 0.2s ease;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .custom-checkbox input:checked + .checkbox-box {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .custom-checkbox input:checked + .checkbox-box::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .checkbox-label {
+            font-size: 13px;
+            color: var(--fg);
+        }
+
+        /* Connection Graphic */
+        .connection-graphic {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 32px;
+            margin: 32px 0;
+        }
+
+        .connection-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .node-icon-wrapper {
+            position: relative;
+        }
+
+        .node-pulse {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--accent);
+            opacity: 0;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .node-pulse {
+                animation: none;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+            50% {
+                opacity: 0.2;
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+        }
+
+        .processor-node .node-icon {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, #0066cc, #004499);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            position: relative;
+            z-index: 1;
+        }
+
+        .james-node .node-icon {
+            width: 64px;
+            height: 64px;
+            background: var(--card);
+            border: 2px solid var(--accent);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .node-initial {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .node-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--muted);
+        }
+
+        .connection-line {
+            position: relative;
+            width: 100px;
+            height: 4px;
+            background: var(--line);
+            border-radius: 2px;
+            overflow: visible;
+        }
+
+        .connection-progress {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        .connection-pulses {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            transform: translateY(-50%);
+        }
+
+        .pulse {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: 0;
+        }
+
+        .pulse-1 {
+            animation: flowPulse 1.5s ease-in-out infinite;
+            animation-delay: 0s;
+        }
+
+        .pulse-2 {
+            animation: flowPulse 1.5s ease-in-out infinite;
+            animation-delay: 0.5s;
+        }
+
+        .pulse-3 {
+            animation: flowPulse 1.5s ease-in-out infinite;
+            animation-delay: 1s;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .pulse {
+                animation: none;
+            }
+        }
+
+        @keyframes flowPulse {
+            0% {
+                left: 0;
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                left: 100%;
+                opacity: 0;
+            }
+        }
+
+        .encryption-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 24px;
+        }
+
+        .lock-icon {
+            width: 14px;
+            height: 14px;
+            color: var(--accent);
+        }
+
+        /* Status Checklist */
+        .status-checklist {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--muted);
+            transition: color 0.2s ease;
+        }
+
+        .status-item.completed {
+            color: var(--accent-ink);
+        }
+
+        .status-spinner {
+            width: 18px;
+            height: 18px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .spinner-ring {
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--line);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .spinner-ring {
+                animation: none;
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .status-item.completed .status-spinner {
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .status-item.completed .spinner-ring {
+            display: none;
+        }
+
+        .status-item.completed .status-spinner::after {
+            content: '✓';
+            color: #fff;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 600px) {
+            .auto-purchase-modal {
+                max-width: calc(100% - 32px);
+                width: calc(100% - 32px);
+            }
+
+            .step-indicator {
+                gap: 8px;
+            }
+
+            .step-label {
+                display: none;
+            }
+
+            .connection-graphic {
+                gap: 16px;
+            }
+
+            .connection-line {
+                width: 60px;
+            }
+        }
+
         .modal-title {
             font-family: var(--serif);
             font-size: 20px;
@@ -1273,11 +1852,17 @@
             font-weight: 500;
             cursor: pointer;
             color: var(--fg);
-            transition: all 0.2s;
+            transition: all 0.2s ease;
         }
 
         .modal-btn:hover {
             border-color: var(--faint);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .modal-btn {
+                transition: none;
+            }
         }
 
         .modal-btn-primary {
@@ -1725,29 +2310,69 @@
     </div>
 
     <div class="modal-overlay" id="autoPurchaseModal">
-        <div class="modal">
-            <div class="modal-title">Auto-Purchase Extra Credit</div>
+        <div class="modal auto-purchase-modal" role="dialog" aria-modal="true" aria-labelledby="autoPurchaseTitle">
+            <div class="modal-title" id="autoPurchaseTitle">Auto-Purchase Extra Credit</div>
+            
+            <!-- Step indicator -->
+            <div class="step-indicator">
+                <div class="step-indicator-item step-1 active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-label">Settings</div>
+                </div>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item step-2" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-label">Terms</div>
+                </div>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item step-3" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-label">Connect</div>
+                </div>
+            </div>
             
             <!-- Error message -->
             <div id="autoPurchaseError" style="display: none;" class="auto-purchase-error"></div>
             
             <!-- Step 1: Configure settings -->
-            <div id="autoPurchaseStep1">
+            <div id="autoPurchaseStep1" class="step-content active">
                 <div class="modal-message">Configure when we should automatically purchase extra requests on your behalf.</div>
-                <div style="margin-bottom: 16px;">
-                    <label style="display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px;">When should we purchase extra credit?</label>
-                    <select id="purchaseThreshold" style="width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--sans); font-size: 14px; margin-bottom: 8px;">
+                
+                <div class="form-group">
+                    <label for="purchaseThreshold" class="form-label">When should we purchase extra credit?</label>
+                    <select id="purchaseThreshold" class="form-select">
                         <option value="10000">After 10,000 requests</option>
                         <option value="15000">After 15,000 requests</option>
                     </select>
-                    <p style="font-size: 12px; color: var(--muted); margin-top: 4px;" id="thresholdDesc">Purchase extra credit when you reach 10,000 requests (before layover usage).</p>
+                    <p class="form-hint" id="thresholdDesc">Purchase extra credit when you reach 10,000 requests (before layover usage).</p>
                 </div>
-                <div style="margin-bottom: 16px;">
-                    <label style="display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px;">Amount to purchase (£)</label>
-                    <input type="number" id="purchaseAmount" style="width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--sans); font-size: 14px;" placeholder="e.g., 10" min="1" max="100" step="1">
-                    <p style="font-size: 12px; color: var(--muted); margin-top: 4px;">Exchange rate: £1 = 100 extra requests (Maximum £100)</p>
-                    <p style="font-size: 12px; color: var(--accent); margin-top: 4px;" id="requestPreview">You will get 1,000 extra requests</p>
+                
+                <div class="form-group">
+                    <label for="purchaseAmount" class="form-label">Amount to purchase</label>
+                    <div class="amount-input-wrapper">
+                        <span class="currency-prefix">£</span>
+                        <input type="number" id="purchaseAmount" class="form-input" placeholder="10" min="1" max="100" step="1">
+                    </div>
+                    <p class="form-hint">Exchange rate: £1 = 100 extra requests (Maximum £100)</p>
+                    
+                    <div class="quick-pick-chips">
+                        <button class="chip" data-amount="5">£5</button>
+                        <button class="chip" data-amount="10">£10</button>
+                        <button class="chip" data-amount="25">£25</button>
+                        <button class="chip" data-amount="50">£50</button>
+                    </div>
+                    
+                    <div class="preview-card" id="requestPreview">
+                        <div class="preview-icon">
+                            <i data-lucide="zap"></i>
+                        </div>
+                        <div class="preview-content">
+                            <div class="preview-label">You will receive</div>
+                            <div class="preview-value">1,000 extra requests</div>
+                        </div>
+                    </div>
                 </div>
+                
                 <div class="modal-actions">
                     <button class="modal-btn" onclick="hideAutoPurchaseModal()">Cancel</button>
                     <button class="modal-btn modal-btn-primary" onclick="goToAutoPurchaseStep2()">Next</button>
@@ -1755,23 +2380,30 @@
             </div>
 
             <!-- Step 2: Privacy policy -->
-            <div id="autoPurchaseStep2" style="display: none;">
+            <div id="autoPurchaseStep2" class="step-content">
                 <div class="modal-message">Please review and accept our terms to continue.</div>
-                <div style="max-height: 200px; overflow-y: auto; padding: 12px; background: var(--bg-soft); border-radius: 8px; margin-bottom: 16px; font-size: 13px; line-height: 1.5;">
-                    <h4 style="margin-top: 0;">Privacy Policy</h4>
-                    <p>By enabling auto-purchase, you authorize James Studio to automatically charge your connected bank account for additional API credits when your usage limit is reached.</p>
-                    <p><strong>Data Collection:</strong> We collect only the minimum data required to process payments securely, including transaction amounts and timestamps. Your bank details are encrypted and stored securely with our payment processor.</p>
-                    <p><strong>Usage:</strong> Your payment information will only be used for purchasing API credits. We will never share your financial data with third parties for marketing purposes.</p>
-                    <p><strong>Favicon Fetching:</strong> To display website icons in your External Connections view, we fetch favicons from third-party services (faviconapi.com). These requests are made client-side and we do not store or track this data. You can disable this feature by not viewing External Connections.</p>
-                    <p><strong>Cancellation:</strong> You can disable auto-purchase at any time from your Account settings. Future charges will stop immediately after cancellation.</p>
-                    <p><strong>Refunds:</strong> Unused credits can be refunded within 30 days of purchase. Contact support@jamesstudio.uk for refund requests.</p>
+                
+                <div class="terms-container">
+                    <div class="terms-content">
+                        <h4 class="terms-heading">Privacy Policy</h4>
+                        <p>By enabling auto-purchase, you authorize James Studio to automatically charge your connected bank account for additional API credits when your usage limit is reached.</p>
+                        <p><strong>Data Collection:</strong> We collect only the minimum data required to process payments securely, including transaction amounts and timestamps. Your bank details are encrypted and stored securely with our payment processor.</p>
+                        <p><strong>Usage:</strong> Your payment information will only be used for purchasing API credits. We will never share your financial data with third parties for marketing purposes.</p>
+                        <p><strong>Favicon Fetching:</strong> To display website icons in your External Connections view, we fetch favicons from third-party services (faviconapi.com). These requests are made client-side and we do not store or track this data. You can disable this feature by not viewing External Connections.</p>
+                        <p><strong>Cancellation:</strong> You can disable auto-purchase at any time from your Account settings. Future charges will stop immediately after cancellation.</p>
+                        <p><strong>Refunds:</strong> Unused credits can be refunded within 30 days of purchase. Contact support@jamesstudio.uk for refund requests.</p>
+                    </div>
+                    <div class="terms-fade"></div>
                 </div>
-                <div style="margin-bottom: 16px;">
-                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                        <input type="checkbox" id="privacyAgree" style="width: 16px; height: 16px;">
-                        <span style="font-size: 13px;">I agree to the Privacy Policy and Terms of Service</span>
+                
+                <div class="checkbox-wrapper">
+                    <label class="custom-checkbox">
+                        <input type="checkbox" id="privacyAgree">
+                        <span class="checkbox-box"></span>
+                        <span class="checkbox-label">I agree to the Privacy Policy and Terms of Service</span>
                     </label>
                 </div>
+                
                 <div class="modal-actions">
                     <button class="modal-btn" onclick="goToAutoPurchaseStep1()">Back</button>
                     <button class="modal-btn modal-btn-primary" onclick="goToAutoPurchaseStep3()">Next</button>
@@ -1779,28 +2411,81 @@
             </div>
 
             <!-- Step 3: Bank connection -->
-            <div id="autoPurchaseStep3" style="display: none;">
+            <div id="autoPurchaseStep3" class="step-content">
                 <div class="modal-message">Connecting to your bank...</div>
-                <div style="display: flex; justify-content: center; align-items: center; gap: 40px; margin: 40px 0;">
-                    <div style="text-align: center;">
-                        <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #0066cc, #004499); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px;">
-                            <i data-lucide="building-2" style="width: 32px; height: 32px; color: #fff;"></i>
+                
+                <div class="connection-graphic">
+                    <div class="connection-node processor-node">
+                        <div class="node-icon-wrapper">
+                            <div class="node-pulse"></div>
+                            <div class="node-icon">
+                                <i data-lucide="building-2"></i>
+                            </div>
                         </div>
-                        <p style="font-size: 12px; color: var(--muted);">Payment Processor</p>
+                        <div class="node-label">Payment Processor</div>
                     </div>
-                    <div style="position: relative; width: 80px; height: 4px; background: var(--line); border-radius: 2px;">
-                        <div id="bankConnectionProgress" style="position: absolute; left: 0; top: 0; height: 100%; width: 0%; background: var(--accent); border-radius: 2px; transition: width 0.3s ease;"></div>
-                        <div id="bankConnectionDot" style="position: absolute; left: 0; top: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; background: var(--accent); border-radius: 50%; transition: left 0.3s ease;"></div>
-                    </div>
-                    <div style="text-align: center;">
-                        <div style="width: 60px; height: 60px; background: var(--card); border: 2px solid var(--accent); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px;">
-                            <span style="font-size: 24px; font-weight: 700; color: var(--accent);">J</span>
+                    
+                    <div class="connection-line">
+                        <div id="bankConnectionProgress" class="connection-progress"></div>
+                        <div class="connection-pulses">
+                            <div class="pulse pulse-1"></div>
+                            <div class="pulse pulse-2"></div>
+                            <div class="pulse pulse-3"></div>
                         </div>
-                        <p style="font-size: 12px; color: var(--muted);">James Studio</p>
+                    </div>
+                    
+                    <div class="connection-node james-node">
+                        <div class="node-icon-wrapper">
+                            <div class="node-pulse"></div>
+                            <div class="node-icon">
+                                <span class="node-initial">J</span>
+                            </div>
+                        </div>
+                        <div class="node-label">James Studio</div>
                     </div>
                 </div>
-                <p style="text-align: center; font-size: 14px; color: var(--accent); font-weight: 500; min-height: 24px;" id="bankConnectionStatus">Establishing Secure Connection</p>
-                <div class="modal-actions" style="margin-top: 24px;">
+                
+                <div class="encryption-badge">
+                    <i data-lucide="lock" class="lock-icon"></i>
+                    <span>256-bit encrypted</span>
+                </div>
+                
+                <div class="status-checklist" id="statusChecklist" aria-live="polite">
+                    <div class="status-item" data-index="0">
+                        <div class="status-spinner">
+                            <div class="spinner-ring"></div>
+                        </div>
+                        <span class="status-text">Establishing secure connection</span>
+                    </div>
+                    <div class="status-item" data-index="1">
+                        <div class="status-spinner">
+                            <div class="spinner-ring"></div>
+                        </div>
+                        <span class="status-text">Encrypting data</span>
+                    </div>
+                    <div class="status-item" data-index="2">
+                        <div class="status-spinner">
+                            <div class="spinner-ring"></div>
+                        </div>
+                        <span class="status-text">Verifying credentials</span>
+                    </div>
+                    <div class="status-item" data-index="3">
+                        <div class="status-spinner">
+                            <div class="spinner-ring"></div>
+                        </div>
+                        <span class="status-text">Authenticating</span>
+                    </div>
+                    <div class="status-item" data-index="4">
+                        <div class="status-spinner">
+                            <div class="spinner-ring"></div>
+                        </div>
+                        <span class="status-text">Finalizing</span>
+                    </div>
+                </div>
+                
+                <p style="text-align: center; font-size: 14px; color: var(--accent); font-weight: 500; min-height: 24px;" id="bankConnectionStatus"></p>
+                
+                <div class="modal-actions">
                     <button class="modal-btn" onclick="goToAutoPurchaseStep2()">Back</button>
                     <button class="modal-btn modal-btn-primary" onclick="completeAutoPurchase()" id="completeAutoPurchaseBtn" disabled>Complete</button>
                 </div>
@@ -2745,7 +3430,27 @@
         document.getElementById('purchaseAmount').addEventListener('input', (e) => {
             const amount = parseFloat(e.target.value) || 0;
             const requests = amount * 100;
-            document.getElementById('requestPreview').textContent = `You will get ${requests.toLocaleString()} extra requests`;
+            const previewCard = document.getElementById('requestPreview');
+            const previewValue = previewCard.querySelector('.preview-value');
+            previewValue.textContent = `${requests.toLocaleString()} extra requests`;
+        });
+
+        // Quick-pick chips handler
+        document.querySelectorAll('.chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const amount = chip.dataset.amount;
+                document.getElementById('purchaseAmount').value = amount;
+                
+                // Update active state
+                document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                
+                // Update preview
+                const requests = parseFloat(amount) * 100;
+                const previewCard = document.getElementById('requestPreview');
+                const previewValue = previewCard.querySelector('.preview-value');
+                previewValue.textContent = `${requests.toLocaleString()} extra requests`;
+            });
         });
 
         function showAutoPurchaseModal() {
@@ -2757,15 +3462,24 @@
             document.getElementById('autoPurchaseModal').classList.remove('active');
             // Revert toggle if cancelled
             document.getElementById('autoPurchaseToggle').checked = false;
-            // Reset steps
+            // Reset steps and clear timers
             goToAutoPurchaseStep1();
         }
 
+        // Timer references for clearing
+        let bankConnectionTimers = {
+            progressInterval: null,
+            messageInterval: null,
+            dotTimeout: null
+        };
+
         function goToAutoPurchaseStep1() {
-            document.getElementById('autoPurchaseStep1').style.display = 'block';
-            document.getElementById('autoPurchaseStep2').style.display = 'none';
-            document.getElementById('autoPurchaseStep3').style.display = 'none';
+            document.getElementById('autoPurchaseStep1').classList.add('active');
+            document.getElementById('autoPurchaseStep2').classList.remove('active');
+            document.getElementById('autoPurchaseStep3').classList.remove('active');
             document.querySelector('.auto-purchase-error').style.display = 'none';
+            updateStepIndicator(1);
+            clearBankConnectionTimers();
         }
 
         function goToAutoPurchaseStep2() {
@@ -2785,9 +3499,10 @@
                 errorDiv.style.display = 'block';
                 return;
             }
-            document.getElementById('autoPurchaseStep1').style.display = 'none';
-            document.getElementById('autoPurchaseStep2').style.display = 'block';
-            document.getElementById('autoPurchaseStep3').style.display = 'none';
+            document.getElementById('autoPurchaseStep1').classList.remove('active');
+            document.getElementById('autoPurchaseStep2').classList.add('active');
+            document.getElementById('autoPurchaseStep3').classList.remove('active');
+            updateStepIndicator(2);
         }
 
         function goToAutoPurchaseStep3() {
@@ -2796,65 +3511,104 @@
                 showModal('Agreement Required', 'Please agree to the Privacy Policy and Terms of Service to continue.');
                 return;
             }
-            document.getElementById('autoPurchaseStep1').style.display = 'none';
-            document.getElementById('autoPurchaseStep2').style.display = 'none';
-            document.getElementById('autoPurchaseStep3').style.display = 'block';
+            document.getElementById('autoPurchaseStep1').classList.remove('active');
+            document.getElementById('autoPurchaseStep2').classList.remove('active');
+            document.getElementById('autoPurchaseStep3').classList.add('active');
+            updateStepIndicator(3);
             
             // Start bank connection animation
             startBankConnectionAnimation();
         }
 
+        function updateStepIndicator(step) {
+            const items = document.querySelectorAll('.step-indicator-item');
+            items.forEach((item, index) => {
+                const stepNum = index + 1;
+                item.classList.remove('active', 'completed');
+                if (stepNum === step) {
+                    item.classList.add('active');
+                } else if (stepNum < step) {
+                    item.classList.add('completed');
+                }
+            });
+        }
+
+        function clearBankConnectionTimers() {
+            if (bankConnectionTimers.progressInterval) {
+                clearInterval(bankConnectionTimers.progressInterval);
+                bankConnectionTimers.progressInterval = null;
+            }
+            if (bankConnectionTimers.messageInterval) {
+                clearInterval(bankConnectionTimers.messageInterval);
+                bankConnectionTimers.messageInterval = null;
+            }
+            if (bankConnectionTimers.dotTimeout) {
+                clearTimeout(bankConnectionTimers.dotTimeout);
+                bankConnectionTimers.dotTimeout = null;
+            }
+        }
+
         function startBankConnectionAnimation() {
             const progress = document.getElementById('bankConnectionProgress');
-            const dot = document.getElementById('bankConnectionDot');
             const status = document.getElementById('bankConnectionStatus');
             const completeBtn = document.getElementById('completeAutoPurchaseBtn');
+            const statusItems = document.querySelectorAll('.status-item');
+            
+            // Clear any existing timers
+            clearBankConnectionTimers();
             
             // Reset
             progress.style.width = '0%';
-            dot.style.left = '0%';
+            status.textContent = '';
             completeBtn.disabled = true;
             
-            const messages = [
-                'Establishing Secure Connection',
+            // Reset checklist
+            statusItems.forEach(item => {
+                item.classList.remove('completed');
+            });
+            
+            const statusSteps = [
+                'Establishing secure connection',
                 'Encrypting data',
                 'Verifying credentials',
-                'Connecting to bank',
                 'Authenticating',
-                'Finalizing connection'
+                'Finalizing'
             ];
             
-            let messageIndex = 0;
-            let dotCount = 0;
+            let currentStep = 0;
+            const totalSteps = statusSteps.length;
+            const stepDuration = 600; // ms per step
             
-            function animateDots() {
-                const currentMessage = messages[messageIndex];
-                const dots = '.'.repeat(dotCount % 4);
-                status.textContent = currentMessage + dots;
-                dotCount++;
-                setTimeout(animateDots, 500);
+            // Animate checklist
+            function completeNextStep() {
+                if (currentStep < totalSteps) {
+                    statusItems[currentStep].classList.add('completed');
+                    currentStep++;
+                    
+                    if (currentStep < totalSteps) {
+                        bankConnectionTimers.messageInterval = setTimeout(completeNextStep, stepDuration);
+                    } else {
+                        // All steps complete
+                        status.textContent = 'Connection Established';
+                        completeBtn.disabled = false;
+                    }
+                }
             }
             
-            // Start dot animation
-            animateDots();
-            
-            // Cycle through messages
-            setInterval(() => {
-                messageIndex = (messageIndex + 1) % messages.length;
-            }, 3000);
+            // Start checklist animation
+            bankConnectionTimers.messageInterval = setTimeout(completeNextStep, stepDuration);
             
             // Animate progress bar in parallel
             let progressValue = 0;
-            const progressInterval = setInterval(() => {
-                progressValue += 1;
-                progress.style.width = progressValue + '%';
-                dot.style.left = progressValue + '%';
-                
+            const progressStep = 100 / (totalSteps * stepDuration / 20);
+            
+            bankConnectionTimers.progressInterval = setInterval(() => {
+                progressValue += progressStep;
                 if (progressValue >= 100) {
-                    clearInterval(progressInterval);
-                    status.textContent = 'Connection Established';
-                    completeBtn.disabled = false;
+                    progressValue = 100;
+                    clearInterval(bankConnectionTimers.progressInterval);
                 }
+                progress.style.width = progressValue + '%';
             }, 20);
         }
 
