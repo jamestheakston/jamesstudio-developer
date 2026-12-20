@@ -10,16 +10,6 @@ export async function onRequestPost(context) {
     });
   }
 
-  const body = await request.json();
-  const { id } = body;
-
-  if (!id) {
-    return new Response(JSON.stringify({ message: 'The request body is missing a required parameter: id', error_code: 400 }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  }
-
   const apiKey = authHeader.replace('Bearer ', '');
   const requestStartTime = Date.now();
   const supabaseUrl = env.SUPABASE_URL;
