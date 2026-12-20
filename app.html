@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/lucide@0.344.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
     <style>
         :root {
             --bg: #ffffff;
@@ -272,6 +273,48 @@
 
         .alert-btn:hover {
             opacity: 0.9;
+        }
+
+        /* Loading screen */
+        #loadingScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        #loadingScreen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #loadingLogo {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 32px;
+        }
+
+        #loadingProgress {
+            width: 200px;
+            height: 4px;
+            background: var(--line);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        #loadingProgressFill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.3s ease;
         }
 
         .alert-btn-secondary {
@@ -2598,6 +2641,12 @@
     </style>
 </head>
 <body>
+    <div id="loadingScreen">
+        <img id="loadingLogo" src="favicon.svg" alt="James Studio">
+        <div id="loadingProgress">
+            <div id="loadingProgressFill"></div>
+        </div>
+    </div>
     <canvas id="pattern-canvas"></canvas>
     <div class="maintenance-banner" id="maintenanceBanner">
         James Studio Developer is unavailable right now as the database is upgrading. Please try again in a few minutes.
@@ -3822,6 +3871,9 @@
 
                 // Load usage stats from api_usage table (accurate count)
                 await loadUsageFromTable();
+
+                // Mark loading as complete after all data is loaded
+                loadingComplete = true;
 
             } catch (error) {
                 console.error('Error loading API keys:', error);
@@ -5333,10 +5385,14 @@ print(response.json())`;
 
                 // If successful, proceed with full load
                 loadApiKeys();
+
+                // Mark loading as complete
+                loadingComplete = true;
             } catch (error) {
                 console.error('Database health check failed:', error);
                 if (isNetworkError(error)) {
                     showDatabaseMaintenanceModal();
+                    loadingComplete = true;
                 } else {
                     window.location.href = 'continue.html?app=Dashboard';
                 }
@@ -6896,15 +6952,17 @@ print(response.json())`;
             await loadAnalyticsData();
         }
 
-        // Draw usage chart
+        // Draw usage chart using Chart.js
+        let usageChartInstance = null;
+
         function drawUsageChart(requests, dateRange = 7) {
             const canvas = document.getElementById('usageChartCanvas');
             if (!canvas) return;
 
-            const ctx = canvas.getContext('2d');
-            const container = canvas.parentElement;
-            canvas.width = container.clientWidth;
-            canvas.height = container.clientHeight;
+            // Destroy existing chart if it exists
+            if (usageChartInstance) {
+                usageChartInstance.destroy();
+            }
 
             // Get CSS colors for current theme
             const computedStyle = getComputedStyle(document.documentElement);
@@ -6912,6 +6970,7 @@ print(response.json())`;
             const accentTint = computedStyle.getPropertyValue('--accent-tint').trim();
             const lineColor = computedStyle.getPropertyValue('--line').trim();
             const fgColor = computedStyle.getPropertyValue('--fg').trim();
+            const mutedColor = computedStyle.getPropertyValue('--muted').trim();
 
             // Determine number of days based on dateRange
             let numDays = dateRange === 'month' ? 30 : dateRange;
@@ -6940,37 +6999,63 @@ print(response.json())`;
                 counts.push(dayRequests.length);
             }
 
-            // Clear canvas
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            const padding = 40;
-            const chartWidth = canvas.width - padding * 2;
-            const chartHeight = canvas.height - padding * 2;
-            const maxCount = Math.max(...counts, 1);
-
-            // Draw bars
-            const barWidth = chartWidth / numDays - 5;
-            days.forEach((day, i) => {
-                const x = padding + i * (chartWidth / numDays) + 2.5;
-                const barHeight = (counts[i] / maxCount) * chartHeight;
-                const y = canvas.height - padding - barHeight;
-
-                // Draw bar
-                ctx.fillStyle = accentColor;
-                ctx.fillRect(x, y, barWidth, barHeight);
-
-                // Draw day label (show every Nth label to avoid overlap)
-                const labelInterval = numDays > 14 ? Math.ceil(numDays / 7) : 1;
-                if (i % labelInterval === 0) {
-                    ctx.fillStyle = fgColor;
-                    ctx.font = '10px sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(day, x + barWidth / 2, canvas.height - padding + 15);
+            // Create Chart.js chart
+            usageChartInstance = new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Requests',
+                        data: counts,
+                        backgroundColor: accentColor,
+                        borderRadius: 4,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: fgColor,
+                            titleColor: mutedColor,
+                            bodyColor: fgColor,
+                            padding: 12,
+                            cornerRadius: 8,
+                            displayColors: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: mutedColor,
+                                font: {
+                                    size: 11
+                                },
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: lineColor
+                            },
+                            ticks: {
+                                color: mutedColor,
+                                font: {
+                                    size: 11
+                                }
+                            }
+                        }
+                    }
                 }
-
-                // Draw count label
-                ctx.fillStyle = fgColor;
-                ctx.fillText(counts[i], x + barWidth / 2, y - 5);
             });
         }
 
@@ -7037,8 +7122,49 @@ print(response.json())`;
             }).join('');
         }
 
+        // Loading screen
+        let loadingProgress = 0;
+        let loadingComplete = false;
+        const loadingScreen = document.getElementById('loadingScreen');
+        const loadingProgressFill = document.getElementById('loadingProgressFill');
+
+        function updateLoadingProgress(progress) {
+            loadingProgress = progress;
+            loadingProgressFill.style.width = `${progress}%`;
+        }
+
+        function hideLoadingScreen() {
+            loadingScreen.classList.add('hidden');
+            setTimeout(() => {
+                loadingScreen.style.display = 'none';
+            }, 500);
+        }
+
+        // Simulate loading progress
+        function simulateLoading() {
+            const interval = setInterval(() => {
+                if (loadingComplete) {
+                    // Speed up to 100% once genuine loading is done
+                    const remaining = 100 - loadingProgress;
+                    const increment = Math.max(5, remaining / 5);
+                    updateLoadingProgress(Math.min(100, loadingProgress + increment));
+
+                    if (loadingProgress >= 100) {
+                        clearInterval(interval);
+                        setTimeout(hideLoadingScreen, 1000);
+                    }
+                } else {
+                    // Normal loading progress (slower)
+                    updateLoadingProgress(Math.min(80, loadingProgress + Math.random() * 5));
+                }
+            }, 100);
+        }
+
         // Event listeners for new features
         document.addEventListener('DOMContentLoaded', () => {
+            // Start loading simulation
+            simulateLoading();
+
             // Render changelog inline
             renderChangelog();
 
