@@ -184,7 +184,7 @@ END $$;
 -- Drop old purchase_amount constraint if it exists
 DO $$
 BEGIN
-    DROP CONSTRAINT IF EXISTS user_preferences_purchase_amount_check ON public.user_preferences;
+    ALTER TABLE public.user_preferences DROP CONSTRAINT IF EXISTS user_preferences_purchase_amount_check;
 EXCEPTION
     WHEN OTHERS THEN
         NULL;
