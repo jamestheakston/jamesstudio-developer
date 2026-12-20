@@ -2908,6 +2908,7 @@
                         <select class="logs-filter" id="logsKeyFilter" style="min-width: 150px;">
                             <option value="">All Keys</option>
                         </select>
+                        <input type="text" id="logsSearchInput" class="logs-filter" placeholder="Search logs..." style="min-width: 200px;">
                     </div>
 
                     <div class="logs-table-container">
@@ -6202,6 +6203,7 @@ print(response.json())`;
         let logsFilterStatus = 'all';
         let logsFilterEndpoint = '';
         let logsFilterKey = '';
+        let logsSearchTerm = '';
         let logsCurrentData = [];
 
         async function loadLogs() {
@@ -6230,18 +6232,32 @@ print(response.json())`;
                     query = query.eq('api_key_id', logsFilterKey);
                 }
 
-                // Apply pagination
-                const from = (logsPage - 1) * logsPerPage;
-                const to = from + logsPerPage - 1;
-                query = query.range(from, to);
-
+                // Fetch all data (no pagination yet, since we need to filter client-side)
                 const { data, error, count } = await query;
 
                 if (error) throw error;
 
                 logsCurrentData = data || [];
 
-                if (!logsCurrentData || logsCurrentData.length === 0) {
+                // Apply search filter client-side
+                if (logsSearchTerm) {
+                    const searchTerm = logsSearchTerm.toLowerCase();
+                    logsCurrentData = logsCurrentData.filter(log => {
+                        const origin = (log.origin || '').toLowerCase();
+                        const functionName = (log.function_name || '').toLowerCase();
+                        const userAgent = (log.user_agent || '').toLowerCase();
+                        return origin.includes(searchTerm) ||
+                               functionName.includes(searchTerm) ||
+                               userAgent.includes(searchTerm);
+                    });
+                }
+
+                // Apply pagination client-side after filtering
+                const from = (logsPage - 1) * logsPerPage;
+                const to = from + logsPerPage;
+                const paginatedData = logsCurrentData.slice(from, to);
+
+                if (!paginatedData || paginatedData.length === 0) {
                     tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--muted);">No logs found.</td></tr>';
                     document.getElementById('logsPageInfo').textContent = 'Page 1';
                     document.getElementById('logsPrevBtn').disabled = true;
@@ -6249,7 +6265,7 @@ print(response.json())`;
                     return;
                 }
 
-                tableBody.innerHTML = logsCurrentData.map(log => {
+                tableBody.innerHTML = paginatedData.map(log => {
                     const time = new Date(log.request_timestamp).toLocaleString();
                     const isTerminalRequest = isTerminal(log.user_agent);
                     const origin = isTerminalRequest ? 'Terminal' : (extractDomain(log.origin) || 'Unknown');
@@ -6269,12 +6285,8 @@ print(response.json())`;
                     `;
                 }).join('');
 
-                if (!logsCurrentData || logsCurrentData.length === 0) {
-                    tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--muted);">No logs found.</td></tr>';
-                }
-
-                // Update pagination
-                const totalPages = Math.ceil((count || 0) / logsPerPage);
+                // Update pagination (use filtered data length)
+                const totalPages = Math.ceil(logsCurrentData.length / logsPerPage);
                 document.getElementById('logsPageInfo').textContent = `Page ${logsPage} of ${totalPages}`;
                 document.getElementById('logsPrevBtn').disabled = logsPage === 1;
                 document.getElementById('logsNextBtn').disabled = logsPage >= totalPages;
@@ -7026,6 +7038,17 @@ print(response.json())`;
                 logsFilterKey = e.target.value;
                 logsPage = 1;
                 loadLogs();
+            });
+
+            // Logs search
+            let searchTimeout;
+            document.getElementById('logsSearchInput').addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    logsSearchTerm = e.target.value;
+                    logsPage = 1;
+                    loadLogs();
+                }, 300);
             });
 
             // Logs pagination
