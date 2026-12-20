@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
     is_active BOOLEAN DEFAULT true,
     restriction_mode TEXT DEFAULT 'unrestricted' CHECK (restriction_mode IN ('unrestricted', 'restricted')),
     allowed_origins TEXT[],
+    allowed_ips TEXT[],
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     last_used_at TIMESTAMP WITH TIME ZONE,
     request_count INTEGER DEFAULT 0
@@ -158,6 +159,17 @@ BEGIN
         WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'purchase_amount'
     ) THEN
         ALTER TABLE public.user_preferences ADD COLUMN purchase_amount NUMERIC DEFAULT 10;
+    END IF;
+END $$;
+
+-- allowed_ips on api_keys
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'api_keys' AND column_name = 'allowed_ips'
+    ) THEN
+        ALTER TABLE public.api_keys ADD COLUMN allowed_ips TEXT[];
     END IF;
 END $$;
 

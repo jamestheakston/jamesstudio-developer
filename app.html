@@ -1975,6 +1975,480 @@
         .maintenance-banner button:hover {
             opacity: 0.9;
         }
+
+        /* Key name display */
+        .key-name-display {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 120px;
+        }
+
+        .key-name-text {
+            font-weight: 500;
+            color: var(--fg);
+        }
+
+        .key-name-edit-btn {
+            padding: 4px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: var(--muted);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+        }
+
+        .key-name-edit-btn:hover {
+            color: var(--fg);
+            background: var(--bg-soft);
+        }
+
+        .key-name-edit-btn i {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Last used badge */
+        .key-last-used {
+            font-size: 12px;
+            color: var(--muted);
+            padding: 4px 8px;
+            background: var(--bg-soft);
+            border-radius: 6px;
+        }
+
+        /* Unused badge */
+        .key-unused-badge {
+            font-size: 11px;
+            color: #f59e0b;
+            padding: 2px 6px;
+            background: rgba(245, 158, 11, 0.1);
+            border-radius: 4px;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        /* Logs section */
+        .logs-filters {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .logs-filter {
+            padding: 8px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--fg);
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .logs-filter:hover {
+            border-color: var(--faint);
+        }
+
+        .logs-filter.active {
+            background: var(--accent-tint);
+            color: var(--accent-ink);
+            border-color: var(--accent);
+        }
+
+        .logs-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .logs-table th {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid var(--line);
+            color: var(--muted);
+            font-weight: 500;
+            font-size: 12px;
+        }
+
+        .logs-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .logs-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .logs-table tr:hover {
+            background: var(--bg-soft);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .status-badge.success {
+            background: var(--accent-tint);
+            color: var(--accent-ink);
+        }
+
+        .status-badge.error {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        .logs-row-expandable {
+            cursor: pointer;
+        }
+
+        .logs-details {
+            display: none;
+            background: var(--bg-soft);
+            padding: 12px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .logs-details.open {
+            display: block;
+        }
+
+        .logs-pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .logs-pagination button {
+            padding: 8px 16px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--fg);
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .logs-pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Date range picker */
+        .date-range-picker {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .date-range-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .date-range-btn:hover {
+            border-color: var(--faint);
+        }
+
+        .date-range-btn.active {
+            background: var(--accent-tint);
+            color: var(--accent-ink);
+            border-color: var(--accent);
+        }
+
+        /* Error breakdown card */
+        .error-breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .error-breakdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .error-code {
+            font-family: monospace;
+            font-size: 13px;
+            color: var(--fg);
+        }
+
+        .error-count {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        /* Usage per key card */
+        .usage-per-key-item {
+            margin-bottom: 12px;
+        }
+
+        .usage-per-key-name {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .usage-per-key-bar {
+            height: 8px;
+            background: var(--line);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .usage-per-key-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        /* CSV export button */
+        .csv-export-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--fg);
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .csv-export-btn:hover {
+            border-color: var(--faint);
+        }
+
+        .csv-export-btn i {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* First-run checklist */
+        .first-run-checklist {
+            background: var(--accent-tint);
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .first-run-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--accent-ink);
+            margin-bottom: 16px;
+        }
+
+        .first-run-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+        }
+
+        .first-run-item i {
+            width: 20px;
+            height: 20px;
+            color: var(--accent);
+        }
+
+        .first-run-item.completed i {
+            color: var(--accent);
+        }
+
+        .first-run-item.pending i {
+            color: var(--muted);
+        }
+
+        .first-run-text {
+            font-size: 14px;
+            color: var(--fg);
+        }
+
+        .first-run-item.completed .first-run-text {
+            text-decoration: line-through;
+            color: var(--muted);
+        }
+
+        /* Changelog modal */
+        .changelog-version {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--fg);
+            margin-bottom: 4px;
+        }
+
+        .changelog-date {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 16px;
+        }
+
+        .changelog-bullets {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .changelog-bullets li {
+            padding: 8px 0;
+            border-bottom: 1px solid var(--line);
+            font-size: 14px;
+            color: var(--fg);
+        }
+
+        .changelog-bullets li:last-child {
+            border-bottom: none;
+        }
+
+        .changelog-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            margin-left: 8px;
+        }
+
+        /* Theme toggle */
+        .theme-toggle {
+            padding: 8px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--card);
+            cursor: pointer;
+            color: var(--fg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--faint);
+        }
+
+        .theme-toggle i {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Key age badge */
+        .key-age-badge {
+            font-size: 11px;
+            color: var(--muted);
+            padding: 2px 6px;
+            background: var(--bg-soft);
+            border-radius: 4px;
+        }
+
+        .key-age-badge.rotate {
+            color: #f59e0b;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        /* Usage alert banner */
+        .usage-alert-banner {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .usage-alert-banner.critical {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .usage-alert-content {
+            flex: 1;
+        }
+
+        .usage-alert-title {
+            font-weight: 600;
+            color: var(--fg);
+            margin-bottom: 4px;
+        }
+
+        .usage-alert-message {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .usage-alert-dismiss {
+            padding: 6px 12px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--card);
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* IP allowlist modal */
+        .ip-allowlist-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 13px;
+            background: var(--card);
+            color: var(--fg);
+            resize: vertical;
+        }
+
+        .ip-allowlist-hint {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 8px;
+        }
+
+        /* Docs link in sidebar */
+        .docs-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            color: var(--muted);
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .docs-link:hover {
+            background: var(--bg-soft);
+            color: var(--fg);
+        }
+
+        .docs-link i {
+            width: 16px;
+            height: 16px;
+        }
     </style>
 </head>
 <body>
@@ -2003,6 +2477,7 @@
             <a class="brand" href="index.html"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
             <div class="nav-right">
                 <button class="mobile-menu-btn" id="mobileMenuBtn"><i data-lucide="menu"></i></button>
+                <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"><i data-lucide="sun"></i></button>
                 <span id="userEmail" style="font-size: 14px; color: var(--muted);"></span>
                 <button class="btn btn-sm" id="headerSignOutBtn">Sign out</button>
             </div>
@@ -2017,9 +2492,11 @@
                 <div class="sidebar-item active" data-section="api-keys">API Keys</div>
                 <div class="sidebar-item" data-section="test">Test</div>
                 <div class="sidebar-item" data-section="analytics">Analytics</div>
+                <div class="sidebar-item" data-section="logs">Logs</div>
                 <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
                 <div class="sidebar-item" id="accountBtn" data-section="account">Account</div>
                 <div class="sidebar-item" id="olderVersionsBtn">Older Versions</div>
+                <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link"><i data-lucide="book"></i> Documentation</a>
             </aside>
 
             <main class="main-content">
@@ -2029,6 +2506,14 @@
                         <button class="generate-btn" id="generateKeyBtn"><i data-lucide="plus" style="width:16px;height:16px;"></i> Generate API key</button>
                     </div>
                     <p style="color: var(--muted); margin-bottom: 24px;">Manage your API keys for accessing the James Studio API.</p>
+
+                    <div class="usage-alert-banner" id="usageAlertBanner" style="display: none;">
+                        <div class="usage-alert-content">
+                            <div class="usage-alert-title" id="usageAlertTitle">Usage Alert</div>
+                            <div class="usage-alert-message" id="usageAlertMessage"></div>
+                        </div>
+                        <button class="usage-alert-dismiss" id="dismissUsageAlert">Dismiss</button>
+                    </div>
 
                     <div class="keys-tabs">
                         <button class="keys-tab active" data-tab="active">Active</button>
@@ -2154,8 +2639,15 @@
                 <div class="section" id="section-analytics">
                     <div class="section-header">
                         <h1 class="section-title">Analytics</h1>
+                        <button class="csv-export-btn" id="exportAnalyticsBtn"><i data-lucide="download"></i> Export CSV</button>
                     </div>
                     <p style="color: var(--muted); margin-bottom: 24px;">View your API usage analytics and performance metrics.</p>
+
+                    <div class="date-range-picker">
+                        <button class="date-range-btn active" data-range="7">Last 7 days</button>
+                        <button class="date-range-btn" data-range="30">Last 30 days</button>
+                        <button class="date-range-btn" data-range="month">This month</button>
+                    </div>
 
                     <div class="analytics-grid">
                         <div class="analytics-card">
@@ -2177,7 +2669,7 @@
                     </div>
 
                     <div class="analytics-section">
-                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px;">Usage Over Time (Last 7 Days)</h3>
+                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px;">Usage Over Time (<span id="usageChartTitle"></span>Last 7 days</span>)</h3>
                         <div class="chart-container" id="usageChart">
                             <canvas id="usageChartCanvas"></canvas>
                         </div>
@@ -2193,7 +2685,67 @@
                         <div class="peak-times-list" id="peakTimesList"></div>
                     </div>
 
+                    <div class="analytics-section">
+                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px;">Error Breakdown</h3>
+                        <div class="error-breakdown" id="errorBreakdown"></div>
+                    </div>
+
+                    <div class="analytics-section">
+                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px;">Usage Per Key</h3>
+                        <div class="usage-per-key" id="usagePerKey"></div>
+                    </div>
+
                     <p style="color: var(--muted); font-size: 12px; margin-top: 16px;">Analytics data is updated in real-time as you use the API.</p>
+                </div>
+
+                <div class="section" id="section-logs">
+                    <div class="section-header">
+                        <h1 class="section-title">Request Logs</h1>
+                        <button class="csv-export-btn" id="exportLogsBtn"><i data-lucide="download"></i> Export CSV</button>
+                    </div>
+                    <p style="color: var(--muted); margin-bottom: 24px;">View your API request history and details.</p>
+
+                    <div class="logs-filters">
+                        <button class="logs-filter active" data-filter="status" data-value="all">All Status</button>
+                        <button class="logs-filter" data-filter="status" data-value="success">Success</button>
+                        <button class="logs-filter" data-filter="status" data-value="error">Error</button>
+                        <select class="logs-filter" id="logsEndpointFilter" style="min-width: 150px;">
+                            <option value="">All Endpoints</option>
+                            <option value="hello_world">hello_world</option>
+                            <option value="get_reviews">get_reviews</option>
+                            <option value="get_review">get_review</option>
+                            <option value="get_projects">get_projects</option>
+                            <option value="get_project">get_project</option>
+                            <option value="submit_form">submit_form</option>
+                            <option value="ai_chat">ai_chat</option>
+                        </select>
+                        <select class="logs-filter" id="logsKeyFilter" style="min-width: 150px;">
+                            <option value="">All Keys</option>
+                        </select>
+                    </div>
+
+                    <div class="logs-table-container">
+                        <table class="logs-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Endpoint</th>
+                                    <th>Status</th>
+                                    <th>Error Code</th>
+                                    <th>Response Time</th>
+                                    <th>Origin</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logsTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="logs-pagination">
+                        <button id="logsPrevBtn" disabled>Previous</button>
+                        <span id="logsPageInfo" style="color: var(--muted); font-size: 13px;">Page 1</span>
+                        <button id="logsNextBtn" disabled>Next</button>
+                    </div>
                 </div>
 
                 <div class="section" id="section-account">
@@ -2305,9 +2857,12 @@
         <div class="sidebar-label">Overview</div>
         <div class="sidebar-item" onclick="navigateToSection('api-keys'); closeMobileSidebar();">API Keys</div>
         <div class="sidebar-item" onclick="navigateToSection('test'); closeMobileSidebar();">Test</div>
+        <div class="sidebar-item" onclick="navigateToSection('analytics'); closeMobileSidebar();">Analytics</div>
+        <div class="sidebar-item" onclick="navigateToSection('logs'); closeMobileSidebar();">Logs</div>
         <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
         <div class="sidebar-item" onclick="navigateToSection('account'); closeMobileSidebar();">Account</div>
         <div class="sidebar-item" id="mobileOlderVersionsBtn">Older Versions</div>
+        <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link"><i data-lucide="book"></i> Documentation</a>
     </div>
 
     <div class="modal-overlay" id="modalOverlay">
@@ -2340,6 +2895,23 @@
                     <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Refresh
                 </button>
                 <button class="modal-btn modal-btn-primary" onclick="hideExternalConnectionsModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="modal-overlay" id="renameKeyModal">
+        <div class="modal">
+            <div class="modal-title">Rename API Key</div>
+            <div class="modal-message">Give your API key a memorable name to help you identify it.</div>
+            <div style="margin-bottom: 16px;">
+                <label style="font-size: 13px; color: var(--muted); margin-bottom: 8px; display: block;">Key Name</label>
+                <input type="text" id="renameKeyInput" style="width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--sans); font-size: 14px;" placeholder="e.g., Production Key" maxlength="40">
+                <p style="font-size: 12px; color: var(--muted); margin-top: 4px;">1-40 characters</p>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideRenameKeyModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveKeyName()">Save</button>
             </div>
         </div>
     </div>
@@ -2555,6 +3127,19 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="ipAllowlistModal">
+        <div class="modal">
+            <div class="modal-title">Allowed IPs</div>
+            <div class="modal-message">Configure IP addresses or CIDR ranges that are allowed to use this API key. One per line. Example: 192.168.1.1, 10.0.0.0/24</div>
+            <textarea id="ipAllowlistInput" class="ip-allowlist-textarea" placeholder="192.168.1.1&#10;10.0.0.0/24&#10;2001:db8::1"></textarea>
+            <p class="ip-allowlist-hint">IP rules only apply once enforced by the API backend. This setting cannot enforce restrictions from the dashboard.</p>
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideIpAllowlistModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveIpAllowlist()">Save</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="dontRecognizeModal">
         <div class="modal">
             <div class="modal-title">Don't recognize a connection?</div>
@@ -2598,6 +3183,49 @@
         const supabaseUrl = 'https://pkqkqijmohbvfxxnzhyy.supabase.co';
         const supabaseKey = 'sb_publishable_Raqakv5Z4U8Wr7zmzIvLDA_TsnBSFyS';
         const SupabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+        // Changelog data
+        const changelog = [
+            {
+                version: '1.2.0',
+                date: '2025-01-15',
+                bullets: [
+                    'Added Request Logs with filtering and pagination',
+                    'Added key name editing',
+                    'Added last used tracking',
+                    'Added analytics date range picker',
+                    'Added error breakdown and usage per key charts',
+                    'Added CSV export for logs and analytics',
+                    'Added usage alerts at 80% and 100%',
+                    'Added key age tracking and rotation reminders',
+                    'Added IP allowlist configuration',
+                    'Added theme toggle (light/dark mode)',
+                    'Added first-run checklist',
+                    'Added docs link in sidebar',
+                    'Added changelog panel'
+                ]
+            },
+            {
+                version: '1.1.0',
+                date: '2025-01-01',
+                bullets: [
+                    'Added auto-purchase extra credit feature',
+                    'Added DDOS attack usage renewal',
+                    'Added analytics section with charts',
+                    'Added external connections view'
+                ]
+            },
+            {
+                version: '1.0.0',
+                date: '2024-12-01',
+                bullets: [
+                    'Initial release',
+                    'API key management',
+                    'Usage tracking',
+                    'Account settings'
+                ]
+            }
+        ];
 
         // Cache for user and keys
         let cachedUser = null;
@@ -2779,17 +3407,30 @@
                     const maskedKey = escapeHtml(key.key_value.substring(0, 10) + '••••••••••••••');
                     const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
                     const timeAgo = getTimeAgo(key.created_at);
+                    const keyName = key.key_name || 'API Key';
+                    const lastUsed = key.last_used_at ? getTimeAgo(key.last_used_at) : 'Never used';
+                    const keyAge = Math.floor((Date.now() - new Date(key.created_at)) / (1000 * 60 * 60 * 24));
+                    const isOld = keyAge > 90;
                     const restrictionMode = key.restriction_mode || 'unrestricted';
                     const allowedOrigins = key.allowed_origins || [];
                     const originsDisplay = allowedOrigins.length > 0 ? allowedOrigins.map(escapeHtml).join(', ') : 'None';
+                    const allowedIps = key.allowed_ips || [];
+                    const ipsDisplay = allowedIps.length > 0 ? allowedIps.map(escapeHtml).join(', ') : 'None';
 
                     return `
                         <div class="key-item" data-key-id="${escapeHtml(key.id)}">
                             <div class="key-dot" style="background: ${key.is_active ? 'var(--accent)' : 'var(--faint)'};"></div>
                             <div class="key-code" data-full-key="${escapeHtml(key.key_value)}">${maskedKey}</div>
+                            <div class="key-name-display">
+                                <span class="key-name-text">${escapeHtml(keyName)}</span>
+                                <button class="key-name-edit-btn" data-action="rename-key" data-key-id="${escapeHtml(key.id)}" data-key-name="${escapeHtml(keyName)}" data-tooltip="Rename key" tabindex="0" aria-label="Rename key"><i data-lucide="edit-2"></i></button>
+                            </div>
                             <div style="display: flex; align-items: center; gap: 6px;">
                                 <span class="key-badge">${escapeHtml(key.key_type)}</span>
                                 <button class="key-type-edit-btn" data-action="edit-type" data-key-id="${escapeHtml(key.id)}" data-key-type="${escapeHtml(key.key_type)}" data-tooltip="Edit key type" tabindex="0" aria-label="Edit key type"><i data-lucide="edit-2" style="width:12px;height:12px;"></i></button>
+                                <span class="key-last-used">${escapeHtml(lastUsed)}</span>
+                                ${isOld ? '<span class="key-unused-badge rotate">Consider rotating</span>' : ''}
+                                <span class="key-age-badge ${isOld ? 'rotate' : ''}">${keyAge}d old</span>
                             </div>
                             <span class="key-date">Created ${timeAgo}</span>
                             <div class="key-actions-row">
@@ -2813,6 +3454,8 @@
                                     <button class="key-restriction-mode ${restrictionMode === 'restricted' ? 'active' : ''}" data-action="set-restriction" data-key-id="${escapeHtml(key.id)}" data-mode="restricted">Restricted</button>
                                 </div>
                                 ${restrictionMode === 'restricted' ? `<div class="key-allowed-domains">Allowed: ${originsDisplay}</div>` : ''}
+                                <div class="key-allowed-domains">Allowed IPs: ${ipsDisplay}</div>
+                                <button class="key-action-btn" style="margin-top: 8px;" data-action="edit-ips" data-key-id="${escapeHtml(key.id)}" data-ips="${escapeHtml(allowedIps.join(','))}" data-tooltip="Edit allowed IPs" tabindex="0" aria-label="Edit allowed IPs"><i data-lucide="shield"></i> Edit IPs</button>
                             </div>
                             ` : ''}
                         </div>
@@ -2844,6 +3487,22 @@
                     document.getElementById('keyDropdownText').textContent = `${maskedKey} (${firstKey.key_type})`;
                     document.getElementById('keyDropdownMenu').dataset.selectedKey = firstKey.key_value;
                 }
+
+                // Populate logs key filter
+                const logsKeyFilter = document.getElementById('logsKeyFilter');
+                if (logsKeyFilter) {
+                    logsKeyFilter.innerHTML = '<option value="">All Keys</option>';
+                    keys.forEach(key => {
+                        const maskedKey = escapeHtml(key.key_value.substring(0, 10) + '•••••••••••••••');
+                        const option = document.createElement('option');
+                        option.value = key.id;
+                        option.textContent = `${maskedKey} (${key.key_name || 'API Key'})`;
+                        logsKeyFilter.appendChild(option);
+                    });
+                }
+
+                // Check first-run checklist
+                checkFirstRunChecklist();
 
                 // Load usage stats from api_usage table (accurate count)
                 await loadUsageFromTable();
@@ -2945,6 +3604,9 @@
 
                 // Check for high request volume
                 checkHighRequestVolume();
+
+                // Check usage alerts
+                checkUsageAlerts();
             } catch (error) {
                 console.error('Error loading usage from table:', error);
                 if (isNetworkError(error)) {
@@ -3375,6 +4037,11 @@
                 if (section === 'analytics') {
                     loadAnalytics();
                 }
+
+                // Load logs if switching to logs section
+                if (section === 'logs') {
+                    loadLogs();
+                }
             });
         });
 
@@ -3392,12 +4059,14 @@
                     const createdDate = new Date(cachedUser.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
                     document.getElementById('accountCreated').textContent = createdDate;
 
-                    // Load usage count from cached keys
-                    const totalUsage = cachedKeys.reduce((sum, key) => sum + (key.request_count || 0), 0);
-                    if (totalUsage === 0) {
-                        document.getElementById('accountUsageCount').textContent = 'Please check API keys tab';
-                    } else {
-                        document.getElementById('accountUsageCount').textContent = totalUsage.toLocaleString();
+                    // Load usage count from monthly api_usage table via RPC
+                    const { data: usageData, error: usageError } = await SupabaseClient.rpc('check_monthly_usage', { p_user_id: cachedUser.id });
+                    if (!usageError && usageData !== null) {
+                        if (usageData === 0) {
+                            document.getElementById('accountUsageCount').textContent = 'Please check API keys tab';
+                        } else {
+                            document.getElementById('accountUsageCount').textContent = usageData.toLocaleString();
+                        }
                     }
 
                     // Load auto-block setting from database
@@ -3477,7 +4146,8 @@
                     showToast('Settings saved', 'Auto-purchase disabled');
                 } catch (error) {
                     console.error('Error saving preference:', error);
-                    e.target.checked = !e.target.checked;
+                    // Reload correct state from database
+                    loadAccountInfo();
                 }
             }
         });
@@ -3526,9 +4196,10 @@
 
         function hideAutoPurchaseModal() {
             document.getElementById('autoPurchaseModal').classList.remove('active');
-            // Revert toggle if cancelled
-            document.getElementById('autoPurchaseToggle').checked = false;
-            // Reset steps and clear timers
+            clearBankConnectionTimers();
+            // Revert toggle to match current database state
+            loadAccountInfo();
+            // Reset steps
             goToAutoPurchaseStep1();
         }
 
@@ -3536,6 +4207,7 @@
         let bankConnectionTimers = {
             progressInterval: null,
             messageInterval: null,
+            spinnerTimeout: null,
             dotTimeout: null
         };
 
@@ -3617,8 +4289,12 @@
                 bankConnectionTimers.progressInterval = null;
             }
             if (bankConnectionTimers.messageInterval) {
-                clearInterval(bankConnectionTimers.messageInterval);
+                clearTimeout(bankConnectionTimers.messageInterval);
                 bankConnectionTimers.messageInterval = null;
+            }
+            if (bankConnectionTimers.spinnerTimeout) {
+                clearTimeout(bankConnectionTimers.spinnerTimeout);
+                bankConnectionTimers.spinnerTimeout = null;
             }
             if (bankConnectionTimers.dotTimeout) {
                 clearTimeout(bankConnectionTimers.dotTimeout);
@@ -3669,14 +4345,14 @@
                     }
                 }
             }
-            
+
             // Start checklist animation after spinner runs
-            setTimeout(() => {
+            bankConnectionTimers.spinnerTimeout = setTimeout(() => {
                 spinner.style.display = 'none';
                 checklist.style.display = 'flex';
                 bankConnectionTimers.messageInterval = setTimeout(completeNextStep, stepDuration);
             }, 1000);
-            
+
             // Animate progress bar in parallel
             let progressValue = 0;
             const progressStep = 100 / ((totalSteps * stepDuration + 1000) / 20);
@@ -4563,19 +5239,10 @@
 
             if (confirmed) {
                 try {
-                    const { data: keys } = await SupabaseClient
-                        .from('api_keys')
-                        .select('id')
-                        .eq('user_id', cachedUser.id);
-
-                    if (!keys || keys.length === 0) return;
-
-                    const keyIds = keys.map(k => k.id);
-
                     const { data: usage } = await SupabaseClient
                         .from('api_usage')
                         .select('origin')
-                        .in('api_key_id', keyIds)
+                        .eq('user_id', cachedUser.id)
                         .limit(100);
 
                     if (!usage || usage.length === 0) return;
@@ -4677,6 +5344,10 @@
                 setKeyRestriction(keyId, mode);
             } else if (action === 'edit-type') {
                 showEditKeyTypeModal(keyId, keyType);
+            } else if (action === 'rename-key') {
+                showRenameKeyModal(keyId, btn.dataset.keyName);
+            } else if (action === 'edit-ips') {
+                showIpAllowlistModal(keyId, btn.dataset.ips);
             }
         });
 
@@ -4797,6 +5468,567 @@
             currentEditingKeyId = null;
         }
 
+        // Rename key modal
+        let currentRenamingKeyId = null;
+
+        function showRenameKeyModal(keyId, currentName) {
+            currentRenamingKeyId = keyId;
+            document.getElementById('renameKeyInput').value = currentName;
+            document.getElementById('renameKeyModal').classList.add('active');
+        }
+
+        function hideRenameKeyModal() {
+            document.getElementById('renameKeyModal').classList.remove('active');
+            currentRenamingKeyId = null;
+        }
+
+        async function saveKeyName() {
+            const newName = document.getElementById('renameKeyInput').value.trim();
+            if (!newName || newName.length < 1 || newName.length > 40) {
+                showModal('Invalid Name', 'Key name must be 1-40 characters.');
+                return;
+            }
+
+            try {
+                const { error } = await SupabaseClient
+                    .from('api_keys')
+                    .update({ key_name: newName })
+                    .eq('id', currentRenamingKeyId);
+
+                if (error) throw error;
+
+                showToast('Key Renamed', 'API key name has been updated.');
+                hideRenameKeyModal();
+                loadApiKeys();
+            } catch (error) {
+                console.error('Error renaming key:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    showModal('Error', 'Failed to rename key. Please try again.');
+                }
+            }
+        }
+
+        // IP allowlist modal
+        let currentEditingIpKeyId = null;
+
+        function showIpAllowlistModal(keyId, currentIps) {
+            currentEditingIpKeyId = keyId;
+            document.getElementById('ipAllowlistInput').value = currentIps || '';
+            document.getElementById('ipAllowlistModal').classList.add('active');
+        }
+
+        function hideIpAllowlistModal() {
+            document.getElementById('ipAllowlistModal').classList.remove('active');
+            currentEditingIpKeyId = null;
+        }
+
+        async function saveIpAllowlist() {
+            const input = document.getElementById('ipAllowlistInput').value;
+            const ips = input.split('\n').map(ip => ip.trim()).filter(ip => ip.length > 0);
+
+            // Validate IPs
+            const ipRegex = /^(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,3})?$|^[0-9a-fA-F:]{0,4}(?::[0-9a-fA-F:]{0,4}){0,6}(?:\/\d{1,3})?$/;
+            for (const ip of ips) {
+                if (!ipRegex.test(ip)) {
+                    showModal('Invalid IP', `"${escapeHtml(ip)}" is not a valid IPv4, IPv6, or CIDR address.`);
+                    return;
+                }
+            }
+
+            try {
+                const { error } = await SupabaseClient
+                    .from('api_keys')
+                    .update({ allowed_ips: ips })
+                    .eq('id', currentEditingIpKeyId);
+
+                if (error) throw error;
+
+                showToast('IP Allowlist Updated', 'Allowed IPs have been saved.');
+                hideIpAllowlistModal();
+                loadApiKeys();
+            } catch (error) {
+                console.error('Error saving IP allowlist:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    showModal('Error', 'Failed to save IP allowlist. Please try again.');
+                }
+            }
+        }
+
+        // Theme toggle
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (savedTheme === 'light' || savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            } else if (prefersDark) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+
+            updateThemeIcon();
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon();
+            
+            // Redraw chart if it exists
+            const canvas = document.getElementById('usageChartCanvas');
+            if (canvas) {
+                loadAnalyticsData();
+            }
+        }
+
+        function updateThemeIcon() {
+            const theme = document.documentElement.getAttribute('data-theme') || 'light';
+            const icon = document.querySelector('#themeToggle i');
+            if (icon) {
+                icon.setAttribute('data-lucide', theme === 'dark' ? 'sun' : 'moon');
+                lucide.createIcons();
+            }
+        }
+
+        // Usage alerts
+        function checkUsageAlerts() {
+            const now = new Date();
+            const yearMonth = `${now.getFullYear()}-${now.getMonth()}`;
+            const dismissedKey = `usage_alert_dismissed_${yearMonth}`;
+            const alreadyDismissed = localStorage.getItem(dismissedKey);
+
+            if (alreadyDismissed) return;
+
+            const usageCount = parseInt(document.getElementById('usageCount').textContent.replace(/,/g, '')) || 0;
+            const autoBlockEnabled = document.getElementById('autoBlockToggle')?.checked;
+            const autoPurchaseEnabled = document.getElementById('autoPurchaseToggle')?.checked;
+
+            const banner = document.getElementById('usageAlertBanner');
+            const title = document.getElementById('usageAlertTitle');
+            const message = document.getElementById('usageAlertMessage');
+
+            if (usageCount >= 10000) {
+                banner.style.display = 'flex';
+                banner.classList.add('critical');
+                title.textContent = 'Usage Limit Reached';
+                
+                if (autoBlockEnabled) {
+                    message.textContent = 'You have reached 10,000 requests. Auto-block is enabled - requests will be blocked.';
+                } else if (autoPurchaseEnabled) {
+                    message.textContent = 'You have reached 10,000 requests. Auto-purchase will add extra credit when needed.';
+                } else {
+                    message.textContent = 'You have reached 10,000 requests. Enable auto-purchase in Account settings to automatically add extra credit.';
+                }
+            } else if (usageCount >= 8000) {
+                banner.style.display = 'flex';
+                banner.classList.remove('critical');
+                title.textContent = 'Usage Warning';
+                message.textContent = `You have used ${usageCount.toLocaleString()} of 10,000 requests (80%). Consider enabling auto-purchase in Account settings.`;
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+
+        function dismissUsageAlert() {
+            const now = new Date();
+            const yearMonth = `${now.getFullYear()}-${now.getMonth()}`;
+            const dismissedKey = `usage_alert_dismissed_${yearMonth}`;
+            localStorage.setItem(dismissedKey, 'true');
+            document.getElementById('usageAlertBanner').style.display = 'none';
+        }
+
+        // Logs functionality
+        let logsPage = 1;
+        let logsPerPage = 25;
+        let logsFilterStatus = 'all';
+        let logsFilterEndpoint = '';
+        let logsFilterKey = '';
+        let logsCurrentData = [];
+
+        async function loadLogs() {
+            const tableBody = document.getElementById('logsTableBody');
+            tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--muted);">Loading...</td></tr>';
+
+            try {
+                let query = SupabaseClient
+                    .from('api_usage')
+                    .select('*')
+                    .eq('user_id', cachedUser.id)
+                    .order('request_timestamp', { ascending: false });
+
+                // Apply filters
+                if (logsFilterStatus === 'success') {
+                    query = query.eq('status', 'success');
+                } else if (logsFilterStatus === 'error') {
+                    query = query.eq('status', 'error');
+                }
+
+                if (logsFilterEndpoint) {
+                    query = query.eq('function_name', logsFilterEndpoint);
+                }
+
+                if (logsFilterKey) {
+                    query = query.eq('api_key_id', logsFilterKey);
+                }
+
+                // Apply pagination
+                const from = (logsPage - 1) * logsPerPage;
+                const to = from + logsPerPage - 1;
+                query = query.range(from, to);
+
+                const { data, error, count } = await query;
+
+                if (error) throw error;
+
+                logsCurrentData = data || [];
+
+                if (!logsCurrentData || logsCurrentData.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--muted);">No logs found.</td></tr>';
+                    document.getElementById('logsPageInfo').textContent = 'Page 1';
+                    document.getElementById('logsPrevBtn').disabled = true;
+                    document.getElementById('logsNextBtn').disabled = true;
+                    return;
+                }
+
+                tableBody.innerHTML = logsCurrentData.map(log => {
+                    const time = new Date(log.request_timestamp).toLocaleString();
+                    const origin = extractDomain(log.origin) || 'Unknown';
+                    const statusClass = log.status === 'success' ? 'success' : 'error';
+                    const responseTime = log.response_time_ms ? `${log.response_time_ms}ms` : 'N/A';
+
+                    return `
+                        <tr class="logs-row-expandable" data-log-id="${escapeHtml(log.id)}">
+                            <td>${escapeHtml(time)}</td>
+                            <td><code style="font-size: 12px;">${escapeHtml(log.function_name)}</code></td>
+                            <td><span class="status-badge ${statusClass}">${escapeHtml(log.status)}</span></td>
+                            <td>${escapeHtml(log.error_code || '-')}</td>
+                            <td>${escapeHtml(responseTime)}</td>
+                            <td>${escapeHtml(origin)}</td>
+                        </tr>
+                        <tr class="logs-details" id="log-details-${escapeHtml(log.id)}">
+                            <td colspan="6">
+                                <div><strong>User Agent:</strong> ${escapeHtml(log.user_agent || 'N/A')}</div>
+                                <div><strong>Full Origin:</strong> ${escapeHtml(log.origin || 'N/A')}</div>
+                                <div><strong>Timestamp:</strong> ${escapeHtml(log.request_timestamp)}</div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                // Update pagination
+                const totalPages = Math.ceil((count || 0) / logsPerPage);
+                document.getElementById('logsPageInfo').textContent = `Page ${logsPage} of ${totalPages}`;
+                document.getElementById('logsPrevBtn').disabled = logsPage === 1;
+                document.getElementById('logsNextBtn').disabled = logsPage >= totalPages;
+
+                lucide.createIcons();
+            } catch (error) {
+                console.error('Error loading logs:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: #ef4444;">Failed to load logs.</td></tr>';
+                }
+            }
+        }
+
+        function exportLogsCSV() {
+            if (!logsCurrentData || logsCurrentData.length === 0) {
+                showModal('No Data', 'There are no logs to export.');
+                return;
+            }
+
+            const headers = ['Time', 'Endpoint', 'Status', 'Error Code', 'Response Time (ms)', 'Origin', 'User Agent'];
+            const rows = logsCurrentData.map(log => [
+                log.request_timestamp,
+                log.function_name,
+                log.status,
+                log.error_code || '',
+                log.response_time_ms || '',
+                log.origin || '',
+                log.user_agent || ''
+            ]);
+
+            // Escape CSV values
+            const escapeCSV = (val) => {
+                if (val === null || val === undefined) return '';
+                const str = String(val);
+                if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+                    return `"${str.replace(/"/g, '""')}"`;
+                }
+                return str;
+            };
+
+            const csvContent = [
+                headers.map(escapeCSV).join(','),
+                ...rows.map(row => row.map(escapeCSV).join(','))
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `api-logs-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showToast('Export Complete', 'Logs have been exported to CSV.');
+        }
+
+        // Analytics date range
+        let analyticsDateRange = 7; // days
+        let analyticsCurrentData = [];
+
+        async function loadAnalyticsData() {
+            try {
+                const now = new Date();
+                let startDate;
+
+                if (analyticsDateRange === 'month') {
+                    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                } else {
+                    startDate = new Date(now.getTime() - analyticsDateRange * 24 * 60 * 60 * 1000);
+                }
+
+                const startDateISO = startDate.toISOString();
+
+                const { data: requests, error } = await SupabaseClient
+                    .from('api_usage')
+                    .select('*')
+                    .eq('user_id', cachedUser.id)
+                    .gte('request_timestamp', startDateISO)
+                    .order('request_timestamp', { ascending: false });
+
+                if (error) throw error;
+
+                analyticsCurrentData = requests || [];
+                updateAnalyticsCards(analyticsCurrentData);
+                drawUsageChart(analyticsCurrentData, analyticsDateRange);
+                generateEndpointsList(analyticsCurrentData);
+                generatePeakTimesList(analyticsCurrentData);
+                generateErrorBreakdown(analyticsCurrentData);
+                generateUsagePerKey(analyticsCurrentData);
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                }
+            }
+        }
+
+        function updateAnalyticsCards(requests) {
+            const totalRequests = requests.length;
+            document.getElementById('analyticsTotalRequests').textContent = totalRequests.toLocaleString();
+
+            const responseTimes = requests.filter(r => r.response_time_ms).map(r => r.response_time_ms);
+            const avgResponseTime = responseTimes.length > 0
+                ? Math.round(responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length)
+                : 0;
+            document.getElementById('analyticsAvgResponseTime').textContent = avgResponseTime + 'ms';
+
+            const errors = requests.filter(r => r.status === 'error').length;
+            const errorRate = totalRequests > 0 ? ((errors / totalRequests) * 100).toFixed(1) : 0;
+            document.getElementById('analyticsErrorRate').textContent = errorRate + '%';
+            document.getElementById('analyticsSuccessRate').textContent = (100 - parseFloat(errorRate)).toFixed(1) + '%';
+        }
+
+        function generateErrorBreakdown(requests) {
+            const errorCounts = {};
+            requests.forEach(r => {
+                if (r.error_code) {
+                    errorCounts[r.error_code] = (errorCounts[r.error_code] || 0) + 1;
+                }
+            });
+
+            const container = document.getElementById('errorBreakdown');
+            if (Object.keys(errorCounts).length === 0) {
+                container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">No errors recorded.</p>';
+                return;
+            }
+
+            container.innerHTML = Object.entries(errorCounts)
+                .sort((a, b) => b[1] - a[1])
+                .map(([code, count]) => `
+                    <div class="error-breakdown-item">
+                        <span class="error-code">${escapeHtml(code)}</span>
+                        <span class="error-count">${count}x</span>
+                    </div>
+                `).join('');
+        }
+
+        function generateUsagePerKey(requests) {
+            const keyCounts = {};
+            requests.forEach(r => {
+                const keyId = r.api_key_id || 'deleted';
+                keyCounts[keyId] = (keyCounts[keyId] || 0) + 1;
+            });
+
+            const container = document.getElementById('usagePerKey');
+            if (Object.keys(keyCounts).length === 0) {
+                container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">No usage data yet.</p>';
+                return;
+            }
+
+            const maxCount = Math.max(...Object.values(keyCounts));
+
+            container.innerHTML = Object.entries(keyCounts)
+                .sort((a, b) => b[1] - a[1])
+                .map(([keyId, count]) => {
+                    const percentage = (count / maxCount) * 100;
+                    const displayName = keyId === 'deleted' ? 'Deleted key' : keyId.substring(0, 8) + '...';
+                    return `
+                        <div class="usage-per-key-item">
+                            <div class="usage-per-key-name">
+                                <span>${escapeHtml(displayName)}</span>
+                                <span>${count} requests</span>
+                            </div>
+                            <div class="usage-per-key-bar">
+                                <div class="usage-per-key-fill" style="width: ${percentage}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+        }
+
+        function exportAnalyticsCSV() {
+            if (!analyticsCurrentData || analyticsCurrentData.length === 0) {
+                showModal('No Data', 'There are no analytics to export.');
+                return;
+            }
+
+            const headers = ['Time', 'Endpoint', 'Status', 'Error Code', 'Response Time (ms)', 'Origin', 'User Agent'];
+            const rows = analyticsCurrentData.map(log => [
+                log.request_timestamp,
+                log.function_name,
+                log.status,
+                log.error_code || '',
+                log.response_time_ms || '',
+                log.origin || '',
+                log.user_agent || ''
+            ]);
+
+            const escapeCSV = (val) => {
+                if (val === null || val === undefined) return '';
+                const str = String(val);
+                if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+                    return `"${str.replace(/"/g, '""')}"`;
+                }
+                return str;
+            };
+
+            const csvContent = [
+                headers.map(escapeCSV).join(','),
+                ...rows.map(row => row.map(escapeCSV).join(','))
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `analytics-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showToast('Export Complete', 'Analytics have been exported to CSV.');
+        }
+
+        // First-run checklist
+        async function checkFirstRunChecklist() {
+            try {
+                const { data: keys } = await SupabaseClient
+                    .from('api_keys')
+                    .select('id, restriction_mode')
+                    .eq('user_id', cachedUser.id);
+
+                const { count: usageCount } = await SupabaseClient
+                    .from('api_usage')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('user_id', cachedUser.id);
+
+                const hasKeys = keys && keys.length > 0;
+                const hasUsage = usageCount > 0;
+                const hasRestrictedKey = keys && keys.some(k => k.restriction_mode === 'restricted');
+
+                const dismissed = localStorage.getItem('first_run_dismissed');
+                if (dismissed) return;
+
+                if (hasKeys && hasUsage && hasRestrictedKey) {
+                    localStorage.setItem('first_run_dismissed', 'true');
+                    return;
+                }
+
+                // Show checklist
+                const keysSection = document.getElementById('section-api-keys');
+                if (!keysSection) return;
+
+                const checklistHtml = `
+                    <div class="first-run-checklist">
+                        <div class="first-run-title">Getting Started</div>
+                        <div class="first-run-item ${hasKeys ? 'completed' : 'pending'}">
+                            <i data-lucide="${hasKeys ? 'check-circle' : 'circle'}"></i>
+                            <span class="first-run-text">Create an API key</span>
+                        </div>
+                        <div class="first-run-item ${hasUsage ? 'completed' : 'pending'}">
+                            <i data-lucide="${hasUsage ? 'check-circle' : 'circle'}"></i>
+                            <span class="first-run-text">Send a test request</span>
+                        </div>
+                        <div class="first-run-item ${hasRestrictedKey ? 'completed' : 'pending'}">
+                            <i data-lucide="${hasRestrictedKey ? 'check-circle' : 'circle'}"></i>
+                            <span class="first-run-text">Restrict your key</span>
+                        </div>
+                        <button class="key-action-btn" style="margin-top: 12px;" onclick="dismissFirstRun()">Dismiss</button>
+                    </div>
+                `;
+
+                const existingChecklist = keysSection.querySelector('.first-run-checklist');
+                if (existingChecklist) {
+                    existingChecklist.remove();
+                }
+
+                const header = keysSection.querySelector('.section-header');
+                header.insertAdjacentHTML('afterend', checklistHtml);
+                lucide.createIcons();
+            } catch (error) {
+                console.error('Error checking first-run checklist:', error);
+            }
+        }
+
+        function dismissFirstRun() {
+            localStorage.setItem('first_run_dismissed', 'true');
+            const checklist = document.querySelector('.first-run-checklist');
+            if (checklist) checklist.remove();
+        }
+
+        // Changelog
+        function showChangelog() {
+            const lastSeenVersion = localStorage.getItem('changelog_last_seen');
+            const latestVersion = changelog[0].version;
+
+            const content = changelog.map(entry => `
+                <div class="changelog-version">${escapeHtml(entry.version)}</div>
+                <div class="changelog-date">${escapeHtml(entry.date)}</div>
+                <ul class="changelog-bullets">
+                    ${entry.bullets.map(bullet => `<li>${escapeHtml(bullet)}</li>`).join('')}
+                </ul>
+            `).join('<hr style="border-color: var(--line); margin: 16px 0;">');
+
+            showModal(
+                `What's New${lastSeenVersion !== latestVersion ? ' <span class="changelog-dot"></span>' : ''}`,
+                content,
+                [{ label: 'Close', primary: true }]
+            );
+
+            localStorage.setItem('changelog_last_seen', latestVersion);
+        }
+
         async function saveKeyType() {
             const selectedType = document.getElementById('keyTypeDropdownText').textContent;
             
@@ -4887,62 +6119,11 @@
 
         // Load analytics data
         async function loadAnalytics() {
-            try {
-                if (!cachedUser) return;
-
-                // Get start of current month
-                const now = new Date();
-                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-                const startOfMonthISO = startOfMonth.toISOString();
-
-                // Get usage data for current month
-                const { data: usageData, error } = await SupabaseClient
-                    .from('api_usage')
-                    .select('*')
-                    .eq('user_id', cachedUser.id)
-                    .gte('request_timestamp', startOfMonthISO)
-                    .order('request_timestamp', { ascending: true });
-
-                if (error) throw error;
-
-                const requests = usageData || [];
-
-                // Calculate total requests
-                const totalRequests = requests.length;
-                document.getElementById('analyticsTotalRequests').textContent = totalRequests.toLocaleString();
-
-                // Calculate average response time
-                const responseTimes = requests.filter(r => r.response_time_ms).map(r => r.response_time_ms);
-                const avgResponseTime = responseTimes.length > 0
-                    ? Math.round(responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length)
-                    : 0;
-                document.getElementById('analyticsAvgResponseTime').textContent = avgResponseTime + 'ms';
-
-                // Calculate error rate
-                const errors = requests.filter(r => r.status === 'error').length;
-                const errorRate = totalRequests > 0 ? ((errors / totalRequests) * 100).toFixed(1) : 0;
-                document.getElementById('analyticsErrorRate').textContent = errorRate + '%';
-                document.getElementById('analyticsSuccessRate').textContent = (100 - parseFloat(errorRate)).toFixed(1) + '%';
-
-                // Generate usage chart (last 7 days)
-                drawUsageChart(requests);
-
-                // Generate most used endpoints
-                generateEndpointsList(requests);
-
-                // Generate peak usage times
-                generatePeakTimesList(requests);
-
-            } catch (error) {
-                console.error('Error loading analytics:', error);
-                if (isNetworkError(error)) {
-                    showDatabaseMaintenanceModal();
-                }
-            }
+            await loadAnalyticsData();
         }
 
         // Draw usage chart
-        function drawUsageChart(requests) {
+        function drawUsageChart(requests, dateRange = 7) {
             const canvas = document.getElementById('usageChartCanvas');
             if (!canvas) return;
 
@@ -4951,10 +6132,25 @@
             canvas.width = container.clientWidth;
             canvas.height = container.clientHeight;
 
-            // Get last 7 days
+            // Get CSS colors for current theme
+            const computedStyle = getComputedStyle(document.documentElement);
+            const accentColor = computedStyle.getPropertyValue('--accent').trim();
+            const accentTint = computedStyle.getPropertyValue('--accent-tint').trim();
+            const lineColor = computedStyle.getPropertyValue('--line').trim();
+            const fgColor = computedStyle.getPropertyValue('--fg').trim();
+
+            // Determine number of days based on dateRange
+            let numDays = dateRange === 'month' ? 30 : dateRange;
+            if (dateRange === 'month') {
+                // For "this month", calculate days from start of month to today
+                const now = new Date();
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                numDays = Math.ceil((now - startOfMonth) / (1000 * 60 * 60 * 24)) + 1;
+            }
+
             const days = [];
             const counts = [];
-            for (let i = 6; i >= 0; i--) {
+            for (let i = numDays - 1; i >= 0; i--) {
                 const date = new Date();
                 date.setDate(date.getDate() - i);
                 date.setHours(0, 0, 0, 0);
@@ -4978,15 +6174,10 @@
             const chartHeight = canvas.height - padding * 2;
             const maxCount = Math.max(...counts, 1);
 
-            // Get theme colors from computed styles
-            const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#22c55e';
-            const mutedColor = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#6b7280';
-            const fgColor = getComputedStyle(document.documentElement).getPropertyValue('--fg').trim() || '#111827';
-
             // Draw bars
-            const barWidth = chartWidth / 7 - 10;
+            const barWidth = chartWidth / numDays - 5;
             days.forEach((day, i) => {
-                const x = padding + i * (chartWidth / 7) + 5;
+                const x = padding + i * (chartWidth / numDays) + 2.5;
                 const barHeight = (counts[i] / maxCount) * chartHeight;
                 const y = canvas.height - padding - barHeight;
 
@@ -4994,11 +6185,14 @@
                 ctx.fillStyle = accentColor;
                 ctx.fillRect(x, y, barWidth, barHeight);
 
-                // Draw day label
-                ctx.fillStyle = mutedColor;
-                ctx.font = '11px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(day, x + barWidth / 2, canvas.height - padding + 15);
+                // Draw day label (show every Nth label to avoid overlap)
+                const labelInterval = numDays > 14 ? Math.ceil(numDays / 7) : 1;
+                if (i % labelInterval === 0) {
+                    ctx.fillStyle = fgColor;
+                    ctx.font = '10px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(day, x + barWidth / 2, canvas.height - padding + 15);
+                }
 
                 // Draw count label
                 ctx.fillStyle = fgColor;
@@ -5068,6 +6262,106 @@
                 `;
             }).join('');
         }
+
+        // Event listeners for new features
+        document.addEventListener('DOMContentLoaded', () => {
+            // Theme toggle
+            initTheme();
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+            // Usage alert dismiss
+            document.getElementById('dismissUsageAlert')?.addEventListener('click', dismissUsageAlert);
+
+            // Date range picker
+            document.querySelectorAll('.date-range-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.date-range-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    analyticsDateRange = btn.dataset.range === 'month' ? 'month' : parseInt(btn.dataset.range);
+                    const title = btn.dataset.range === 'month' ? 'This month' : `Last ${btn.dataset.range} days`;
+                    document.getElementById('usageChartTitle').textContent = title;
+                    loadAnalyticsData();
+                });
+            });
+
+            // Logs filters
+            document.querySelectorAll('.logs-filter[data-filter="status"]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.logs-filter[data-filter="status"]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    logsFilterStatus = btn.dataset.value;
+                    logsPage = 1;
+                    loadLogs();
+                });
+            });
+
+            document.getElementById('logsEndpointFilter').addEventListener('change', (e) => {
+                logsFilterEndpoint = e.target.value;
+                logsPage = 1;
+                loadLogs();
+            });
+
+            document.getElementById('logsKeyFilter').addEventListener('change', (e) => {
+                logsFilterKey = e.target.value;
+                logsPage = 1;
+                loadLogs();
+            });
+
+            // Logs pagination
+            document.getElementById('logsPrevBtn').addEventListener('click', () => {
+                if (logsPage > 1) {
+                    logsPage--;
+                    loadLogs();
+                }
+            });
+
+            document.getElementById('logsNextBtn').addEventListener('click', () => {
+                logsPage++;
+                loadLogs();
+            });
+
+            // Export buttons
+            document.getElementById('exportLogsBtn').addEventListener('click', exportLogsCSV);
+            document.getElementById('exportAnalyticsBtn').addEventListener('click', exportAnalyticsCSV);
+
+            // Close rename key modal
+            document.getElementById('renameKeyModal').addEventListener('click', (e) => {
+                if (e.target.id === 'renameKeyModal') {
+                    hideRenameKeyModal();
+                }
+            });
+
+            // Close IP allowlist modal
+            document.getElementById('ipAllowlistModal').addEventListener('click', (e) => {
+                if (e.target.id === 'ipAllowlistModal') {
+                    hideIpAllowlistModal();
+                }
+            });
+
+            // Logs table expandable rows
+            document.getElementById('logsTableBody').addEventListener('click', (e) => {
+                const row = e.target.closest('.logs-row-expandable');
+                if (row) {
+                    const logId = row.dataset.logId;
+                    const details = document.getElementById(`log-details-${logId}`);
+                    if (details) {
+                        details.classList.toggle('open');
+                    }
+                }
+            });
+
+            // Sidebar changelog indicator
+            const lastSeenVersion = localStorage.getItem('changelog_last_seen');
+            const latestVersion = changelog[0].version;
+            if (lastSeenVersion !== latestVersion) {
+                const olderVersionsBtn = document.getElementById('olderVersionsBtn');
+                if (olderVersionsBtn) {
+                    olderVersionsBtn.innerHTML = `<i data-lucide="bell" style="width:16px;height:16px;"></i> What's new`;
+                    olderVersionsBtn.style.color = 'var(--accent)';
+                    olderVersionsBtn.addEventListener('click', showChangelog);
+                }
+            }
+        });
     </script>
 </body>
 </html>
