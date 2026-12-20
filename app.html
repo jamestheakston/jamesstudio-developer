@@ -230,9 +230,9 @@
         .alert-btn {
             padding: 8px 16px;
             border-radius: 6px;
-            border: 1px solid #ef4444;
-            background: #fff;
-            color: #ef4444;
+            border: 1px solid var(--accent);
+            background: var(--accent);
+            color: #fff;
             font-size: 13px;
             font-weight: 500;
             cursor: pointer;
@@ -240,20 +240,12 @@
         }
 
         .alert-btn:hover {
-            background: #fef2f2;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            .alert-btn {
-                background: var(--card);
-            }
-            .alert-btn:hover {
-                background: rgba(239, 68, 68, 0.1);
-            }
+            opacity: 0.9;
         }
 
         .alert-btn-secondary {
             border-color: var(--line);
+            background: var(--card);
             color: var(--muted);
         }
 
