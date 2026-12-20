@@ -1,4 +1,13 @@
--- Create api_keys table to store API keys for each user
+-- =====================================================================
+-- James Studio Developer: full schema (idempotent, safe to re-run)
+-- Includes fixes for: api_usage FK behaviour, missing delete policy,
+-- check_monthly_usage security, connection summary + removal.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- TABLES
+-- ---------------------------------------------------------------------
+
 CREATE TABLE IF NOT EXISTS public.api_keys (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
@@ -13,10 +22,9 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
     request_count INTEGER DEFAULT 0
 );
 
--- Create usage tracking table
 CREATE TABLE IF NOT EXISTS public.api_usage (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    api_key_id UUID REFERENCES public.api_keys(id) ON DELETE CASCADE NOT NULL,
+    api_key_id UUID REFERENCES public.api_keys(id) ON DELETE SET NULL,
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     function_name TEXT NOT NULL,
     status TEXT DEFAULT 'success' CHECK (status IN ('success', 'error')),
@@ -27,64 +35,219 @@ CREATE TABLE IF NOT EXISTS public.api_usage (
     response_time_ms INTEGER
 );
 
--- Create index for faster lookups by key value
+CREATE TABLE IF NOT EXISTS public.conversations (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    title TEXT DEFAULT 'New Conversation',
+    secret_code TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.messages (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    conversation_id UUID REFERENCES public.conversations(id) ON DELETE CASCADE NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
+    content TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.user_preferences (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    auto_block_at_limit BOOLEAN DEFAULT false,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    UNIQUE (user_id)
+);
+
+-- ---------------------------------------------------------------------
+-- MIGRATIONS FOR EXISTING DEPLOYMENTS
+-- ---------------------------------------------------------------------
+
+-- user_id on api_usage
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'api_usage' AND column_name = 'user_id'
+    ) THEN
+        ALTER TABLE public.api_usage ADD COLUMN user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+    END IF;
+END $$;
+
+UPDATE public.api_usage u
+SET user_id = k.user_id
+FROM public.api_keys k
+WHERE u.user_id IS NULL AND k.id = u.api_key_id;
+
+-- Only enforce NOT NULL if no orphan rows remain
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.api_usage WHERE user_id IS NULL) THEN
+        ALTER TABLE public.api_usage ALTER COLUMN user_id SET NOT NULL;
+    END IF;
+END $$;
+
+-- response_time_ms on api_usage
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'api_usage' AND column_name = 'response_time_ms'
+    ) THEN
+        ALTER TABLE public.api_usage ADD COLUMN response_time_ms INTEGER;
+    END IF;
+END $$;
+
+-- secret_code on conversations
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'conversations' AND column_name = 'secret_code'
+    ) THEN
+        ALTER TABLE public.conversations ADD COLUMN secret_code TEXT NOT NULL DEFAULT '';
+    END IF;
+END $$;
+
+UPDATE public.conversations
+SET secret_code = UPPER(SUBSTR(MD5(RANDOM()::TEXT), 1, 10))
+WHERE secret_code IS NULL OR secret_code = '';
+
+-- FIX: make sure api_usage.api_key_id is ON DELETE SET NULL (not CASCADE),
+-- so deleting a key keeps its usage history.
+DO $$
+DECLARE
+    v_name TEXT;
+    v_action "char";
+BEGIN
+    SELECT c.conname, c.confdeltype INTO v_name, v_action
+    FROM pg_constraint c
+    JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+    WHERE c.conrelid = 'public.api_usage'::regclass
+      AND c.contype = 'f'
+      AND a.attname = 'api_key_id'
+    LIMIT 1;
+
+    -- confdeltype: 'a' no action, 'r' restrict, 'c' cascade, 'n' set null, 'd' set default
+    IF v_name IS NOT NULL AND v_action <> 'n' THEN
+        EXECUTE format('ALTER TABLE public.api_usage DROP CONSTRAINT %I', v_name);
+        ALTER TABLE public.api_usage
+            ADD CONSTRAINT api_usage_api_key_id_fkey
+            FOREIGN KEY (api_key_id) REFERENCES public.api_keys(id) ON DELETE SET NULL;
+    END IF;
+END $$;
+
+-- ---------------------------------------------------------------------
+-- INDEXES
+-- ---------------------------------------------------------------------
+
 CREATE INDEX IF NOT EXISTS idx_api_keys_key_value ON public.api_keys(key_value);
 CREATE INDEX IF NOT EXISTS idx_api_keys_user_id ON public.api_keys(user_id);
 CREATE INDEX IF NOT EXISTS idx_api_usage_api_key_id ON public.api_usage(api_key_id);
 CREATE INDEX IF NOT EXISTS idx_api_usage_timestamp ON public.api_usage(request_timestamp);
+CREATE INDEX IF NOT EXISTS idx_api_usage_user_timestamp ON public.api_usage(user_id, request_timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_conversations_user_id ON public.conversations(user_id);
+CREATE INDEX IF NOT EXISTS idx_messages_conversation_id ON public.messages(conversation_id);
+CREATE INDEX IF NOT EXISTS idx_messages_created_at ON public.messages(created_at);
+CREATE INDEX IF NOT EXISTS idx_user_preferences_user_id ON public.user_preferences(user_id);
 
--- Enable Row Level Security (RLS)
+-- ---------------------------------------------------------------------
+-- ROW LEVEL SECURITY
+-- ---------------------------------------------------------------------
+
 ALTER TABLE public.api_keys ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.api_usage ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_preferences ENABLE ROW LEVEL SECURITY;
 
--- RLS policies for api_keys
--- Users can only see their own keys
+-- api_keys
 DROP POLICY IF EXISTS "Users can view own API keys" ON public.api_keys;
 CREATE POLICY "Users can view own API keys"
-    ON public.api_keys FOR SELECT
-    USING (auth.uid() = user_id);
+    ON public.api_keys FOR SELECT USING (auth.uid() = user_id);
 
--- Users can insert their own keys
 DROP POLICY IF EXISTS "Users can create own API keys" ON public.api_keys;
 CREATE POLICY "Users can create own API keys"
-    ON public.api_keys FOR INSERT
-    WITH CHECK (auth.uid() = user_id);
+    ON public.api_keys FOR INSERT WITH CHECK (auth.uid() = user_id);
 
--- Users can update their own keys
 DROP POLICY IF EXISTS "Users can update own API keys" ON public.api_keys;
 CREATE POLICY "Users can update own API keys"
     ON public.api_keys FOR UPDATE
-    USING (auth.uid() = user_id)
-    WITH CHECK (auth.uid() = user_id);
+    USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
--- Users can delete their own keys
 DROP POLICY IF EXISTS "Users can delete own API keys" ON public.api_keys;
 CREATE POLICY "Users can delete own API keys"
-    ON public.api_keys FOR DELETE
-    USING (auth.uid() = user_id);
+    ON public.api_keys FOR DELETE USING (auth.uid() = user_id);
 
--- RLS policies for api_usage
--- Users can view their own usage
+-- api_usage
 DROP POLICY IF EXISTS "Users can view own API usage" ON public.api_usage;
 CREATE POLICY "Users can view own API usage"
-    ON public.api_usage FOR SELECT
-    USING (auth.uid() = user_id);
+    ON public.api_usage FOR SELECT USING (auth.uid() = user_id);
 
--- Users can insert usage for their own keys
 DROP POLICY IF EXISTS "Users can insert own API usage" ON public.api_usage;
 CREATE POLICY "Users can insert own API usage"
-    ON public.api_usage FOR INSERT
-    WITH CHECK (auth.uid() = user_id);
+    ON public.api_usage FOR INSERT WITH CHECK (auth.uid() = user_id);
 
--- Function to generate a random API key
+-- FIX: this policy was missing, so "Remove" in External Connections deleted nothing
+DROP POLICY IF EXISTS "Users can delete own API usage" ON public.api_usage;
+CREATE POLICY "Users can delete own API usage"
+    ON public.api_usage FOR DELETE USING (auth.uid() = user_id);
+
+-- conversations
+DROP POLICY IF EXISTS "Users can view own conversations" ON public.conversations;
+CREATE POLICY "Users can view own conversations"
+    ON public.conversations FOR SELECT USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can create own conversations" ON public.conversations;
+CREATE POLICY "Users can create own conversations"
+    ON public.conversations FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can update own conversations" ON public.conversations;
+CREATE POLICY "Users can update own conversations"
+    ON public.conversations FOR UPDATE USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can delete own conversations" ON public.conversations;
+CREATE POLICY "Users can delete own conversations"
+    ON public.conversations FOR DELETE USING (auth.uid() = user_id);
+
+-- messages
+DROP POLICY IF EXISTS "Users can view messages from own conversations" ON public.messages;
+CREATE POLICY "Users can view messages from own conversations"
+    ON public.messages FOR SELECT
+    USING (conversation_id IN (SELECT id FROM public.conversations WHERE user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "Users can insert messages to own conversations" ON public.messages;
+CREATE POLICY "Users can insert messages to own conversations"
+    ON public.messages FOR INSERT
+    WITH CHECK (conversation_id IN (SELECT id FROM public.conversations WHERE user_id = auth.uid()));
+
+-- user_preferences
+DROP POLICY IF EXISTS "Users can view own preferences" ON public.user_preferences;
+CREATE POLICY "Users can view own preferences"
+    ON public.user_preferences FOR SELECT USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can insert own preferences" ON public.user_preferences;
+CREATE POLICY "Users can insert own preferences"
+    ON public.user_preferences FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can update own preferences" ON public.user_preferences;
+CREATE POLICY "Users can update own preferences"
+    ON public.user_preferences FOR UPDATE
+    USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------------
+-- FUNCTIONS
+-- ---------------------------------------------------------------------
+
 CREATE OR REPLACE FUNCTION generate_api_key()
 RETURNS TEXT AS $$
 BEGIN
     RETURN 'js_' || encode(gen_random_bytes(16), 'base64');
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, extensions;
 
--- Function to increment request count for an API key
 CREATE OR REPLACE FUNCTION increment_request_count(p_key_value TEXT)
 RETURNS BOOLEAN AS $$
 DECLARE
@@ -104,213 +267,77 @@ BEGIN
 
     RETURN true;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
--- Function to get connection summary grouped by origin
+-- FIX: no longer trusts a caller-supplied user id (previously any signed-in
+-- user could read anyone's usage). Uses auth.uid() instead.
+DROP FUNCTION IF EXISTS check_monthly_usage(UUID);
+CREATE OR REPLACE FUNCTION check_monthly_usage()
+RETURNS BIGINT
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+    SELECT COUNT(*)
+    FROM public.api_usage
+    WHERE user_id = auth.uid()
+      AND request_timestamp >= date_trunc('month', NOW());
+$$;
+
+-- Connection summary grouped by origin (this month, current user).
+-- user_agent is now the most recent one for each origin.
+DROP FUNCTION IF EXISTS get_connection_summary();
 CREATE OR REPLACE FUNCTION get_connection_summary()
 RETURNS TABLE (
     origin TEXT,
     request_count BIGINT,
     last_seen TIMESTAMP WITH TIME ZONE,
     user_agent TEXT
-) AS $$
-BEGIN
-    RETURN QUERY
+)
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
     SELECT
-        COALESCE(u.origin, 'Unknown') as origin,
-        COUNT(*) as request_count,
-        MAX(u.request_timestamp) as last_seen,
-        (ARRAY_AGG(u.user_agent))[1] as user_agent
+        COALESCE(NULLIF(u.origin, ''), 'Unknown') AS origin,
+        COUNT(*) AS request_count,
+        MAX(u.request_timestamp) AS last_seen,
+        (ARRAY_AGG(u.user_agent ORDER BY u.request_timestamp DESC))[1] AS user_agent
     FROM public.api_usage u
     WHERE u.user_id = auth.uid()
-    AND u.request_timestamp >= date_trunc('month', NOW())
-    GROUP BY COALESCE(u.origin, 'Unknown')
-    ORDER BY last_seen DESC;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+      AND u.request_timestamp >= date_trunc('month', NOW())
+    GROUP BY COALESCE(NULLIF(u.origin, ''), 'Unknown')
+    ORDER BY MAX(u.request_timestamp) DESC;
+$$;
 
--- Function to check monthly usage count for rate limiting
-CREATE OR REPLACE FUNCTION check_monthly_usage(p_user_id UUID)
-RETURNS BIGINT AS $$
+-- NEW: remove a connection's history, including 'Unknown' (null/empty origin).
+-- Runs as the caller, so the delete policy above applies.
+CREATE OR REPLACE FUNCTION delete_connection_history(p_origin TEXT)
+RETURNS BIGINT
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $$
 DECLARE
-    v_usage_count BIGINT;
+    v_deleted BIGINT;
 BEGIN
-    SELECT COUNT(*) INTO v_usage_count
-    FROM public.api_usage
-    WHERE user_id = p_user_id
-    AND request_timestamp >= date_trunc('month', NOW());
-    
-    RETURN v_usage_count;
+    IF p_origin = 'Unknown' THEN
+        DELETE FROM public.api_usage
+        WHERE user_id = auth.uid() AND (origin IS NULL OR origin = '');
+    ELSE
+        DELETE FROM public.api_usage
+        WHERE user_id = auth.uid() AND origin = p_origin;
+    END IF;
+    GET DIAGNOSTICS v_deleted = ROW_COUNT;
+    RETURN v_deleted;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
--- Grant execute permission
-GRANT EXECUTE ON FUNCTION check_monthly_usage(UUID) TO authenticated;
+-- ---------------------------------------------------------------------
+-- GRANTS
+-- ---------------------------------------------------------------------
 
--- Create conversations table for AI chat
-CREATE TABLE IF NOT EXISTS public.conversations (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
-    title TEXT DEFAULT 'New Conversation',
-    secret_code TEXT NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Create messages table for conversation history
-CREATE TABLE IF NOT EXISTS public.messages (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    conversation_id UUID REFERENCES public.conversations(id) ON DELETE CASCADE NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
-    content TEXT NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Create indexes for conversations and messages
-CREATE INDEX IF NOT EXISTS idx_conversations_user_id ON public.conversations(user_id);
-CREATE INDEX IF NOT EXISTS idx_messages_conversation_id ON public.messages(conversation_id);
-CREATE INDEX IF NOT EXISTS idx_messages_created_at ON public.messages(created_at);
-
--- Enable RLS for conversations and messages
-ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
-
--- RLS policies for conversations
-DROP POLICY IF EXISTS "Users can view own conversations" ON public.conversations;
-CREATE POLICY "Users can view own conversations"
-    ON public.conversations FOR SELECT
-    USING (auth.uid() = user_id);
-
-DROP POLICY IF EXISTS "Users can create own conversations" ON public.conversations;
-CREATE POLICY "Users can create own conversations"
-    ON public.conversations FOR INSERT
-    WITH CHECK (auth.uid() = user_id);
-
-DROP POLICY IF EXISTS "Users can update own conversations" ON public.conversations;
-CREATE POLICY "Users can update own conversations"
-    ON public.conversations FOR UPDATE
-    USING (auth.uid() = user_id);
-
-DROP POLICY IF EXISTS "Users can delete own conversations" ON public.conversations;
-CREATE POLICY "Users can delete own conversations"
-    ON public.conversations FOR DELETE
-    USING (auth.uid() = user_id);
-
--- RLS policies for messages
-DROP POLICY IF EXISTS "Users can view messages from own conversations" ON public.messages;
-CREATE POLICY "Users can view messages from own conversations"
-    ON public.messages FOR SELECT
-    USING (
-        conversation_id IN (
-            SELECT id FROM public.conversations WHERE user_id = auth.uid()
-        )
-    );
-
-DROP POLICY IF EXISTS "Users can insert messages to own conversations" ON public.messages;
-CREATE POLICY "Users can insert messages to own conversations"
-    ON public.messages FOR INSERT
-    WITH CHECK (
-        conversation_id IN (
-            SELECT id FROM public.conversations WHERE user_id = auth.uid()
-        )
-    );
-
--- Grant permissions
-GRANT ALL ON TABLE public.conversations TO authenticated;
-GRANT ALL ON TABLE public.messages TO authenticated;
-
--- Grant execute permissions to authenticated users
-GRANT EXECUTE ON FUNCTION generate_api_key() TO authenticated;
-GRANT EXECUTE ON FUNCTION increment_request_count(TEXT) TO authenticated;
-GRANT EXECUTE ON FUNCTION get_connection_summary() TO authenticated;
 GRANT USAGE ON SCHEMA public TO authenticated;
+
 GRANT ALL ON TABLE public.api_keys TO authenticated;
 GRANT ALL ON TABLE public.api_usage TO authenticated;
-
--- IMPORTANT: Run this migration to add secret_code column to existing conversations table
--- This is safe to run even if the column already exists
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'conversations'
-        AND column_name = 'secret_code'
-    ) THEN
-        ALTER TABLE public.conversations ADD COLUMN secret_code TEXT NOT NULL DEFAULT '';
-    END IF;
-END $$;
-
--- Update secret_code for existing conversations if NULL
-UPDATE public.conversations SET secret_code = UPPER(SUBSTR(MD5(RANDOM()::TEXT), 1, 10)) WHERE secret_code IS NULL OR secret_code = '';
-ALTER TABLE public.conversations ALTER COLUMN secret_code SET NOT NULL;
-
--- IMPORTANT: Migration to add user_id column to api_usage for existing deployments
--- This is safe to run even if the column already exists
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'api_usage'
-        AND column_name = 'user_id'
-    ) THEN
-        ALTER TABLE public.api_usage ADD COLUMN user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
-    END IF;
-END $$;
-
--- Update existing records to have user_id based on their api_key
-UPDATE public.api_usage
-SET user_id = (SELECT user_id FROM public.api_keys WHERE public.api_keys.id = public.api_usage.api_key_id)
-WHERE user_id IS NULL;
-
--- Set NOT NULL constraint after updating existing records
-ALTER TABLE public.api_usage ALTER COLUMN user_id SET NOT NULL;
-
--- IMPORTANT: Migration to add response_time_ms column for analytics
--- This is safe to run even if the column already exists
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'api_usage'
-        AND column_name = 'response_time_ms'
-    ) THEN
-        ALTER TABLE public.api_usage ADD COLUMN response_time_ms INTEGER;
-    END IF;
-END $$;
-
--- Create user_preferences table for account settings
-CREATE TABLE IF NOT EXISTS public.user_preferences (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
-    auto_block_at_limit BOOLEAN DEFAULT false,
-    renews_remaining INTEGER DEFAULT 3,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    UNIQUE (user_id)
-);
-
--- Create index for faster lookups
-CREATE INDEX IF NOT EXISTS idx_user_preferences_user_id ON public.user_preferences(user_id);
-
--- Enable RLS
-ALTER TABLE public.user_preferences ENABLE ROW LEVEL SECURITY;
-
--- RLS policies
-DROP POLICY IF EXISTS "Users can view own preferences" ON public.user_preferences;
-CREATE POLICY "Users can view own preferences"
-    ON public.user_preferences FOR SELECT
-    USING (auth.uid() = user_id);
-
-DROP POLICY IF EXISTS "Users can insert own preferences" ON public.user_preferences;
-CREATE POLICY "Users can insert own preferences"
-    ON public.user_preferences FOR INSERT
-    WITH CHECK (auth.uid() = user_id);
-
-DROP POLICY IF EXISTS "Users can update own preferences" ON public.user_preferences;
-CREATE POLICY "Users can update own preferences"
-    ON public.user_preferences FOR UPDATE
-    USING (auth.uid() = user_id)
-    WITH CHECK (auth.uid() = user_id);
-
--- Grant permissions
+GRANT ALL ON TABLE public.conversations TO authenticated;
+GRANT ALL ON TABLE public.messages TO authenticated;
 GRANT ALL ON TABLE public.user_preferences TO authenticated;
+
+GRANT EXECUTE ON FUNCTION generate_api_key() TO authenticated;
+GRANT EXECUTE ON FUNCTION increment_request_count(TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION check_monthly_usage() TO authenticated;
+GRANT EXECUTE ON FUNCTION get_connection_summary() TO authenticated;
+GRANT EXECUTE ON FUNCTION delete_connection_history(TEXT) TO authenticated;

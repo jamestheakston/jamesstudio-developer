@@ -950,14 +950,6 @@
             transition: width 0.3s ease;
         }
 
-        #renewSection {
-            display: none;
-        }
-
-        #renewSection.visible {
-            display: block;
-        }
-
         .connection-actions {
             display: flex;
             gap: 6px;
@@ -1412,11 +1404,6 @@
                                 <div class="usage-fill" id="usageFillLimit"></div>
                             </div>
                         </div>
-
-                        <div id="renewSection" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);">
-                            <p style="font-size: 12px; color: var(--muted); margin-bottom: 8px;" id="renewText">Victim of a DDOS attack? Renew your usage for free!</p>
-                            <button class="action-btn" style="font-size: 12px; padding: 6px 12px;" id="renewBtn">Renew now</button>
-                        </div>
                         <div class="usage-warning" id="usageWarning" style="display: none;">
                             You've reached your limit. API requests will be blocked at 15,000 requests.
                         </div>
@@ -1690,20 +1677,6 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="renewModal">
-        <div class="modal">
-            <div class="modal-title">Renew Usage</div>
-            <div class="modal-message">You can renew your usage for free if you've been a victim of a DDOS attack.</div>
-            <div style="text-align: center; padding: 20px; background: var(--bg-soft); border-radius: 8px; margin-bottom: 16px;">
-                <div style="font-size: 48px; font-weight: 700; color: var(--accent);" id="renewsRemaining">3</div>
-                <div style="font-size: 14px; color: var(--muted); margin-top: 4px;">renews remaining</div>
-            </div>
-            <div class="modal-actions">
-                <button class="modal-btn" onclick="hideRenewModal()">Cancel</button>
-                <button class="modal-btn modal-btn-primary" onclick="confirmRenew()">Renew</button>
-            </div>
-        </div>
-    </div>
 
     <div class="modal-overlay" id="editKeyTypeModal">
         <div class="modal">
@@ -2065,35 +2038,11 @@
 
                 // Show/Hide layover section
                 const layoverSection = document.getElementById('layoverSection');
-                const renewSection = document.getElementById('renewSection');
                 if (totalRequests >= 10000) {
                     layoverSection.style.display = 'block';
                     document.getElementById('usageCountLimit').textContent = layoverUsage.toLocaleString();
-
-                    // Show renew section
-                    renewSection.classList.add('visible');
-
-                    // Check renews remaining from database
-                    const { data: prefs } = await SupabaseClient
-                        .from('user_preferences')
-                        .select('renews_remaining')
-                        .eq('user_id', cachedUser.id)
-                        .single();
-
-                    const renewsRemaining = prefs?.renews_remaining ?? 3;
-                    const renewText = document.getElementById('renewText');
-                    const renewBtn = document.getElementById('renewBtn');
-
-                    if (renewsRemaining <= 0) {
-                        renewText.textContent = 'Victim of DDOS attack? You have 0 renews remaining. Contact us to renew your usage.';
-                        renewBtn.style.display = 'none';
-                    } else {
-                        renewText.textContent = 'Victim of a DDOS attack? Renew your usage for free!';
-                        renewBtn.style.display = 'inline-block';
-                    }
                 } else {
                     layoverSection.style.display = 'none';
-                    renewSection.classList.remove('visible');
                 }
 
                 // Layover bar: 5,000 limit
@@ -2789,7 +2738,7 @@
                     }
 
                     item.dataset.domain = domain;
-                    item.innerHTML = `<div class="connection-favicon">${faviconHtml}</div><div class="connection-info"><div class="connection-domain">${escapeHtml(domainDisplay)}</div><div class="connection-details"><span class="connection-count">${count} request${count > 1 ? 's' : ''}</span><span class="connection-time">• ${lastSeen}</span></div>${helperHtml}</div><div class="connection-actions"><button class="connection-action-btn" data-action="edit-origin" data-domain="${escapeHtml(domain)}" data-original-domain="${escapeHtml(domain)}">Edit</button><button class="connection-action-btn" data-action="remove-history" data-domain="${escapeHtml(domain)}">Remove</button><button class="connection-action-btn" data-action="close-modal">Close</button></div>`;
+                    item.innerHTML = `<div class="connection-favicon">${faviconHtml}</div><div class="connection-info"><div class="connection-domain">${escapeHtml(domainDisplay)}</div><div class="connection-details"><span class="connection-count">${count} request${count > 1 ? 's' : ''}</span><span class="connection-time">• ${lastSeen}</span></div>${helperHtml}</div><div class="connection-actions"><button class="connection-action-btn" data-action="edit-origin" data-domain="${escapeHtml(domain)}" data-original-domain="${escapeHtml(domain)}">Edit</button><button class="connection-action-btn" data-action="close-modal">Close</button></div>`;
                     listContainer.appendChild(item);
                 });
 
@@ -2845,83 +2794,6 @@
             loadExternalConnections();
         }
 
-        // Remove domain from history
-        async function removeFromHistory(domain) {
-            if (!cachedUser) return;
-
-            let error;
-            if (domain === 'Unknown' || domain === 'null' || !domain) {
-                // Delete rows where origin is null or empty
-                const result = await SupabaseClient
-                    .from('api_usage')
-                    .delete()
-                    .eq('user_id', cachedUser.id)
-                    .is('origin', null);
-                error = result.error;
-                if (!error) {
-                    const result2 = await SupabaseClient
-                        .from('api_usage')
-                        .delete()
-                        .eq('user_id', cachedUser.id)
-                        .eq('origin', '');
-                    error = result2.error;
-                }
-            } else {
-                // Delete where origin equals the domain or matches it as a hostname
-                const result = await SupabaseClient
-                    .from('api_usage')
-                    .delete()
-                    .eq('user_id', cachedUser.id)
-                    .eq('origin', domain);
-                error = result.error;
-                if (!error) {
-                    // Also try to match as hostname (e.g., for URLs)
-                    const result2 = await SupabaseClient
-                        .from('api_usage')
-                        .delete()
-                        .eq('user_id', cachedUser.id)
-                        .filter('origin', 'like', `https://${domain}%`);
-                    error = result2.error;
-                    if (!error) {
-                        const result3 = await SupabaseClient
-                            .from('api_usage')
-                            .delete()
-                            .eq('user_id', cachedUser.id)
-                            .filter('origin', 'like', `http://${domain}%`);
-                        error = result3.error;
-                    }
-                }
-            }
-
-            if (error) {
-                console.error('Error removing from history:', error);
-                if (isNetworkError(error)) {
-                    showDatabaseMaintenanceModal();
-                } else {
-                    showModal('Error', 'Failed to remove from history.');
-                }
-                return;
-            }
-
-            // Remove matching entry from UI immediately
-            const connectionsList = document.getElementById('connectionsList');
-            const listContainer = connectionsList.querySelector('.connections-list');
-            if (listContainer) {
-                const items = listContainer.querySelectorAll('.connection-item');
-                items.forEach(item => {
-                    if (item.dataset.domain === domain) {
-                        item.remove();
-                    }
-                });
-            }
-
-            // Reload connections and re-check for unknown origins
-            loadExternalConnections();
-            checkUnknownOrigins();
-            showToast('Connection Removed', 'External connection has been removed from history.');
-        }
-
-        // Show don't recognize help modal
         function showDontRecognizeHelp() {
             document.getElementById('dontRecognizeModal').classList.add('active');
         }
@@ -3662,9 +3534,7 @@
             const domain = btn.dataset.domain;
             const originalDomain = btn.dataset.originalDomain;
 
-            if (action === 'remove-history') {
-                removeFromHistory(domain);
-            } else if (action === 'edit-origin') {
+            if (action === 'edit-origin') {
                 showEditOriginModal(originalDomain);
             } else if (action === 'close-modal') {
                 hideExternalConnectionsModal();
@@ -3826,80 +3696,6 @@
             }
         });
 
-        // Renew usage
-        document.getElementById('renewBtn').addEventListener('click', async () => {
-            const { data: prefs } = await SupabaseClient
-                .from('user_preferences')
-                .select('renews_remaining')
-                .eq('user_id', cachedUser.id)
-                .single();
-
-            const renewsRemaining = prefs?.renews_remaining ?? 3;
-            document.getElementById('renewsRemaining').textContent = renewsRemaining;
-            document.getElementById('renewModal').classList.add('active');
-        });
-
-        function hideRenewModal() {
-            document.getElementById('renewModal').classList.remove('active');
-        }
-
-        async function confirmRenew() {
-            const { data: prefs } = await SupabaseClient
-                .from('user_preferences')
-                .select('renews_remaining')
-                .eq('user_id', cachedUser.id)
-                .single();
-
-            const renewsRemaining = prefs?.renews_remaining ?? 3;
-            if (renewsRemaining <= 0) {
-                showModal('No Renews Remaining', 'You have 0 renews remaining. Contact us to renew your usage.');
-                hideRenewModal();
-                return;
-            }
-
-            // Decrement renews in database
-            const newRemaining = renewsRemaining - 1;
-            await SupabaseClient
-                .from('user_preferences')
-                .update({ renews_remaining: newRemaining })
-                .eq('user_id', cachedUser.id);
-
-            // Reset usage for this month (delete api_usage records for current month)
-            await resetMonthlyUsage();
-
-            showToast('Usage Renewed', `Your usage has been reset. ${newRemaining} renews remaining.`);
-            hideRenewModal();
-            await loadUsageFromTable();
-        }
-
-        async function resetMonthlyUsage() {
-            try {
-                if (!cachedUser) return;
-
-                // Get start of current month
-                const now = new Date();
-                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-                const startOfMonthISO = startOfMonth.toISOString();
-
-                // Delete all usage records for current month
-                const { error } = await SupabaseClient
-                    .from('api_usage')
-                    .delete()
-                    .eq('user_id', cachedUser.id)
-                    .gte('request_timestamp', startOfMonthISO);
-
-                if (error) throw error;
-            } catch (error) {
-                console.error('Error resetting usage:', error);
-            }
-        }
-
-        // Close renew modal when clicking overlay
-        document.getElementById('renewModal').addEventListener('click', (e) => {
-            if (e.target.id === 'renewModal') {
-                hideRenewModal();
-            }
-        });
 
         // Save allowed domains
         async function saveAllowedDomains() {
