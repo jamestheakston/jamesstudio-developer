@@ -7285,7 +7285,23 @@ print(response.json())`;
             });
 
             // Populate origin checkboxes from current logs
-            function populateOriginCheckboxes() {
+            async function populateOriginCheckboxes() {
+                // If no logs loaded, fetch them first
+                if (!logsCurrentData || logsCurrentData.length === 0) {
+                    try {
+                        const { data: allLogs } = await SupabaseClient
+                            .from('api_usage')
+                            .select('origin, user_agent')
+                            .eq('user_id', cachedUser.id);
+                        
+                        if (allLogs) {
+                            logsCurrentData = allLogs;
+                        }
+                    } catch (error) {
+                        console.error('Error fetching logs for origin filter:', error);
+                    }
+                }
+
                 const origins = new Set();
                 logsCurrentData.forEach(log => {
                     const domain = extractDomain(log.origin) || 'Unknown';
@@ -7295,6 +7311,12 @@ print(response.json())`;
                 });
 
                 const sortedOrigins = Array.from(origins).sort();
+                
+                if (sortedOrigins.length === 0) {
+                    logsOriginCheckboxes.innerHTML = '<p style="color: var(--muted); font-size: 13px; padding: 8px 0;">No origins available</p>';
+                    return;
+                }
+
                 logsOriginCheckboxes.innerHTML = sortedOrigins.map(origin => `
                     <label>
                         <input type="checkbox" value="${escapeHtml(origin)}" ${logsFilterOrigins.length === 0 || logsFilterOrigins.includes(origin) ? 'checked' : ''}>
