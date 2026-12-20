@@ -3581,22 +3581,22 @@
                     `;
                 } else {
                     keysList.innerHTML = activeKeys.map(key => {
-                    const maskedKey = escapeHtml(key.key_value.substring(0, 10) + '••••••••••••••');
-                    const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                    const timeAgo = getTimeAgo(key.created_at);
-                    const keyName = key.key_name || 'API Key';
-                    const lastUsed = key.last_used_at ? getTimeAgo(key.last_used_at) : 'Never used';
-                    const keyAge = Math.floor((Date.now() - new Date(key.created_at)) / (1000 * 60 * 60 * 24));
-                    const isOld = keyAge > 90;
-                    const lastUsedMs = key.last_used_at ? new Date(key.last_used_at).getTime() : null;
-                    const isUnused = keyAge >= 30 && (lastUsedMs === null || Date.now() - lastUsedMs > 30 * 86400000);
-                    const restrictionMode = key.restriction_mode || 'unrestricted';
-                    const allowedOrigins = key.allowed_origins || [];
-                    const originsDisplay = allowedOrigins.length > 0 ? allowedOrigins.map(escapeHtml).join(', ') : 'None';
-                    const allowedIps = key.allowed_ips || [];
-                    const ipsDisplay = allowedIps.length > 0 ? allowedIps.map(escapeHtml).join(', ') : 'None';
+                        const maskedKey = escapeHtml(key.key_value.substring(0, 10) + '••••••••••••••');
+                        const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                        const timeAgo = getTimeAgo(key.created_at);
+                        const keyName = key.key_name || 'API Key';
+                        const lastUsed = key.last_used_at ? getTimeAgo(key.last_used_at) : 'Never used';
+                        const keyAge = Math.floor((Date.now() - new Date(key.created_at)) / (1000 * 60 * 60 * 24));
+                        const isOld = keyAge > 90;
+                        const lastUsedMs = key.last_used_at ? new Date(key.last_used_at).getTime() : null;
+                        const isUnused = keyAge >= 30 && (lastUsedMs === null || Date.now() - lastUsedMs > 30 * 86400000);
+                        const restrictionMode = key.restriction_mode || 'unrestricted';
+                        const allowedOrigins = key.allowed_origins || [];
+                        const originsDisplay = allowedOrigins.length > 0 ? allowedOrigins.map(escapeHtml).join(', ') : 'None';
+                        const allowedIps = key.allowed_ips || [];
+                        const ipsDisplay = allowedIps.length > 0 ? allowedIps.map(escapeHtml).join(', ') : 'None';
 
-                    return `
+                        return `
                         <div class="key-item" data-key-id="${escapeHtml(key.id)}">
                             <div class="key-dot" style="background: ${key.is_active ? 'var(--accent)' : 'var(--faint)'};"></div>
                             <div class="key-code" data-full-key="${escapeHtml(key.key_value)}">${maskedKey}</div>
@@ -3641,7 +3641,8 @@
                             ` : ''}
                         </div>
                     `;
-                }).join('');
+                    }).join('');
+                }
 
                 // Populate deactivated keys tab
                 if (!deactivatedKeys || deactivatedKeys.length === 0) {
