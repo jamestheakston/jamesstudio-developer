@@ -14,6 +14,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/lucide@0.344.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
+    <script src="https://js.stripe.com/v3/"></script>
     <style>
         :root {
             --bg: #ffffff;
@@ -2129,6 +2130,120 @@
             opacity: 0.9;
         }
 
+        .payment-method-container {
+            padding: 20px 0;
+        }
+
+        .payment-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .payment-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 12px;
+            color: var(--accent);
+        }
+
+        .payment-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0 0 8px;
+            color: var(--fg);
+        }
+
+        .payment-header p {
+            font-size: 14px;
+            color: var(--muted);
+            margin: 0;
+        }
+
+        .stripe-form {
+            margin-bottom: 20px;
+        }
+
+        .stripe-card-element {
+            padding: 12px 16px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--fg);
+            font-size: 15px;
+            transition: border-color 0.2s ease;
+        }
+
+        .stripe-card-element:focus-within {
+            border-color: var(--accent);
+            outline: none;
+        }
+
+        .stripe-card-errors {
+            color: #ef4444;
+            font-size: 13px;
+            margin-top: 8px;
+            min-height: 20px;
+        }
+
+        .payment-security {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+            padding: 12px;
+            background: var(--bg-soft);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .security-icon {
+            width: 18px;
+            height: 18px;
+            color: var(--accent);
+        }
+
+        .payment-summary {
+            padding: 16px;
+            background: var(--bg-soft);
+            border-radius: 8px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .summary-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .summary-label {
+            color: var(--muted);
+        }
+
+        .summary-value {
+            font-weight: 600;
+            color: var(--fg);
+        }
+
+        .btn-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
         .maintenance-banner {
             position: fixed;
             top: 0;
@@ -3546,67 +3661,43 @@
                 </div>
             </div>
 
-            <!-- Step 4: Bank connection -->
+            <!-- Step 4: Payment method -->
             <div id="autoPurchaseStep4" class="step-content">
-                <div class="connection-graphic">
-                    <div class="connection-node processor-node">
-                        <div class="node-icon-wrapper">
-                            <div class="node-pulse"></div>
-                            <div class="node-icon">
-                                <i data-lucide="building-2"></i>
-                            </div>
-                        </div>
-                        <div class="node-label">Payment Processor</div>
+                <div class="payment-method-container">
+                    <div class="payment-header">
+                        <i data-lucide="credit-card" class="payment-icon"></i>
+                        <h3>Payment Method</h3>
+                        <p>Enter your card details to enable automatic top-ups</p>
                     </div>
                     
-                    <div class="connection-line">
-                        <div id="bankConnectionProgress" class="connection-progress"></div>
-                        <div class="connection-pulses">
-                            <div class="pulse pulse-1"></div>
-                            <div class="pulse pulse-2"></div>
-                            <div class="pulse pulse-3"></div>
-                        </div>
+                    <div class="stripe-form">
+                        <div id="stripe-card-element" class="stripe-card-element"></div>
+                        <div id="stripe-card-errors" class="stripe-card-errors" role="alert"></div>
                     </div>
                     
-                    <div class="connection-node james-node">
-                        <div class="node-icon-wrapper">
-                            <div class="node-pulse"></div>
-                            <div class="node-icon">
-                                <span class="node-initial">J</span>
-                            </div>
+                    <div class="payment-security">
+                        <i data-lucide="shield-check" class="security-icon"></i>
+                        <span>Secured by Stripe. Your card details are encrypted and never stored on our servers.</span>
+                    </div>
+                    
+                    <div class="payment-summary">
+                        <div class="summary-row">
+                            <span class="summary-label">Auto-purchase amount</span>
+                            <span class="summary-value" id="paymentSummaryAmount">£10.00</span>
                         </div>
-                        <div class="node-label">James Studio</div>
+                        <div class="summary-row">
+                            <span class="summary-label">When usage reaches</span>
+                            <span class="summary-value" id="paymentSummaryThreshold">15,000 requests</span>
+                        </div>
                     </div>
                 </div>
-                
-                <div class="encryption-badge">
-                    <i data-lucide="lock" class="lock-icon"></i>
-                    <span>Encrypted in Transit</span>
-                </div>
-                
-                <div class="loading-spinner-large">
-                    <div class="spinner-ring-large"></div>
-                </div>
-                
-                <div class="status-checklist" id="statusChecklist" aria-live="polite" style="display: none;">
-                    <div class="status-item" data-index="0">
-                        <div class="status-spinner">
-                            <div class="spinner-ring"></div>
-                        </div>
-                        <span class="status-text">Establishing secure connection</span>
-                    </div>
-                    <div class="status-item" data-index="1">
-                        <div class="status-spinner">
-                            <div class="spinner-ring"></div>
-                        </div>
-                        <span class="status-text">Encrypting data</span>
-                    </div>
-                </div>
-                
-                <p style="text-align: center; font-size: 14px; color: var(--accent); font-weight: 500; min-height: 24px;" id="bankConnectionStatus"></p>
                 
                 <div class="modal-actions">
                     <button class="modal-btn" onclick="goToAutoPurchaseStep3()">Back</button>
+                    <button class="modal-btn modal-btn-primary" id="stripeSubmitBtn" onclick="submitStripePayment()">
+                        <span id="stripeSubmitText">Enable Auto-Purchase</span>
+                        <div id="stripeSubmitSpinner" class="btn-spinner" style="display: none;"></div>
+                    </button>
                 </div>
             </div>
 
@@ -3733,6 +3824,11 @@
         const supabaseUrl = 'https://pkqkqijmohbvfxxnzhyy.supabase.co';
         const supabaseKey = 'sb_publishable_Raqakv5Z4U8Wr7zmzIvLDA_TsnBSFyS';
         const SupabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+        // Stripe initialization - will be configured with environment variable
+        let stripe;
+        let cardElement;
+        let stripeClientSecret = null;
 
         // Changelog data
         const changelog = [
@@ -5371,9 +5467,15 @@ print(response.json())`;
             document.getElementById('autoPurchaseStep4').classList.add('active');
             document.getElementById('autoPurchaseStep5').classList.remove('active');
             updateStepIndicator(4);
-            
-            // Start bank connection animation
-            startBankConnectionAnimation();
+
+            // Update payment summary
+            const purchaseAmount = document.getElementById('purchaseAmount').value;
+            const purchaseThreshold = document.getElementById('purchaseThreshold').value;
+            document.getElementById('paymentSummaryAmount').textContent = `£${parseFloat(purchaseAmount).toFixed(2)}`;
+            document.getElementById('paymentSummaryThreshold').textContent = `${parseInt(purchaseThreshold).toLocaleString()} requests`;
+
+            // Initialize Stripe
+            initializeStripe();
         }
 
         function goToAutoPurchaseStep5() {
@@ -5413,6 +5515,140 @@ print(response.json())`;
                 document.getElementById('autoPurchaseToggle').checked = false;
             } catch (error) {
                 console.error('Error saving auto-purchase settings:', error);
+            }
+        }
+
+        // Stripe integration
+        async function initializeStripe() {
+            try {
+                // Get Stripe publishable key from environment variable or use placeholder
+                const stripePublishableKey = typeof STRIPE_PUBLISHABLE_KEY !== 'undefined'
+                    ? STRIPE_PUBLISHABLE_KEY
+                    : 'pk_test_your_key_here';
+
+                stripe = Stripe(stripePublishableKey);
+
+                // Create payment intent
+                const purchaseAmount = document.getElementById('purchaseAmount').value;
+                const { data, error } = await SupabaseClient.functions.invoke('create-payment-intent', {
+                    body: {
+                        amount: Math.round(parseFloat(purchaseAmount) * 100), // Convert to cents
+                        currency: 'gbp',
+                        user_id: cachedUser.id
+                    }
+                });
+
+                if (error) throw error;
+
+                stripeClientSecret = data.clientSecret;
+
+                // Create card element
+                const elements = stripe.elements({
+                    appearance: {
+                        theme: 'stripe',
+                        variables: {
+                            colorPrimary: '#16b364',
+                            colorBackground: '#ffffff',
+                            colorText: '#0b0f0c',
+                        }
+                    }
+                });
+
+                cardElement = elements.create('card', {
+                    style: {
+                        base: {
+                            fontSize: '15px',
+                            fontFamily: 'Inter, system-ui, sans-serif',
+                            color: '#0b0f0c',
+                            '::placeholder': {
+                                color: '#9aa29c',
+                            }
+                        }
+                    }
+                });
+
+                cardElement.mount('#stripe-card-element');
+
+                // Handle real-time validation errors
+                cardElement.on('change', (event) => {
+                    const displayError = document.getElementById('stripe-card-errors');
+                    if (event.error) {
+                        displayError.textContent = event.error.message;
+                    } else {
+                        displayError.textContent = '';
+                    }
+                });
+
+                // Initialize Lucide icons
+                lucide.createIcons();
+            } catch (error) {
+                console.error('Error initializing Stripe:', error);
+                document.getElementById('stripe-card-errors').textContent = 'Failed to initialize payment form. Please refresh and try again.';
+            }
+        }
+
+        async function submitStripePayment() {
+            const submitBtn = document.getElementById('stripeSubmitBtn');
+            const submitText = document.getElementById('stripeSubmitText');
+            const submitSpinner = document.getElementById('stripeSubmitSpinner');
+
+            try {
+                // Show loading state
+                submitBtn.disabled = true;
+                submitText.style.display = 'none';
+                submitSpinner.style.display = 'inline-block';
+
+                if (!stripe || !cardElement || !stripeClientSecret) {
+                    throw new Error('Stripe not initialized');
+                }
+
+                // Confirm card payment
+                const { error, paymentIntent } = await stripe.confirmCardPayment(stripeClientSecret, {
+                    payment_method: {
+                        card: cardElement,
+                        billing_details: {
+                            email: cachedUser.email
+                        }
+                    }
+                });
+
+                if (error) {
+                    throw error;
+                }
+
+                if (paymentIntent.status === 'succeeded') {
+                    // Save auto-purchase settings with Stripe customer ID
+                    const purchaseThreshold = document.getElementById('purchaseThreshold').value;
+                    const purchaseAmount = document.getElementById('purchaseAmount').value;
+
+                    const { error: upsertError } = await SupabaseClient
+                        .from('user_preferences')
+                        .upsert({
+                            user_id: cachedUser.id,
+                            auto_purchase_enabled: true,
+                            purchase_threshold: parseInt(purchaseThreshold),
+                            purchase_amount: parseFloat(purchaseAmount),
+                            stripe_customer_id: paymentIntent.customer,
+                            updated_at: new Date().toISOString()
+                        }, {
+                            onConflict: 'user_id'
+                        });
+
+                    if (upsertError) throw upsertError;
+
+                    // Show success and close modal
+                    showToast('Auto-purchase enabled successfully!');
+                    hideAutoPurchaseModal();
+                    loadAccountInfo(); // Refresh account info
+                }
+            } catch (error) {
+                console.error('Payment error:', error);
+                document.getElementById('stripe-card-errors').textContent = error.message || 'Payment failed. Please try again.';
+            } finally {
+                // Reset button state
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline';
+                submitSpinner.style.display = 'none';
             }
         }
 
