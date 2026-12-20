@@ -3313,7 +3313,17 @@
             <!-- Step 2: Privacy policy -->
             <div id="autoPurchaseStep2" class="step-content">
                 <div class="modal-message">Please review and accept our terms to continue.</div>
-                
+
+                <div class="agreement-warning" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; padding: 12px; margin-bottom: 16px; display: none;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <i data-lucide="alert-circle" style="width: 18px; height: 18px; color: #f59e0b;"></i>
+                        <div>
+                            <div style="font-weight: 600; font-size: 14px; color: #f59e0b;">Agreement Required</div>
+                            <div style="font-size: 13px; color: var(--muted);">Please agree to the Privacy Policy and Terms of Service to continue.</div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="terms-container">
                     <div class="terms-content">
                         <h4 class="terms-heading">Privacy Policy</h4>
@@ -3334,7 +3344,7 @@
                         <span class="checkbox-label">I agree to the Privacy Policy and Terms of Service</span>
                     </label>
                 </div>
-                
+
                 <div class="modal-actions">
                     <button class="modal-btn" onclick="goToAutoPurchaseStep1()">Back</button>
                     <button class="modal-btn modal-btn-primary" onclick="goToAutoPurchaseStep3()">Next</button>
@@ -4694,6 +4704,14 @@ print(response.json())`;
             }
         });
 
+        // Privacy agreement checkbox handler
+        document.getElementById('privacyAgree').addEventListener('change', (e) => {
+            const agreementWarning = document.querySelector('.agreement-warning');
+            if (e.target.checked && agreementWarning) {
+                agreementWarning.style.display = 'none';
+            }
+        });
+
         // Purchase threshold change handler
         document.getElementById('purchaseThreshold').addEventListener('change', (e) => {
             const desc = document.getElementById('thresholdDesc');
@@ -4759,6 +4777,8 @@ print(response.json())`;
             document.getElementById('autoPurchaseStep3').classList.remove('active');
             document.getElementById('autoPurchaseStep4').classList.remove('active');
             document.querySelector('.auto-purchase-error').style.display = 'none';
+            const agreementWarning = document.querySelector('.agreement-warning');
+            if (agreementWarning) agreementWarning.style.display = 'none';
             updateStepIndicator(1);
             clearBankConnectionTimers();
         }
@@ -4766,10 +4786,12 @@ print(response.json())`;
         function goToAutoPurchaseStep2() {
             const amount = document.getElementById('purchaseAmount').value;
             const errorDiv = document.querySelector('.auto-purchase-error');
-            
-            // Clear previous error
+            const agreementWarning = document.querySelector('.agreement-warning');
+
+            // Clear previous error and warning
             errorDiv.style.display = 'none';
-            
+            agreementWarning.style.display = 'none';
+
             if (!amount || parseFloat(amount) < 1) {
                 errorDiv.textContent = 'Please enter a valid amount (£1 minimum).';
                 errorDiv.style.display = 'block';
@@ -4785,14 +4807,21 @@ print(response.json())`;
             document.getElementById('autoPurchaseStep3').classList.remove('active');
             document.getElementById('autoPurchaseStep4').classList.remove('active');
             updateStepIndicator(2);
+
+            // Initialize Lucide icons for the warning banner
+            lucide.createIcons();
         }
 
         function goToAutoPurchaseStep3() {
             const privacyAgree = document.getElementById('privacyAgree').checked;
+            const agreementWarning = document.querySelector('.agreement-warning');
+
             if (!privacyAgree) {
-                showModal('Agreement Required', 'Please agree to the Privacy Policy and Terms of Service to continue.');
+                agreementWarning.style.display = 'block';
                 return;
             }
+
+            agreementWarning.style.display = 'none';
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.add('active');
