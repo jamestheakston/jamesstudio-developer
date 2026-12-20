@@ -57,24 +57,24 @@ export async function onRequestPost(context) {
     const priceId = await getOrCreatePrice(stripeAuth);
 
     // Create subscription
+    const params = new URLSearchParams();
+    params.append('customer', customerId);
+    params.append('items[0][price]', priceId);
+    params.append('items[0][quantity]', '1');
+    params.append('metadata[user_id]', user_id);
+    params.append('description', 'Pro Plan - Monthly Subscription');
+    params.append('payment_behavior', 'default_incomplete');
+    params.append('payment_settings[payment_method_types][0]', 'card');
+    params.append('payment_settings[save_default_payment_method]', 'on_subscription');
+    params.append('expand[0]', 'latest_invoice.payment_intent');
+
     const subscriptionResponse = await fetch('https://api.stripe.com/v1/subscriptions', {
       method: 'POST',
       headers: {
         'Authorization': stripeAuth,
         'Content-Type': 'application/x-www-form-urlencoded'
       },
-      body: new URLSearchParams({
-        customer: customerId,
-        items: JSON.stringify([{ price: priceId, quantity: 1 }]),
-        'metadata[user_id]': user_id,
-        'description': 'Pro Plan - Monthly Subscription',
-        payment_behavior: 'default_incomplete',
-        payment_settings: {
-          payment_method_types: ['card'],
-          save_default_payment_method: 'on_subscription'
-        },
-        expand: ['latest_invoice.payment_intent']
-      })
+      body: params
     });
 
     if (!subscriptionResponse.ok) {
