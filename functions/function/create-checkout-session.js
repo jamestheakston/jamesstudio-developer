@@ -61,19 +61,18 @@ export async function onRequestPost(context) {
       method: 'POST',
       headers: {
         'Authorization': stripeAuth,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/x-www-form-urlencoded'
       },
-      body: JSON.stringify({
+      body: new URLSearchParams({
         customer: customerId,
-        items: [{ price: priceId, quantity: 1 }],
-        metadata: { user_id },
+        'items[0][price]': priceId,
+        'items[0][quantity]': '1',
+        'metadata[user_id]': user_id,
         description: 'Pro Plan - Monthly Subscription',
         payment_behavior: 'default_incomplete',
-        payment_settings: {
-          payment_method_types: ['card'],
-          save_default_payment_method: 'on_subscription'
-        },
-        expand: ['latest_invoice.payment_intent']
+        'payment_settings[payment_method_types][0]': 'card',
+        'payment_settings[save_default_payment_method]': 'on_subscription',
+        'expand[0]': 'latest_invoice.payment_intent'
       })
     });
 
