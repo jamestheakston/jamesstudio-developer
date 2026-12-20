@@ -2914,7 +2914,7 @@
                                     <th>Time</th>
                                     <th>Endpoint</th>
                                     <th>Status</th>
-                                    <th>Error Code</th>
+                                    <th>Status Code</th>
                                     <th>Response Time</th>
                                     <th>Origin</th>
                                 </tr>
@@ -3371,7 +3371,7 @@
                         <span id="logInfoStatus" class="log-badge"></span>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span style="color: var(--muted); font-size: 13px;">Error Code</span>
+                        <span style="color: var(--muted); font-size: 13px;">Status Code</span>
                         <span id="logInfoErrorCode"></span>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -6247,18 +6247,23 @@ print(response.json())`;
                     const origin = extractDomain(log.origin) || 'Unknown';
                     const statusClass = log.status === 'success' ? 'success' : 'error';
                     const responseTime = log.response_time_ms ? `${log.response_time_ms}ms` : 'N/A';
+                    const statusCode = log.status === 'success' ? '200' : (log.error_code || 'Error');
 
                     return `
                         <tr class="logs-row" data-log-id="${escapeHtml(log.id)}" style="cursor: pointer;">
                             <td>${escapeHtml(time)}</td>
                             <td><code style="font-size: 12px;">${escapeHtml(log.function_name)}</code></td>
                             <td><span class="log-badge ${statusClass}">${escapeHtml(log.status)}</span></td>
-                            <td>${escapeHtml(log.error_code || '-')}</td>
+                            <td>${escapeHtml(statusCode)}</td>
                             <td>${escapeHtml(responseTime)}</td>
                             <td>${escapeHtml(origin)}</td>
                         </tr>
                     `;
                 }).join('');
+
+                if (!logsCurrentData || logsCurrentData.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--muted);">No logs found.</td></tr>';
+                }
 
                 // Update pagination
                 const totalPages = Math.ceil((count || 0) / logsPerPage);
@@ -6295,7 +6300,7 @@ print(response.json())`;
             // Set favicon
             const domain = extractDomain(log.origin);
             if (domain && domain !== 'Unknown') {
-                faviconImg.src = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+                faviconImg.src = `https://faviconapi.com/scraper/512/png/${domain}`;
                 faviconImg.onerror = () => {
                     faviconImg.style.display = 'none';
                     faviconText.style.display = 'block';
@@ -6325,8 +6330,14 @@ print(response.json())`;
             status.textContent = log.status;
             status.className = `log-badge ${log.status === 'success' ? 'success' : 'error'}`;
 
-            // Set error code
-            errorCode.textContent = log.error_code || '-';
+            // Set status code (show 200 for success, error code for errors)
+            if (log.status === 'success') {
+                errorCode.textContent = '200';
+                errorCode.style.color = 'var(--accent)';
+            } else {
+                errorCode.textContent = log.error_code || 'Error';
+                errorCode.style.color = '#ef4444';
+            }
 
             // Set response time
             responseTime.textContent = log.response_time_ms ? `${log.response_time_ms}ms` : 'N/A';
@@ -6334,22 +6345,23 @@ print(response.json())`;
             // Set origin
             origin.textContent = log.origin || 'N/A';
 
-            // Set IP (initially hidden)
+            // Reset IP state for each modal open
             ip.textContent = 'Click "View IP" to reveal';
             ip.style.filter = 'blur(4px)';
             ip.style.userSelect = 'none';
+            viewIpBtn.disabled = false;
 
             // Set user agent
             userAgent.textContent = log.user_agent || 'N/A';
 
-            // View IP button handler
-            viewIpBtn.onclick = () => {
-                // Extract IP from user agent or origin if available
-                // For now, we'll show a placeholder since IP isn't stored separately
+            // View IP button handler (remove old handler first)
+            const newViewIpBtn = viewIpBtn.cloneNode(true);
+            viewIpBtn.parentNode.replaceChild(newViewIpBtn, viewIpBtn);
+            newViewIpBtn.onclick = () => {
                 ip.textContent = 'IP not available in log data';
                 ip.style.filter = 'none';
                 ip.style.userSelect = 'text';
-                viewIpBtn.disabled = true;
+                newViewIpBtn.disabled = true;
             };
 
             modal.classList.add('active');
