@@ -35,6 +35,16 @@ CREATE TABLE IF NOT EXISTS public.api_usage (
     response_time_ms INTEGER
 );
 
+-- Remove NOT NULL constraint from api_key_id to allow SET NULL on key deletion
+DO $$
+BEGIN
+    ALTER TABLE public.api_usage ALTER COLUMN api_key_id DROP NOT NULL;
+EXCEPTION
+    WHEN OTHERS THEN
+        -- Column may already be nullable, ignore error
+        NULL;
+END $$;
+
 CREATE TABLE IF NOT EXISTS public.conversations (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
