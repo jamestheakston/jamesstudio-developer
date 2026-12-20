@@ -3866,9 +3866,13 @@
                     item.dataset.value = key.key_value;
                     item.addEventListener('click', () => {
                         selectApiKey(key.key_value, `${maskedKey} (${key.key_type})`);
+                        keyMenu.classList.remove('active');
                     });
                     keyMenu.appendChild(item);
                 });
+
+                // Reinitialize Lucide icons for dynamically added dropdown items
+                lucide.createIcons();
 
                 // Select first key by default
                 if (keys.length > 0) {
@@ -7260,6 +7264,122 @@ print(response.json())`;
                     logsPage = 1;
                     loadLogs();
                 }, 300);
+            });
+
+            // Setup custom dropdowns
+            document.querySelectorAll('.custom-dropdown-trigger').forEach(trigger => {
+                trigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const dropdown = trigger.parentElement;
+                    const menu = dropdown.querySelector('.custom-dropdown-menu');
+                    const isActive = menu.classList.contains('active');
+                    
+                    // Close all other dropdowns
+                    document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.remove('active'));
+                    
+                    // Toggle this one
+                    if (!isActive) {
+                        menu.classList.add('active');
+                    }
+                });
+            });
+
+            // Handle endpoint dropdown specifically
+            document.getElementById('endpointDropdownMenu').addEventListener('click', (e) => {
+                const item = e.target.closest('.custom-dropdown-item');
+                if (item) {
+                    e.stopPropagation();
+                    const menu = document.getElementById('endpointDropdownMenu');
+                    const triggerSpan = document.getElementById('endpointDropdownText');
+                    
+                    // Update trigger text
+                    triggerSpan.textContent = item.textContent;
+                    
+                    // Update selection
+                    menu.querySelectorAll('.custom-dropdown-item').forEach(i => i.classList.remove('selected'));
+                    item.classList.add('selected');
+                    
+                    // Store selected value
+                    menu.dataset.selectedValue = item.dataset.value;
+                    
+                    // Close menu
+                    menu.classList.remove('active');
+                }
+            });
+
+            // Handle key type dropdown in modal
+            document.getElementById('keyTypeDropdownTrigger').addEventListener('click', (e) => {
+                e.stopPropagation();
+                const menu = document.getElementById('keyTypeDropdownMenu');
+                const isActive = menu.classList.contains('active');
+                
+                // Close all other dropdowns
+                document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.remove('active'));
+                
+                // Toggle this one
+                if (!isActive) {
+                    menu.classList.add('active');
+                }
+            });
+
+            // Handle key dropdown in Test section
+            document.getElementById('keyDropdownTrigger').addEventListener('click', (e) => {
+                e.stopPropagation();
+                const menu = document.getElementById('keyDropdownMenu');
+                const isActive = menu.classList.contains('active');
+                
+                // Close all other dropdowns
+                document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.remove('active'));
+                
+                // Toggle this one
+                if (!isActive) {
+                    menu.classList.add('active');
+                }
+            });
+
+            // Handle endpoint dropdown trigger
+            document.getElementById('endpointDropdownTrigger').addEventListener('click', (e) => {
+                e.stopPropagation();
+                const menu = document.getElementById('endpointDropdownMenu');
+                const isActive = menu.classList.contains('active');
+                
+                // Close all other dropdowns
+                document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.remove('active'));
+                
+                // Toggle this one
+                if (!isActive) {
+                    menu.classList.add('active');
+                }
+            });
+
+            // Handle key type dropdown menu
+            document.getElementById('keyTypeDropdownMenu').addEventListener('click', (e) => {
+                const item = e.target.closest('.custom-dropdown-item');
+                if (item) {
+                    e.stopPropagation();
+                    const menu = document.getElementById('keyTypeDropdownMenu');
+                    const triggerSpan = document.getElementById('keyTypeDropdownText');
+                    
+                    // Update trigger text
+                    triggerSpan.textContent = item.textContent;
+                    
+                    // Update selection
+                    menu.querySelectorAll('.custom-dropdown-item').forEach(i => i.classList.remove('selected'));
+                    item.classList.add('selected');
+                    
+                    // Store selected value
+                    menu.dataset.selectedValue = item.dataset.value;
+                    
+                    // Close menu
+                    menu.classList.remove('active');
+                }
+            });
+
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', () => {
+                document.querySelectorAll('.custom-dropdown-menu').forEach(menu => {
+                    menu.classList.remove('active');
+                });
             });
 
             // Logs origin filter dropdown
