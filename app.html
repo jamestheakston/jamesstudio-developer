@@ -3379,21 +3379,26 @@
                 <div class="step-indicator-line"></div>
                 <div class="step-indicator-item step-1" data-step="1">
                     <div class="step-number">2</div>
-                    <div class="step-label">Settings</div>
+                    <div class="step-label">Code</div>
                 </div>
                 <div class="step-indicator-line"></div>
                 <div class="step-indicator-item step-2" data-step="2">
                     <div class="step-number">3</div>
-                    <div class="step-label">Terms</div>
+                    <div class="step-label">Settings</div>
                 </div>
                 <div class="step-indicator-line"></div>
                 <div class="step-indicator-item step-3" data-step="3">
                     <div class="step-number">4</div>
-                    <div class="step-label">Connect</div>
+                    <div class="step-label">Terms</div>
                 </div>
                 <div class="step-indicator-line"></div>
                 <div class="step-indicator-item step-4" data-step="4">
                     <div class="step-number">5</div>
+                    <div class="step-label">Connect</div>
+                </div>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item step-5" data-step="5">
+                    <div class="step-number">6</div>
                     <div class="step-label">Done</div>
                 </div>
             </div>
@@ -3416,8 +3421,8 @@
                 </div>
             </div>
 
-            <!-- Step 0.5: Enter verification code -->
-            <div id="autoPurchaseStep0_5" class="step-content">
+            <!-- Step 1: Enter verification code -->
+            <div id="autoPurchaseStep1" class="step-content">
                 <div class="modal-message">Enter the verification code sent to your email.</div>
                 
                 <div style="text-align: center; padding: 32px 0;">
@@ -3431,8 +3436,8 @@
                 </div>
             </div>
 
-            <!-- Step 1: Configure settings -->
-            <div id="autoPurchaseStep1" class="step-content">
+            <!-- Step 2: Configure settings -->
+            <div id="autoPurchaseStep2" class="step-content">
                 <div class="modal-message">Configure when we should automatically purchase extra requests on your behalf.</div>
                 
                 <div class="form-group">
@@ -3472,12 +3477,12 @@
                 
                 <div class="modal-actions">
                     <button class="modal-btn" onclick="hideAutoPurchaseModal()">Cancel</button>
-                    <button class="modal-btn modal-btn-primary" onclick="goToAutoPurchaseStep2()">Next</button>
+                    <button class="modal-btn modal-btn-primary" onclick="goToAutoPurchaseStep3()">Next</button>
                 </div>
             </div>
 
-            <!-- Step 2: Privacy policy -->
-            <div id="autoPurchaseStep2" class="step-content">
+            <!-- Step 3: Privacy policy -->
+            <div id="autoPurchaseStep3" class="step-content">
                 <div class="modal-message">Please review and accept our terms to continue.</div>
 
                 <div class="agreement-warning" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; padding: 12px; margin-bottom: 16px; display: none;">
@@ -3512,13 +3517,13 @@
                 </div>
 
                 <div class="modal-actions">
-                    <button class="modal-btn" onclick="goToAutoPurchaseStep1()">Back</button>
-                    <button class="modal-btn modal-btn-primary" onclick="goToAutoPurchaseStep3()">Next</button>
+                    <button class="modal-btn" onclick="goToAutoPurchaseStep2()">Back</button>
+                    <button class="modal-btn modal-btn-primary" onclick="goToAutoPurchaseStep4()">Next</button>
                 </div>
             </div>
 
-            <!-- Step 3: Bank connection -->
-            <div id="autoPurchaseStep3" class="step-content">
+            <!-- Step 4: Bank connection -->
+            <div id="autoPurchaseStep4" class="step-content">
                 <div class="connection-graphic">
                     <div class="connection-node processor-node">
                         <div class="node-icon-wrapper">
@@ -3577,12 +3582,12 @@
                 <p style="text-align: center; font-size: 14px; color: var(--accent); font-weight: 500; min-height: 24px;" id="bankConnectionStatus"></p>
                 
                 <div class="modal-actions">
-                    <button class="modal-btn" onclick="goToAutoPurchaseStep2()">Back</button>
+                    <button class="modal-btn" onclick="goToAutoPurchaseStep3()">Back</button>
                 </div>
             </div>
 
-            <!-- Step 4: Coming soon -->
-            <div id="autoPurchaseStep4" class="step-content">
+            <!-- Step 5: Coming soon -->
+            <div id="autoPurchaseStep5" class="step-content">
                 <div class="coming-soon-content">
                     <div class="coming-soon-icon">
                         <i data-lucide="clock"></i>
@@ -5144,22 +5149,22 @@ print(response.json())`;
 
         function goToAutoPurchaseStep0() {
             document.getElementById('autoPurchaseStep0').classList.add('active');
-            document.getElementById('autoPurchaseStep0_5').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
             document.getElementById('autoPurchaseStep4').classList.remove('active');
+            document.getElementById('autoPurchaseStep5').classList.remove('active');
             updateStepIndicator(0);
         }
 
-        function goToAutoPurchaseStep0_5() {
+        function goToAutoPurchaseStep1() {
             document.getElementById('autoPurchaseStep0').classList.remove('active');
-            document.getElementById('autoPurchaseStep0_5').classList.add('active');
-            document.getElementById('autoPurchaseStep1').classList.remove('active');
+            document.getElementById('autoPurchaseStep1').classList.add('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
             document.getElementById('autoPurchaseStep4').classList.remove('active');
-            updateStepIndicator(0);
+            document.getElementById('autoPurchaseStep5').classList.remove('active');
+            updateStepIndicator(1);
         }
 
         let currentVerificationCode = null;
@@ -5248,8 +5253,8 @@ print(response.json())`;
                 sessionStorage.removeItem('verificationEmail');
                 sessionStorage.removeItem('verificationTimestamp');
                 
-                // Proceed to settings step
-                goToAutoPurchaseStep1();
+                // Proceed to settings step (step 2)
+                goToAutoPurchaseStep2();
                 showToast('Verified', 'Your email has been verified successfully.');
             } else {
                 showModal('Invalid Code', 'The verification code you entered is incorrect. Please try again.');
@@ -5257,21 +5262,21 @@ print(response.json())`;
             }
         }
 
-        function goToAutoPurchaseStep1() {
+        function goToAutoPurchaseStep2() {
             document.getElementById('autoPurchaseStep0').classList.remove('active');
-            document.getElementById('autoPurchaseStep0_5').classList.remove('active');
-            document.getElementById('autoPurchaseStep1').classList.add('active');
-            document.getElementById('autoPurchaseStep2').classList.remove('active');
+            document.getElementById('autoPurchaseStep1').classList.remove('active');
+            document.getElementById('autoPurchaseStep2').classList.add('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
             document.getElementById('autoPurchaseStep4').classList.remove('active');
+            document.getElementById('autoPurchaseStep5').classList.remove('active');
             document.querySelector('.auto-purchase-error').style.display = 'none';
             const agreementWarning = document.querySelector('.agreement-warning');
             if (agreementWarning) agreementWarning.style.display = 'none';
-            updateStepIndicator(1);
+            updateStepIndicator(2);
             clearBankConnectionTimers();
         }
 
-        function goToAutoPurchaseStep2() {
+        function goToAutoPurchaseStep3() {
             const amount = document.getElementById('purchaseAmount').value;
             const errorDiv = document.querySelector('.auto-purchase-error');
             const agreementWarning = document.querySelector('.agreement-warning');
@@ -5291,18 +5296,18 @@ print(response.json())`;
                 return;
             }
             document.getElementById('autoPurchaseStep0').classList.remove('active');
-            document.getElementById('autoPurchaseStep0_5').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.remove('active');
-            document.getElementById('autoPurchaseStep2').classList.add('active');
-            document.getElementById('autoPurchaseStep3').classList.remove('active');
+            document.getElementById('autoPurchaseStep2').classList.remove('active');
+            document.getElementById('autoPurchaseStep3').classList.add('active');
             document.getElementById('autoPurchaseStep4').classList.remove('active');
-            updateStepIndicator(2);
+            document.getElementById('autoPurchaseStep5').classList.remove('active');
+            updateStepIndicator(3);
 
             // Initialize Lucide icons for the warning banner
             lucide.createIcons();
         }
 
-        function goToAutoPurchaseStep3() {
+        function goToAutoPurchaseStep4() {
             const privacyAgree = document.getElementById('privacyAgree').checked;
             const agreementWarning = document.querySelector('.agreement-warning');
 
@@ -5313,26 +5318,55 @@ print(response.json())`;
 
             agreementWarning.style.display = 'none';
             document.getElementById('autoPurchaseStep0').classList.remove('active');
-            document.getElementById('autoPurchaseStep0_5').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
-            document.getElementById('autoPurchaseStep3').classList.add('active');
-            document.getElementById('autoPurchaseStep4').classList.remove('active');
-            updateStepIndicator(3);
+            document.getElementById('autoPurchaseStep3').classList.remove('active');
+            document.getElementById('autoPurchaseStep4').classList.add('active');
+            document.getElementById('autoPurchaseStep5').classList.remove('active');
+            updateStepIndicator(4);
             
             // Start bank connection animation
             startBankConnectionAnimation();
         }
 
-        function goToAutoPurchaseStep4() {
+        function goToAutoPurchaseStep5() {
             document.getElementById('autoPurchaseStep0').classList.remove('active');
-            document.getElementById('autoPurchaseStep0_5').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
-            document.getElementById('autoPurchaseStep4').classList.add('active');
-            updateStepIndicator(4);
+            document.getElementById('autoPurchaseStep4').classList.remove('active');
+            document.getElementById('autoPurchaseStep5').classList.add('active');
+            updateStepIndicator(5);
             clearBankConnectionTimers();
+            
+            // Save auto-purchase settings to database
+            saveAutoPurchaseSettings();
+        }
+
+        async function saveAutoPurchaseSettings() {
+            try {
+                const purchaseThreshold = document.getElementById('purchaseThreshold').value;
+                const purchaseAmount = document.getElementById('purchaseAmount').value;
+
+                const { error } = await SupabaseClient
+                    .from('user_preferences')
+                    .upsert({
+                        user_id: cachedUser.id,
+                        auto_purchase_enabled: true,
+                        purchase_threshold: parseInt(purchaseThreshold),
+                        purchase_amount: parseFloat(purchaseAmount),
+                        updated_at: new Date().toISOString()
+                    }, {
+                        onConflict: 'user_id'
+                    });
+
+                if (error) throw error;
+
+                // Revert toggle to disabled state since we're in the modal
+                document.getElementById('autoPurchaseToggle').checked = false;
+            } catch (error) {
+                console.error('Error saving auto-purchase settings:', error);
+            }
         }
 
         function updateStepIndicator(step) {
@@ -5405,7 +5439,7 @@ print(response.json())`;
                     } else {
                         // All steps complete - show coming soon screen
                         setTimeout(() => {
-                            goToAutoPurchaseStep4();
+                            goToAutoPurchaseStep5();
                         }, 500);
                     }
                 }
