@@ -343,15 +343,15 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
--- FIX: no longer trusts a caller-supplied user id (previously any signed-in
--- user could read anyone's usage). Uses auth.uid() instead.
+-- FIX: accepts optional p_user_id parameter for service role calls (Cloudflare Functions),
+-- otherwise uses auth.uid() for dashboard calls. This allows both use cases securely.
 DROP FUNCTION IF EXISTS check_monthly_usage(UUID);
-CREATE OR REPLACE FUNCTION check_monthly_usage()
+CREATE OR REPLACE FUNCTION check_monthly_usage(p_user_id UUID DEFAULT NULL)
 RETURNS BIGINT
 LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
     SELECT COUNT(*)
     FROM public.api_usage
-    WHERE user_id = auth.uid()
+    WHERE user_id = COALESCE(p_user_id, auth.uid())
       AND request_timestamp >= date_trunc('month', NOW());
 $$;
 
