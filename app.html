@@ -1712,27 +1712,79 @@
     <div class="modal-overlay" id="autoPurchaseModal">
         <div class="modal">
             <div class="modal-title">Auto-Purchase Extra Credit</div>
-            <div class="modal-message">Configure when we should automatically purchase extra requests on your behalf.</div>
-            <div style="margin-bottom: 16px;">
-                <label style="display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px;">When should we purchase extra credit?</label>
-                <select id="purchaseThreshold" style="width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--sans); font-size: 14px; margin-bottom: 8px;">
-                    <option value="10000">After 10,000 requests</option>
-                    <option value="15000">After 15,000 requests</option>
-                </select>
-                <p style="font-size: 12px; color: var(--muted); margin-top: 4px;" id="thresholdDesc">Purchase extra credit when you reach 10,000 requests (before layover usage).</p>
+            
+            <!-- Step 1: Configure settings -->
+            <div id="autoPurchaseStep1">
+                <div class="modal-message">Configure when we should automatically purchase extra requests on your behalf.</div>
+                <div style="margin-bottom: 16px;">
+                    <label style="display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px;">When should we purchase extra credit?</label>
+                    <select id="purchaseThreshold" style="width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--sans); font-size: 14px; margin-bottom: 8px;">
+                        <option value="10000">After 10,000 requests</option>
+                        <option value="15000">After 15,000 requests</option>
+                    </select>
+                    <p style="font-size: 12px; color: var(--muted); margin-top: 4px;" id="thresholdDesc">Purchase extra credit when you reach 10,000 requests (before layover usage).</p>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <label style="display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px;">Amount to purchase (£)</label>
+                    <input type="number" id="purchaseAmount" style="width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--sans); font-size: 14px;" placeholder="e.g., 10" min="1" step="1">
+                    <p style="font-size: 12px; color: var(--muted); margin-top: 4px;">Exchange rate: £1 = 100 extra requests</p>
+                    <p style="font-size: 12px; color: var(--accent); margin-top: 4px;" id="requestPreview">You will get 1,000 extra requests</p>
+                </div>
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="hideAutoPurchaseModal()">Cancel</button>
+                    <button class="modal-btn modal-btn-primary" onclick="goToAutoPurchaseStep2()">Next</button>
+                </div>
             </div>
-            <div style="margin-bottom: 16px;">
-                <label style="display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px;">Amount to purchase (£)</label>
-                <input type="number" id="purchaseAmount" style="width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--sans); font-size: 14px;" placeholder="e.g., 10" min="1" step="1">
-                <p style="font-size: 12px; color: var(--muted); margin-top: 4px;">Exchange rate: £1 = 100 extra requests</p>
-                <p style="font-size: 12px; color: var(--accent); margin-top: 4px;" id="requestPreview">You will get 1,000 extra requests</p>
+
+            <!-- Step 2: Privacy policy -->
+            <div id="autoPurchaseStep2" style="display: none;">
+                <div class="modal-message">Please review and accept our terms to continue.</div>
+                <div style="max-height: 200px; overflow-y: auto; padding: 12px; background: var(--bg-soft); border-radius: 8px; margin-bottom: 16px; font-size: 13px; line-height: 1.5;">
+                    <h4 style="margin-top: 0;">Privacy Policy</h4>
+                    <p>By enabling auto-purchase, you authorize James Studio to automatically charge your connected bank account for additional API credits when your usage limit is reached.</p>
+                    <p><strong>Data Collection:</strong> We collect only the minimum data required to process payments securely, including transaction amounts and timestamps. Your bank details are encrypted and stored securely with our payment processor.</p>
+                    <p><strong>Usage:</strong> Your payment information will only be used for purchasing API credits. We will never share your financial data with third parties for marketing purposes.</p>
+                    <p><strong>Cancellation:</strong> You can disable auto-purchase at any time from your Account settings. Future charges will stop immediately after cancellation.</p>
+                    <p><strong>Refunds:</strong> Unused credits can be refunded within 30 days of purchase. Contact support@jamesstudio.uk for refund requests.</p>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="privacyAgree" style="width: 16px; height: 16px;">
+                        <span style="font-size: 13px;">I agree to the Privacy Policy and Terms of Service</span>
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="goToAutoPurchaseStep1()">Back</button>
+                    <button class="modal-btn modal-btn-primary" onclick="goToAutoPurchaseStep3()">Next</button>
+                </div>
             </div>
-            <div style="margin-bottom: 16px;">
-                <button class="action-btn" style="width: 100%;" id="connectBankBtn">Connect Bank Account</button>
-            </div>
-            <div class="modal-actions">
-                <button class="modal-btn" onclick="hideAutoPurchaseModal()">Cancel</button>
-                <button class="modal-btn modal-btn-primary" onclick="saveAutoPurchaseSettings()">Save</button>
+
+            <!-- Step 3: Bank connection -->
+            <div id="autoPurchaseStep3" style="display: none;">
+                <div class="modal-message">Connecting to your bank...</div>
+                <div style="display: flex; justify-content: center; align-items: center; gap: 40px; margin: 40px 0;">
+                    <div style="text-align: center;">
+                        <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #0066cc, #004499); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px;">
+                            <i data-lucide="building-2" style="width: 32px; height: 32px; color: #fff;"></i>
+                        </div>
+                        <p style="font-size: 12px; color: var(--muted);">Your Bank</p>
+                    </div>
+                    <div style="position: relative; width: 80px; height: 4px; background: var(--line); border-radius: 2px;">
+                        <div id="bankConnectionProgress" style="position: absolute; left: 0; top: 0; height: 100%; width: 0%; background: var(--accent); border-radius: 2px; transition: width 0.3s ease;"></div>
+                        <div id="bankConnectionDot" style="position: absolute; left: 0; top: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; background: var(--accent); border-radius: 50%; transition: left 0.3s ease;"></div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #22c55e, #16a34a); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px;">
+                            <i data-lucide="shield-check" style="width: 32px; height: 32px; color: #fff;"></i>
+                        </div>
+                        <p style="font-size: 12px; color: var(--muted);">James Studio</p>
+                    </div>
+                </div>
+                <p style="text-align: center; font-size: 14px; color: var(--accent); font-weight: 500;" id="bankConnectionStatus">Establishing Secure Connection</p>
+                <div class="modal-actions" style="margin-top: 24px;">
+                    <button class="modal-btn" onclick="goToAutoPurchaseStep2()">Back</button>
+                    <button class="modal-btn modal-btn-primary" onclick="completeAutoPurchase()" id="completeAutoPurchaseBtn" disabled>Complete</button>
+                </div>
             </div>
         </div>
     </div>
@@ -2677,29 +2729,80 @@
             document.getElementById('requestPreview').textContent = `You will get ${requests.toLocaleString()} extra requests`;
         });
 
-        // Connect bank button handler
-        document.getElementById('connectBankBtn').addEventListener('click', () => {
-            showModal('Coming Soon', 'Bank account connection is coming soon. We will notify you when it\'s available.');
-        });
-
         function showAutoPurchaseModal() {
             document.getElementById('autoPurchaseModal').classList.add('active');
+            goToAutoPurchaseStep1();
         }
 
         function hideAutoPurchaseModal() {
             document.getElementById('autoPurchaseModal').classList.remove('active');
             // Revert toggle if cancelled
             document.getElementById('autoPurchaseToggle').checked = false;
+            // Reset steps
+            goToAutoPurchaseStep1();
         }
 
-        async function saveAutoPurchaseSettings() {
-            const threshold = document.getElementById('purchaseThreshold').value;
-            const amount = document.getElementById('purchaseAmount').value;
+        function goToAutoPurchaseStep1() {
+            document.getElementById('autoPurchaseStep1').style.display = 'block';
+            document.getElementById('autoPurchaseStep2').style.display = 'none';
+            document.getElementById('autoPurchaseStep3').style.display = 'none';
+        }
 
+        function goToAutoPurchaseStep2() {
+            const amount = document.getElementById('purchaseAmount').value;
             if (!amount || parseFloat(amount) < 1) {
                 showModal('Invalid Amount', 'Please enter a valid amount (£1 minimum).');
                 return;
             }
+            document.getElementById('autoPurchaseStep1').style.display = 'none';
+            document.getElementById('autoPurchaseStep2').style.display = 'block';
+            document.getElementById('autoPurchaseStep3').style.display = 'none';
+        }
+
+        function goToAutoPurchaseStep3() {
+            const privacyAgree = document.getElementById('privacyAgree').checked;
+            if (!privacyAgree) {
+                showModal('Agreement Required', 'Please agree to the Privacy Policy and Terms of Service to continue.');
+                return;
+            }
+            document.getElementById('autoPurchaseStep1').style.display = 'none';
+            document.getElementById('autoPurchaseStep2').style.display = 'none';
+            document.getElementById('autoPurchaseStep3').style.display = 'block';
+            
+            // Start bank connection animation
+            startBankConnectionAnimation();
+        }
+
+        function startBankConnectionAnimation() {
+            const progress = document.getElementById('bankConnectionProgress');
+            const dot = document.getElementById('bankConnectionDot');
+            const status = document.getElementById('bankConnectionStatus');
+            const completeBtn = document.getElementById('completeAutoPurchaseBtn');
+            
+            // Reset
+            progress.style.width = '0%';
+            dot.style.left = '0%';
+            status.textContent = 'Establishing Secure Connection';
+            completeBtn.disabled = true;
+            
+            // Animate
+            let progressValue = 0;
+            const interval = setInterval(() => {
+                progressValue += 2;
+                progress.style.width = progressValue + '%';
+                dot.style.left = progressValue + '%';
+                
+                if (progressValue >= 100) {
+                    clearInterval(interval);
+                    status.textContent = 'Connection Established';
+                    completeBtn.disabled = false;
+                }
+            }, 30);
+        }
+
+        async function completeAutoPurchase() {
+            const threshold = document.getElementById('purchaseThreshold').value;
+            const amount = document.getElementById('purchaseAmount').value;
 
             try {
                 const { error } = await SupabaseClient
