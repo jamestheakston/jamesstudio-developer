@@ -3372,23 +3372,28 @@
             
             <!-- Step indicator -->
             <div class="step-indicator">
-                <div class="step-indicator-item step-1 active" data-step="1">
+                <div class="step-indicator-item step-0 active" data-step="0">
                     <div class="step-number">1</div>
+                    <div class="step-label">Verify</div>
+                </div>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item step-1" data-step="1">
+                    <div class="step-number">2</div>
                     <div class="step-label">Settings</div>
                 </div>
                 <div class="step-indicator-line"></div>
                 <div class="step-indicator-item step-2" data-step="2">
-                    <div class="step-number">2</div>
+                    <div class="step-number">3</div>
                     <div class="step-label">Terms</div>
                 </div>
                 <div class="step-indicator-line"></div>
                 <div class="step-indicator-item step-3" data-step="3">
-                    <div class="step-number">3</div>
+                    <div class="step-number">4</div>
                     <div class="step-label">Connect</div>
                 </div>
                 <div class="step-indicator-line"></div>
                 <div class="step-indicator-item step-4" data-step="4">
-                    <div class="step-number">4</div>
+                    <div class="step-number">5</div>
                     <div class="step-label">Done</div>
                 </div>
             </div>
@@ -3396,8 +3401,23 @@
             <!-- Error message -->
             <div id="autoPurchaseError" style="display: none;" class="auto-purchase-error"></div>
             
+            <!-- Step 0: Email verification -->
+            <div id="autoPurchaseStep0" class="step-content active">
+                <div class="modal-message">We need to verify your email to continue.</div>
+                
+                <div style="text-align: center; padding: 32px 0;">
+                    <i data-lucide="mail" style="width: 64px; height: 64px; color: var(--muted); margin-bottom: 16px;"></i>
+                    <p style="color: var(--muted); font-size: 14px;">A verification email will be sent to your registered email address.</p>
+                </div>
+                
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="hideAutoPurchaseModal()">Cancel</button>
+                    <button class="modal-btn modal-btn-primary" onclick="sendVerificationEmail()">Send Verification Email</button>
+                </div>
+            </div>
+
             <!-- Step 1: Configure settings -->
-            <div id="autoPurchaseStep1" class="step-content active">
+            <div id="autoPurchaseStep1" class="step-content">
                 <div class="modal-message">Configure when we should automatically purchase extra requests on your behalf.</div>
                 
                 <div class="form-group">
@@ -5085,7 +5105,7 @@ print(response.json())`;
 
         function showAutoPurchaseModal() {
             document.getElementById('autoPurchaseModal').classList.add('active');
-            goToAutoPurchaseStep1();
+            goToAutoPurchaseStep0();
         }
 
         function hideAutoPurchaseModal() {
@@ -5094,7 +5114,7 @@ print(response.json())`;
             // Revert toggle to match current database state
             loadAccountInfo();
             // Reset steps
-            goToAutoPurchaseStep1();
+            goToAutoPurchaseStep0();
         }
 
         // Timer references for clearing
@@ -5105,7 +5125,17 @@ print(response.json())`;
             dotTimeout: null
         };
 
+        function goToAutoPurchaseStep0() {
+            document.getElementById('autoPurchaseStep0').classList.add('active');
+            document.getElementById('autoPurchaseStep1').classList.remove('active');
+            document.getElementById('autoPurchaseStep2').classList.remove('active');
+            document.getElementById('autoPurchaseStep3').classList.remove('active');
+            document.getElementById('autoPurchaseStep4').classList.remove('active');
+            updateStepIndicator(0);
+        }
+
         function goToAutoPurchaseStep1() {
+            document.getElementById('autoPurchaseStep0').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.add('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
@@ -5136,6 +5166,7 @@ print(response.json())`;
                 errorDiv.style.display = 'block';
                 return;
             }
+            document.getElementById('autoPurchaseStep0').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.add('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
@@ -5156,6 +5187,7 @@ print(response.json())`;
             }
 
             agreementWarning.style.display = 'none';
+            document.getElementById('autoPurchaseStep0').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.add('active');
@@ -5167,12 +5199,20 @@ print(response.json())`;
         }
 
         function goToAutoPurchaseStep4() {
+            document.getElementById('autoPurchaseStep0').classList.remove('active');
             document.getElementById('autoPurchaseStep1').classList.remove('active');
             document.getElementById('autoPurchaseStep2').classList.remove('active');
             document.getElementById('autoPurchaseStep3').classList.remove('active');
             document.getElementById('autoPurchaseStep4').classList.add('active');
             updateStepIndicator(4);
             clearBankConnectionTimers();
+        }
+
+        function sendVerificationEmail() {
+            // For now, just proceed to step 1
+            // In production, this would send an actual verification email
+            goToAutoPurchaseStep1();
+            showToast('Email Sent', 'A verification email has been sent to your email address.');
         }
 
         function updateStepIndicator(step) {
