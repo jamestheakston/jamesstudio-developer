@@ -299,7 +299,14 @@
         #loadingLogo {
             width: 80px;
             height: 80px;
-            margin-bottom: 32px;
+            margin-bottom: 24px;
+        }
+
+        #loadingTitle {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            color: var(--fg);
         }
 
         #loadingProgress {
@@ -308,6 +315,7 @@
             background: var(--line);
             border-radius: 2px;
             overflow: hidden;
+            margin-bottom: 12px;
         }
 
         #loadingProgressFill {
@@ -315,6 +323,11 @@
             background: var(--accent);
             width: 0%;
             transition: width 0.3s ease;
+        }
+
+        #loadingText {
+            font-size: 14px;
+            color: var(--muted);
         }
 
         .alert-btn-secondary {
@@ -2643,9 +2656,11 @@
 <body>
     <div id="loadingScreen">
         <img id="loadingLogo" src="favicon.svg" alt="James Studio">
+        <div id="loadingTitle">James Studio Developer</div>
         <div id="loadingProgress">
             <div id="loadingProgressFill"></div>
         </div>
+        <div id="loadingText">Loading...</div>
     </div>
     <canvas id="pattern-canvas"></canvas>
     <div class="maintenance-banner" id="maintenanceBanner">
