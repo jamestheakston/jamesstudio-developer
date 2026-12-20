@@ -2649,6 +2649,7 @@
                         <button class="keys-tab active" data-tab="getting-started">Getting Started</button>
                         <button class="keys-tab" data-tab="active">Active</button>
                         <button class="keys-tab" data-tab="deactivated">Deactivated</button>
+                        <button class="keys-tab" data-tab="usage">Usage</button>
                     </div>
 
                     <div class="keys-tab-content active" id="tab-getting-started">
@@ -2688,27 +2689,29 @@
                         </div>
                     </div>
 
-                    <div class="usage-card">
-                        <div class="usage-label">Usage this month <button class="usage-refresh-btn" id="refreshUsageBtn" data-tooltip="Refresh usage" tabindex="0" aria-label="Refresh usage"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i></button></div>
-                        <div class="usage-value">
-                            <span class="usage-number" id="usageCount">0</span>
-                            <span class="usage-total">/ 10,000 requests</span>
-                        </div>
-                        <div class="usage-bar">
-                            <div class="usage-fill" id="usageFill"></div>
-                        </div>
-                        <div id="layoverSection" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);">
-                            <p style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">Layover Usage</p>
+                    <div class="keys-tab-content" id="tab-usage">
+                        <div class="usage-card">
+                            <div class="usage-label">Usage this month <button class="usage-refresh-btn" id="refreshUsageBtn" data-tooltip="Refresh usage" tabindex="0" aria-label="Refresh usage"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i></button></div>
                             <div class="usage-value">
-                                <span class="usage-number" id="usageCountLimit">0</span>
-                                <span class="usage-total">/ 5,000 requests</span>
+                                <span class="usage-number" id="usageCount">0</span>
+                                <span class="usage-total">/ 10,000 requests</span>
                             </div>
                             <div class="usage-bar">
-                                <div class="usage-fill" id="usageFillLimit"></div>
+                                <div class="usage-fill" id="usageFill"></div>
                             </div>
-                        </div>
-                        <div class="usage-warning" id="usageWarning" style="display: none;">
-                            You've reached your limit. API requests will be blocked at 15,000 requests.
+                            <div id="layoverSection" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);">
+                                <p style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">Layover Usage</p>
+                                <div class="usage-value">
+                                    <span class="usage-number" id="usageCountLimit">0</span>
+                                    <span class="usage-total">/ 5,000 requests</span>
+                                </div>
+                                <div class="usage-bar">
+                                    <div class="usage-fill" id="usageFillLimit"></div>
+                                </div>
+                            </div>
+                            <div class="usage-warning" id="usageWarning" style="display: none;">
+                                You've reached your limit. API requests will be blocked at 15,000 requests.
+                            </div>
                         </div>
                     </div>
 
