@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     auto_block_at_limit BOOLEAN DEFAULT false,
     plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro')),
+    stripe_customer_id TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     UNIQUE (user_id)
@@ -178,6 +179,28 @@ BEGIN
         WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'stripe_customer_id'
     ) THEN
         ALTER TABLE public.user_preferences DROP COLUMN stripe_customer_id;
+    END IF;
+END $$;
+
+-- Add stripe_customer_id column for Stripe payments
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'user_preferences' AND column_name = 'stripe_customer_id'
+    ) THEN
+        ALTER TABLE public.user_preferences ADD COLUMN stripe_customer_id TEXT;
+    END IF;
+END $$;
+
+-- Add stripe_customer_id column for Stripe payments
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'user_preferences' AND column_name = 'stripe_customer_id'
+    ) THEN
+        ALTER TABLE public.user_preferences ADD COLUMN stripe_customer_id TEXT;
     END IF;
 END $$;
 
