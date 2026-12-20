@@ -882,6 +882,25 @@
             margin-bottom: 0;
         }
 
+        .upgrade-modal-error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #ef4444;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upgrade-modal-error i {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
         .terms-checkbox {
             display: flex;
             align-items: flex-start;
@@ -3670,6 +3689,8 @@
                 </ul>
             </div>
 
+            <div id="upgradeModalError" class="upgrade-modal-error" style="display: none;"></div>
+
             <div class="upgrade-terms">
                 <label class="terms-checkbox">
                     <input type="checkbox" id="termsCheckbox">
@@ -5278,6 +5299,8 @@ print(response.json())`;
         // Upgrade modal functions
         function showUpgradeModal() {
             document.getElementById('upgradeModal').classList.add('active');
+            document.getElementById('upgradeModalError').style.display = 'none';
+            lucide.createIcons();
         }
 
         function hideUpgradeModal() {
@@ -5405,11 +5428,17 @@ print(response.json())`;
             const submitText = document.getElementById('stripeSubmitText');
             const submitSpinner = document.getElementById('stripeSubmitSpinner');
             const termsCheckbox = document.getElementById('termsCheckbox');
+            const errorDiv = document.getElementById('upgradeModalError');
 
             try {
+                // Hide any previous error
+                errorDiv.style.display = 'none';
+
                 // Check if terms are accepted
                 if (!termsCheckbox.checked) {
-                    showModal('Error', 'Please accept the payment terms, Terms of Service, and Privacy Policy.');
+                    errorDiv.innerHTML = '<i data-lucide="alert-circle"></i><span>Please accept the payment terms, Terms of Service, and Privacy Policy.</span>';
+                    errorDiv.style.display = 'flex';
+                    lucide.createIcons();
                     return;
                 }
 
@@ -5441,7 +5470,9 @@ print(response.json())`;
                 window.location.href = data.url;
             } catch (error) {
                 console.error('Checkout error:', error);
-                showModal('Error', error.message || 'Failed to create checkout session. Please try again.');
+                errorDiv.innerHTML = `<i data-lucide="alert-circle"></i><span>${error.message || 'Failed to create checkout session. Please try again.'}</span>`;
+                errorDiv.style.display = 'flex';
+                lucide.createIcons();
             } finally {
                 // Reset button state
                 submitBtn.disabled = !termsCheckbox.checked;
