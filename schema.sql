@@ -66,6 +66,9 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     auto_block_at_limit BOOLEAN DEFAULT false,
+    auto_purchase_enabled BOOLEAN DEFAULT false,
+    purchase_threshold INTEGER DEFAULT 15000,
+    purchase_amount NUMERIC DEFAULT 10,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     UNIQUE (user_id)
@@ -124,6 +127,39 @@ END $$;
 UPDATE public.conversations
 SET secret_code = UPPER(SUBSTR(MD5(RANDOM()::TEXT), 1, 10))
 WHERE secret_code IS NULL OR secret_code = '';
+
+-- auto_purchase_enabled on user_preferences
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'auto_purchase_enabled'
+    ) THEN
+        ALTER TABLE public.user_preferences ADD COLUMN auto_purchase_enabled BOOLEAN DEFAULT false;
+    END IF;
+END $$;
+
+-- purchase_threshold on user_preferences
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'purchase_threshold'
+    ) THEN
+        ALTER TABLE public.user_preferences ADD COLUMN purchase_threshold INTEGER DEFAULT 15000;
+    END IF;
+END $$;
+
+-- purchase_amount on user_preferences
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'purchase_amount'
+    ) THEN
+        ALTER TABLE public.user_preferences ADD COLUMN purchase_amount NUMERIC DEFAULT 10;
+    END IF;
+END $$;
 
 -- FIX: make sure api_usage.api_key_id is ON DELETE SET NULL (not CASCADE),
 -- so deleting a key keeps its usage history.

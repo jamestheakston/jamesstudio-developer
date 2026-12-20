@@ -1573,6 +1573,16 @@
                                 <span class="toggle-slider"></span>
                             </label>
                         </div>
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <div class="setting-label">Purchase extra credit after usage limit exceeded</div>
+                                <div class="setting-desc">Automatically purchase extra requests when you reach your limit</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="autoPurchaseToggle">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
                     </div>
 
                     <button class="action-btn" style="width: 100%; margin-bottom: 8px;" id="externalConnectionsBtn">
@@ -1690,6 +1700,34 @@
             <div class="modal-actions">
                 <button class="modal-btn" onclick="hideEditKeyTypeModal()">Cancel</button>
                 <button class="modal-btn modal-btn-primary" onclick="saveKeyType()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="autoPurchaseModal">
+        <div class="modal">
+            <div class="modal-title">Auto-Purchase Extra Credit</div>
+            <div class="modal-message">Configure when we should automatically purchase extra requests on your behalf.</div>
+            <div style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px;">When should we purchase extra credit?</label>
+                <select id="purchaseThreshold" style="width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--sans); font-size: 14px; margin-bottom: 8px;">
+                    <option value="10000">After 10,000 requests</option>
+                    <option value="15000">After 15,000 requests</option>
+                </select>
+                <p style="font-size: 12px; color: var(--muted); margin-top: 4px;" id="thresholdDesc">Purchase extra credit when you reach 10,000 requests (before layover usage).</p>
+            </div>
+            <div style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px;">Amount to purchase (£)</label>
+                <input type="number" id="purchaseAmount" style="width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--sans); font-size: 14px;" placeholder="e.g., 10" min="1" step="1">
+                <p style="font-size: 12px; color: var(--muted); margin-top: 4px;">Exchange rate: £1 = 100 extra requests</p>
+                <p style="font-size: 12px; color: var(--accent); margin-top: 4px;" id="requestPreview">You will get 1,000 extra requests</p>
+            </div>
+            <div style="margin-bottom: 16px;">
+                <button class="action-btn" style="width: 100%;" id="connectBankBtn">Connect Bank Account</button>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideAutoPurchaseModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveAutoPurchaseSettings()">Save</button>
             </div>
         </div>
     </div>
@@ -2538,12 +2576,19 @@
                     // Load auto-block setting from database
                     const { data: prefs, error } = await SupabaseClient
                         .from('user_preferences')
-                        .select('auto_block_at_limit')
+                        .select('auto_block_at_limit, auto_purchase_enabled, purchase_threshold, purchase_amount')
                         .eq('user_id', cachedUser.id)
                         .single();
 
                     if (prefs) {
                         document.getElementById('autoBlockToggle').checked = prefs.auto_block_at_limit || false;
+                        document.getElementById('autoPurchaseToggle').checked = prefs.auto_purchase_enabled || false;
+                        if (prefs.purchase_threshold) {
+                            document.getElementById('purchaseThreshold').value = prefs.purchase_threshold;
+                        }
+                        if (prefs.purchase_amount) {
+                            document.getElementById('purchaseAmount').value = prefs.purchase_amount;
+                        }
                     } else if (error && error.code !== 'PGRST116') {
                         // PGRST116 = no rows returned, which is fine for new users
                         console.error('Error loading preferences:', error);
@@ -2581,6 +2626,103 @@
                 console.error('Error saving preference:', error);
                 // Revert toggle on error
                 e.target.checked = !e.target.checked;
+            }
+        });
+
+        // Auto-purchase toggle handler
+        document.getElementById('autoPurchaseToggle').addEventListener('change', async (e) => {
+            if (e.target.checked) {
+                showAutoPurchaseModal();
+            } else {
+                try {
+                    const { error } = await SupabaseClient
+                        .from('user_preferences')
+                        .upsert({
+                            user_id: cachedUser.id,
+                            auto_purchase_enabled: false,
+                            updated_at: new Date().toISOString()
+                        }, {
+                            onConflict: 'user_id'
+                        });
+
+                    if (error) throw error;
+
+                    showToast('Settings saved', 'Auto-purchase disabled');
+                } catch (error) {
+                    console.error('Error saving preference:', error);
+                    e.target.checked = !e.target.checked;
+                }
+            }
+        });
+
+        // Purchase threshold change handler
+        document.getElementById('purchaseThreshold').addEventListener('change', (e) => {
+            const desc = document.getElementById('thresholdDesc');
+            if (e.target.value === '10000') {
+                desc.textContent = 'Purchase extra credit when you reach 10,000 requests (before layover usage).';
+            } else {
+                desc.textContent = 'Purchase extra credit when you reach 15,000 requests (when limit is reached).';
+            }
+        });
+
+        // Purchase amount change handler
+        document.getElementById('purchaseAmount').addEventListener('input', (e) => {
+            const amount = parseFloat(e.target.value) || 0;
+            const requests = amount * 100;
+            document.getElementById('requestPreview').textContent = `You will get ${requests.toLocaleString()} extra requests`;
+        });
+
+        // Connect bank button handler
+        document.getElementById('connectBankBtn').addEventListener('click', () => {
+            showModal('Coming Soon', 'Bank account connection is coming soon. We will notify you when it\'s available.');
+        });
+
+        function showAutoPurchaseModal() {
+            document.getElementById('autoPurchaseModal').classList.add('active');
+        }
+
+        function hideAutoPurchaseModal() {
+            document.getElementById('autoPurchaseModal').classList.remove('active');
+            // Revert toggle if cancelled
+            document.getElementById('autoPurchaseToggle').checked = false;
+        }
+
+        async function saveAutoPurchaseSettings() {
+            const threshold = document.getElementById('purchaseThreshold').value;
+            const amount = document.getElementById('purchaseAmount').value;
+
+            if (!amount || parseFloat(amount) < 1) {
+                showModal('Invalid Amount', 'Please enter a valid amount (£1 minimum).');
+                return;
+            }
+
+            try {
+                const { error } = await SupabaseClient
+                    .from('user_preferences')
+                    .upsert({
+                        user_id: cachedUser.id,
+                        auto_purchase_enabled: true,
+                        purchase_threshold: parseInt(threshold),
+                        purchase_amount: parseFloat(amount),
+                        updated_at: new Date().toISOString()
+                    }, {
+                        onConflict: 'user_id'
+                    });
+
+                if (error) throw error;
+
+                showToast('Settings saved', 'Auto-purchase enabled');
+                hideAutoPurchaseModal();
+            } catch (error) {
+                console.error('Error saving preference:', error);
+                showModal('Error', 'Failed to save settings. Please try again.');
+            }
+        }
+
+        // Close auto-purchase modal when clicking overlay
+        document.getElementById('autoPurchaseModal').addEventListener('click', (e) => {
+            if (e.target.id === 'autoPurchaseModal') {
+                hideAutoPurchaseModal();
             }
         });
 
