@@ -3353,10 +3353,7 @@
             <div class="modal-title">Log Information</div>
             <div id="logInfoContent" style="display: flex; gap: 24px; padding: 0; margin-bottom: 16px;">
                 <div style="flex-shrink: 0; display: flex; flex-direction: column; align-items: center; min-width: 120px;">
-                    <div id="logInfoFavicon" style="width: 64px; height: 64px; border-radius: 12px; background: var(--card); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; overflow: hidden;">
-                        <img id="logInfoFaviconImg" src="" alt="" style="width: 64px; height: 64px; object-fit: cover; display: none;">
-                        <span id="logInfoFaviconText" style="font-size: 24px; font-weight: 600; color: var(--muted);"></span>
-                    </div>
+                    <div id="logInfoFavicon" style="width: 64px; height: 64px; border-radius: 12px; background: var(--card); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; overflow: hidden;"></div>
                     <div id="logInfoOriginName" style="font-weight: 600; font-size: 14px; text-align: center; word-break: break-all;"></div>
                     <div id="logInfoDate" style="font-size: 12px; color: var(--muted); margin-top: 4px;"></div>
                     <button id="logInfoViewIpBtn" class="modal-btn" style="margin-top: 12px; font-size: 12px; padding: 6px 12px;">View IP</button>
@@ -3377,6 +3374,10 @@
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <span style="color: var(--muted); font-size: 13px;">Response Time</span>
                         <span id="logInfoResponseTime"></span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--muted); font-size: 13px;">OS / Sender</span>
+                        <span id="logInfoOS"></span>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <span style="color: var(--muted); font-size: 13px;">Origin</span>
@@ -4906,6 +4907,9 @@ print(response.json())`;
             if (! userAgent) return 'Unknown';
             const ua = userAgent.toLowerCase();
 
+            // Check for curl/terminal first
+            if (ua.includes('curl')) return 'Terminal';
+
             if (ua.includes('windows nt 10.0') || ua.includes('windows nt 11.0')) return 'Windows 10/11';
             if (ua.includes('windows nt 6.3')) return 'Windows 8.1';
             if (ua.includes('windows nt 6.2')) return 'Windows 8';
@@ -6284,14 +6288,14 @@ print(response.json())`;
 
         function showLogInfoModal(log) {
             const modal = document.getElementById('logInfoModal');
-            const faviconImg = document.getElementById('logInfoFaviconImg');
-            const faviconText = document.getElementById('logInfoFaviconText');
+            const faviconContainer = document.getElementById('logInfoFavicon');
             const originName = document.getElementById('logInfoOriginName');
             const date = document.getElementById('logInfoDate');
             const endpoint = document.getElementById('logInfoEndpoint');
             const status = document.getElementById('logInfoStatus');
             const errorCode = document.getElementById('logInfoErrorCode');
             const responseTime = document.getElementById('logInfoResponseTime');
+            const os = document.getElementById('logInfoOS');
             const origin = document.getElementById('logInfoOrigin');
             const ip = document.getElementById('logInfoIp');
             const userAgent = document.getElementById('logInfoUserAgent');
@@ -6299,25 +6303,21 @@ print(response.json())`;
 
             // Set favicon
             const domain = extractDomain(log.origin);
-            if (domain && domain !== 'Unknown') {
-                faviconImg.src = `https://faviconapi.com/scraper/512/png/${domain}`;
-                faviconImg.onerror = () => {
-                    faviconImg.style.display = 'none';
-                    faviconText.style.display = 'block';
-                    faviconText.textContent = domain.charAt(0).toUpperCase();
-                };
-                faviconImg.onload = () => {
-                    faviconImg.style.display = 'block';
-                    faviconText.style.display = 'none';
-                };
-            } else {
-                faviconImg.style.display = 'none';
-                faviconText.style.display = 'block';
-                faviconText.textContent = '?';
-            }
+            const isTerminal = isTerminal(log.user_agent);
 
-            // Set origin name
-            originName.textContent = domain || 'Unknown';
+            if (isTerminal) {
+                // Show terminal icon instead of favicon
+                faviconContainer.innerHTML = '<i data-lucide="terminal" style="width:32px;height:32px;color:var(--accent);"></i>';
+                lucide.createIcons();
+                originName.textContent = 'Terminal';
+            } else if (domain && domain !== 'Unknown') {
+                faviconContainer.innerHTML = `<img id="logInfoFaviconImg" src="https://faviconapi.com/scraper/512/png/${domain}" alt="" style="width: 64px; height: 64px; object-fit: cover; display: none;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><span id="logInfoFaviconText" style="font-size: 24px; font-weight: 600; color: var(--muted); display: none;">${domain.charAt(0).toUpperCase()}</span>`;
+                originName.textContent = domain;
+            } else {
+                faviconContainer.innerHTML = '<i data-lucide="help-circle" style="width:32px;height:32px;color:var(--muted);"></i>';
+                lucide.createIcons();
+                originName.textContent = 'Unknown';
+            }
 
             // Set date
             const logDate = new Date(log.request_timestamp);
@@ -6341,6 +6341,9 @@ print(response.json())`;
 
             // Set response time
             responseTime.textContent = log.response_time_ms ? `${log.response_time_ms}ms` : 'N/A';
+
+            // Set OS / Sender
+            os.textContent = detectOS(log.user_agent);
 
             // Set origin
             origin.textContent = log.origin || 'N/A';
