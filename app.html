@@ -1781,7 +1781,7 @@
                         <p style="font-size: 12px; color: var(--muted);">James Studio</p>
                     </div>
                 </div>
-                <p style="text-align: center; font-size: 14px; color: var(--accent); font-weight: 500;" id="bankConnectionStatus">Establishing Secure Connection</p>
+                <p style="text-align: center; font-size: 14px; color: var(--accent); font-weight: 500; min-height: 24px;" id="bankConnectionStatus">Establishing Secure Connection</p>
                 <div class="modal-actions" style="margin-top: 24px;">
                     <button class="modal-btn" onclick="goToAutoPurchaseStep2()">Back</button>
                     <button class="modal-btn modal-btn-primary" onclick="completeAutoPurchase()" id="completeAutoPurchaseBtn" disabled>Complete</button>
@@ -2783,22 +2783,68 @@
             // Reset
             progress.style.width = '0%';
             dot.style.left = '0%';
-            status.textContent = 'Establishing Secure Connection';
             completeBtn.disabled = true;
             
-            // Animate
+            const messages = [
+                'Establishing Secure Connection...',
+                'Encrypting data...',
+                'Verifying credentials...',
+                'Connecting to bank...',
+                'Authenticating...',
+                'Finalizing connection...'
+            ];
+            
+            let messageIndex = 0;
+            let charIndex = 0;
+            let isDeleting = false;
+            let currentText = '';
+            
+            function typeMessage() {
+                const currentMessage = messages[messageIndex];
+                
+                if (isDeleting) {
+                    currentText = currentMessage.substring(0, charIndex - 1);
+                    charIndex--;
+                    
+                    if (charIndex === 0) {
+                        isDeleting = false;
+                        messageIndex = (messageIndex + 1) % messages.length;
+                        setTimeout(typeMessage, 500);
+                    } else {
+                        status.textContent = currentText;
+                        setTimeout(typeMessage, 30);
+                    }
+                } else {
+                    currentText = currentMessage.substring(0, charIndex + 1);
+                    charIndex++;
+                    
+                    status.textContent = currentText;
+                    
+                    if (charIndex === currentMessage.length) {
+                        isDeleting = true;
+                        setTimeout(typeMessage, 1500);
+                    } else {
+                        setTimeout(typeMessage, 50);
+                    }
+                }
+            }
+            
+            // Start typing animation
+            typeMessage();
+            
+            // Animate progress bar in parallel
             let progressValue = 0;
-            const interval = setInterval(() => {
-                progressValue += 2;
+            const progressInterval = setInterval(() => {
+                progressValue += 1;
                 progress.style.width = progressValue + '%';
                 dot.style.left = progressValue + '%';
                 
                 if (progressValue >= 100) {
-                    clearInterval(interval);
+                    clearInterval(progressInterval);
                     status.textContent = 'Connection Established';
                     completeBtn.disabled = false;
                 }
-            }, 30);
+            }, 20);
         }
 
         async function completeAutoPurchase() {
