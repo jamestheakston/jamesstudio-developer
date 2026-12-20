@@ -1889,12 +1889,28 @@
                 cachedKeys = (keys || []).filter(key => key.is_active === true);
 
                 if (!filteredKeys || filteredKeys.length === 0) {
-                    const emptyMessage = activeKeysTab === 'active'
-                        ? 'No API keys yet'
-                        : 'No deactivated keys';
-                    const emptySub = activeKeysTab === 'active'
-                        ? 'Generate your first API key to start using the James Studio API.'
-                        : 'Deactivated keys will appear here.';
+                    const hasActiveKeys = (keys || []).some(key => key.is_active === true);
+                    const hasDeactivatedKeys = (keys || []).some(key => key.is_active === false);
+
+                    let emptyMessage, emptySub;
+                    if (activeKeysTab === 'active') {
+                        if (hasDeactivatedKeys) {
+                            emptyMessage = 'No active API keys';
+                            emptySub = 'Please check the Deactivated tab.';
+                        } else {
+                            emptyMessage = 'No API keys yet';
+                            emptySub = 'Generate your first API key to start using the James Studio API.';
+                        }
+                    } else {
+                        if (hasActiveKeys) {
+                            emptyMessage = 'No deactivated keys';
+                            emptySub = 'Please check the Active tab.';
+                        } else {
+                            emptyMessage = 'No deactivated keys';
+                            emptySub = 'Deactivated keys will appear here.';
+                        }
+                    }
+
                     keysList.innerHTML = `
                         <div class="empty-state">
                             <h3>${emptyMessage}</h3>
@@ -1999,6 +2015,10 @@
             try {
                 if (!cachedUser) return;
 
+                // Show loading state
+                document.getElementById('usageCount').textContent = 'Loading...';
+                document.getElementById('usageCountLimit').textContent = 'Loading...';
+
                 // Get start of current month
                 const now = new Date();
                 const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -2084,6 +2104,9 @@
         async function loadUsageStats(userId) {
             // Now uses cached keys from loadApiKeys
             if (cachedKeys.length > 0) {
+                // Show loading state
+                document.getElementById('usageCount').textContent = 'Loading...';
+
                 const totalRequests = cachedKeys.reduce((sum, key) => sum + (key.request_count || 0), 0);
 
                 // Calculate base usage (capped at 10,000)
