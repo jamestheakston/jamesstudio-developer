@@ -6303,9 +6303,9 @@ print(response.json())`;
 
             // Set favicon
             const domain = extractDomain(log.origin);
-            const isTerminal = isTerminal(log.user_agent);
+            const isTerminalRequest = isTerminal(log.user_agent);
 
-            if (isTerminal) {
+            if (isTerminalRequest) {
                 // Show terminal icon instead of favicon
                 faviconContainer.innerHTML = '<i data-lucide="terminal" style="width:32px;height:32px;color:var(--accent);"></i>';
                 lucide.createIcons();
