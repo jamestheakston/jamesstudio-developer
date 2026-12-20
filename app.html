@@ -5385,9 +5385,6 @@ print(response.json())`;
 
                 // If successful, proceed with full load
                 loadApiKeys();
-
-                // Mark loading as complete
-                loadingComplete = true;
             } catch (error) {
                 console.error('Database health check failed:', error);
                 if (isNetworkError(error)) {
