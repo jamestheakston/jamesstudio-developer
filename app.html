@@ -3034,7 +3034,7 @@
                             <div class="usage-label">Usage this month <button class="usage-refresh-btn" id="refreshUsageBtn" data-tooltip="Refresh usage" tabindex="0" aria-label="Refresh usage"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i></button></div>
                             <div class="usage-value">
                                 <span class="usage-number" id="usageCount">0</span>
-                                <span class="usage-total">/ 10,000 requests</span>
+                                <span class="usage-total" id="usageTotal">/ 10,000 requests</span>
                             </div>
                             <div class="usage-bar">
                                 <div class="usage-fill" id="usageFill"></div>
@@ -3355,6 +3355,16 @@
                         </button>
                     </div>
 
+                    <div class="account-card" id="downgradeCard" style="display: none;">
+                        <div style="font-weight: 600; margin-bottom: 12px;">Pro Plan Active</div>
+                        <div style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">
+                            You are currently on the Pro plan with 50,000 requests per month.
+                        </div>
+                        <button class="action-btn" style="width: 100%; background: transparent; border: 2px solid var(--line); color: var(--fg);" onclick="showDowngradeModal()">
+                            Downgrade to Free
+                        </button>
+                    </div>
+
                     <div class="account-card">
                         <div style="font-weight: 600; margin-bottom: 16px;">Usage Limits</div>
                         <div class="setting-row">
@@ -3580,6 +3590,40 @@
                 <button class="modal-btn modal-btn-primary" id="stripeSubmitBtn" onclick="confirmUpgrade()">
                     <span id="stripeSubmitText">Upgrade Now</span>
                     <div id="stripeSubmitSpinner" class="btn-spinner" style="display: none;"></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="downgradeModal">
+        <div class="modal">
+            <div class="modal-title">Downgrade to Free Plan</div>
+            <div class="modal-message">Are you sure you want to downgrade to the Free plan?</div>
+
+            <div class="upgrade-summary">
+                <div class="summary-row">
+                    <span class="summary-label">Current Plan</span>
+                    <span class="summary-value">Pro</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">New Plan</span>
+                    <span class="summary-value">Free</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Requests</span>
+                    <span class="summary-value">10,000/month</span>
+                </div>
+            </div>
+
+            <div class="upgrade-note" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3);">
+                <i data-lucide="alert-triangle" style="width: 16px; height: 16px; color: #ef4444;"></i>
+                <span style="color: #ef4444;">Your request limit will be reduced to 10,000 per month. If you exceed this limit and auto-block is disabled, you will still have layover usage.</span>
+            </div>
+
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideDowngradeModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" style="background: #ef4444;" onclick="confirmDowngrade()">
+                    Downgrade
                 </button>
             </div>
         </div>
@@ -4104,6 +4148,16 @@
                 const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
                 const startOfMonthISO = startOfMonth.toISOString();
 
+                // Get user's plan to determine limit
+                const { data: prefs } = await SupabaseClient
+                    .from('user_preferences')
+                    .select('plan')
+                    .eq('user_id', cachedUser.id)
+                    .single();
+
+                const plan = prefs?.plan || 'free';
+                const limit = plan === 'pro' ? 50000 : 10000;
+
                 // Use count to get total without limit, filtered by current month
                 const { count, error } = await SupabaseClient
                     .from('api_usage')
@@ -4115,15 +4169,16 @@
 
                 const totalRequests = count || 0;
 
-                // Calculate base usage (capped at 10,000) and layover usage (excess over 10,000, capped at 5,000)
-                const baseUsage = Math.min(totalRequests, 10000);
-                const layoverUsage = totalRequests > 10000 ? Math.min(totalRequests - 10000, 5000) : 0;
+                // Calculate base usage (capped at limit) and layover usage (excess over limit, capped at 5,000)
+                const baseUsage = Math.min(totalRequests, limit);
+                const layoverUsage = totalRequests > limit ? Math.min(totalRequests - limit, 5000) : 0;
 
                 // Display base usage count
                 document.getElementById('usageCount').textContent = baseUsage.toLocaleString();
+                document.getElementById('usageTotal').textContent = `/ ${limit.toLocaleString()} requests`;
 
-                // First bar: 10,000 limit
-                const percentage1 = (baseUsage / 10000) * 100;
+                // First bar: limit based on plan
+                const percentage1 = (baseUsage / limit) * 100;
                 const usageFill = document.getElementById('usageFill');
                 usageFill.style.width = percentage1 + '%';
 
@@ -4138,7 +4193,7 @@
 
                 // Show/Hide layover section
                 const layoverSection = document.getElementById('layoverSection');
-                if (totalRequests >= 10000) {
+                if (totalRequests >= limit) {
                     layoverSection.style.display = 'block';
                     document.getElementById('usageCountLimit').textContent = layoverUsage.toLocaleString();
                 } else {
@@ -4159,9 +4214,9 @@
                     usageFillLimit.style.background = 'var(--accent)';
                 }
 
-                // Show warning if over 15,000
+                // Show warning if over limit + 5,000
                 const warningEl = document.getElementById('usageWarning');
-                if (totalRequests >= 15000) {
+                if (totalRequests >= limit + 5000) {
                     warningEl.style.display = 'block';
                 } else {
                     warningEl.style.display = 'none';
@@ -4192,11 +4247,22 @@
 
                 const totalRequests = cachedKeys.reduce((sum, key) => sum + (key.request_count || 0), 0);
 
-                // Calculate base usage (capped at 10,000)
-                const baseUsage = Math.min(totalRequests, 10000);
-                document.getElementById('usageCount').textContent = baseUsage.toLocaleString();
+                // Get user's plan to determine limit
+                const { data: prefs } = await SupabaseClient
+                    .from('user_preferences')
+                    .select('plan')
+                    .eq('user_id', cachedUser.id)
+                    .single();
 
-                const percentage = (baseUsage / 10000) * 100;
+                const plan = prefs?.plan || 'free';
+                const limit = plan === 'pro' ? 50000 : 10000;
+
+                // Calculate base usage (capped at limit)
+                const baseUsage = Math.min(totalRequests, limit);
+                document.getElementById('usageCount').textContent = baseUsage.toLocaleString();
+                document.getElementById('usageTotal').textContent = `/ ${limit.toLocaleString()} requests`;
+
+                const percentage = (baseUsage / limit) * 100;
                 const usageFill = document.getElementById('usageFill');
                 usageFill.style.width = percentage + '%';
 
@@ -4798,16 +4864,25 @@ print(response.json())`;
             // Check for usage alerts
             try {
                 const { data: usageData } = await SupabaseClient.rpc('check_monthly_usage');
-                if (usageData && usageData >= 8000) {
+                const { data: prefs } = await SupabaseClient
+                    .from('user_preferences')
+                    .select('plan')
+                    .eq('user_id', cachedUser.id)
+                    .single();
+
+                const plan = prefs?.plan || 'free';
+                const limit = plan === 'pro' ? 50000 : 10000;
+
+                if (usageData && usageData >= (limit * 0.8)) {
                     const timeAgo = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
                     notifications.push({
                         type: 'usage',
                         icon: 'alert-triangle',
                         iconColor: '#f59e0b',
                         title: 'Usage Alert',
-                        message: usageData >= 10000 
+                        message: usageData >= limit 
                             ? 'You have reached your monthly request limit.' 
-                            : `You've used ${usageData.toLocaleString()} of 10,000 requests this month.`,
+                            : `You've used ${usageData.toLocaleString()} of ${limit.toLocaleString()} requests this month.`,
                         time: timeAgo
                     });
                 }
@@ -5006,16 +5081,19 @@ print(response.json())`;
                         const plan = prefs.plan || 'free';
                         const accountPlan = document.getElementById('accountPlan');
                         const upgradeCard = document.getElementById('upgradeCard');
+                        const downgradeCard = document.getElementById('downgradeCard');
                         const accountUsageLimit = document.getElementById('accountUsageLimit');
 
                         if (plan === 'pro') {
                             accountPlan.innerHTML = '<span class="status-badge" style="background: var(--accent-tint); color: var(--accent-ink);">Pro</span>';
                             accountUsageLimit.textContent = '50,000';
                             upgradeCard.style.display = 'none';
+                            downgradeCard.style.display = 'block';
                         } else {
                             accountPlan.innerHTML = '<span class="status-badge">Free</span>';
                             accountUsageLimit.textContent = '10,000';
                             upgradeCard.style.display = 'block';
+                            downgradeCard.style.display = 'none';
                         }
                     } else if (error && error.code !== 'PGRST116') {
                         // PGRST116 = no rows returned, which is fine for new users
@@ -5065,6 +5143,39 @@ print(response.json())`;
 
         function hideUpgradeModal() {
             document.getElementById('upgradeModal').classList.remove('active');
+        }
+
+        // Downgrade modal functions
+        function showDowngradeModal() {
+            document.getElementById('downgradeModal').classList.add('active');
+            lucide.createIcons();
+        }
+
+        function hideDowngradeModal() {
+            document.getElementById('downgradeModal').classList.remove('active');
+        }
+
+        async function confirmDowngrade() {
+            try {
+                const { error } = await SupabaseClient
+                    .from('user_preferences')
+                    .upsert({
+                        user_id: cachedUser.id,
+                        plan: 'free',
+                        updated_at: new Date().toISOString()
+                    }, {
+                        onConflict: 'user_id'
+                    });
+
+                if (error) throw error;
+
+                showToast('Success', 'You have been downgraded to the Free plan.');
+                hideDowngradeModal();
+                loadAccountInfo(); // Refresh to show new plan
+            } catch (error) {
+                console.error('Error downgrading plan:', error);
+                showModal('Error', 'Failed to downgrade. Please try again.');
+            }
         }
 
         // Stripe integration
@@ -6502,20 +6613,22 @@ print(response.json())`;
 
             // Get user preferences from database
             let autoBlockEnabled = false;
-            let autoPurchaseEnabled = false;
+            let plan = 'free';
             try {
                 const { data: prefs } = await SupabaseClient
                     .from('user_preferences')
-                    .select('auto_block_at_limit, auto_purchase_enabled')
+                    .select('auto_block_at_limit, plan')
                     .eq('user_id', cachedUser.id)
                     .single();
                 if (prefs) {
                     autoBlockEnabled = prefs.auto_block_at_limit || false;
-                    autoPurchaseEnabled = prefs.auto_purchase_enabled || false;
+                    plan = prefs.plan || 'free';
                 }
             } catch (error) {
                 console.error('Error loading preferences for alerts:', error);
             }
+
+            const limit = plan === 'pro' ? 50000 : 10000;
 
             const banner = document.getElementById('usageAlertBanner');
             const title = document.getElementById('usageAlertTitle');
@@ -6525,18 +6638,16 @@ print(response.json())`;
             const dismissed100Key = `usage_alert_100_dismissed_${yearMonth}`;
             const dismissed100 = localStorage.getItem(dismissed100Key);
 
-            if (usageCount >= 10000 && !dismissed100) {
+            if (usageCount >= limit && !dismissed100) {
                 banner.style.display = 'flex';
                 banner.classList.add('critical');
                 banner.dataset.alertType = '100';
                 title.textContent = 'Usage Limit Reached';
 
                 if (autoBlockEnabled) {
-                    message.textContent = 'You have reached 10,000 requests. Auto-block is enabled - requests will be blocked.';
-                } else if (autoPurchaseEnabled) {
-                    message.textContent = 'You have reached 10,000 requests. Auto-purchase will add extra credit when needed.';
+                    message.textContent = `You have reached ${limit.toLocaleString()} requests. Auto-block is enabled - requests will be blocked.`;
                 } else {
-                    message.textContent = 'You have reached 10,000 requests. Enable auto-purchase in Account settings to automatically add extra credit.';
+                    message.textContent = `You have reached ${limit.toLocaleString()} requests. You can continue with layover usage.`;
                 }
                 return;
             }
@@ -6545,12 +6656,12 @@ print(response.json())`;
             const dismissed80Key = `usage_alert_80_dismissed_${yearMonth}`;
             const dismissed80 = localStorage.getItem(dismissed80Key);
 
-            if (usageCount >= 8000 && usageCount < 10000 && !dismissed80) {
+            if (usageCount >= (limit * 0.8) && usageCount < limit && !dismissed80) {
                 banner.style.display = 'flex';
                 banner.classList.remove('critical');
                 banner.dataset.alertType = '80';
                 title.textContent = 'Usage Warning';
-                message.textContent = `You have used ${usageCount.toLocaleString()} of 10,000 requests (80%). Consider enabling auto-purchase in Account settings.`;
+                message.textContent = `You have used ${usageCount.toLocaleString()} of ${limit.toLocaleString()} requests (80%).`;
                 return;
             }
 
