@@ -2137,6 +2137,7 @@
         .payment-header {
             text-align: center;
             margin-bottom: 24px;
+            position: relative;
         }
 
         .payment-icon {
@@ -2157,6 +2158,29 @@
             font-size: 14px;
             color: var(--muted);
             margin: 0;
+        }
+
+        .refresh-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            padding: 8px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: var(--muted);
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .refresh-btn:hover {
+            background: var(--bg-soft);
+            color: var(--accent);
+        }
+
+        .refresh-btn i {
+            width: 18px;
+            height: 18px;
         }
 
         .stripe-form {
@@ -3668,6 +3692,9 @@
                         <i data-lucide="credit-card" class="payment-icon"></i>
                         <h3>Payment Method</h3>
                         <p>Enter your card details to enable automatic top-ups</p>
+                        <button class="refresh-btn" onclick="initializeStripe()" title="Refresh payment form">
+                            <i data-lucide="refresh-cw"></i>
+                        </button>
                     </div>
                     
                     <div class="stripe-form">
