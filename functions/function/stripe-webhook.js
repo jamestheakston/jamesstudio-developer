@@ -2,6 +2,7 @@
 // POST /functions/stripe-webhook
 //
 // Events handled:
+// - checkout.session.completed: Initial subscription creation from Stripe Checkout
 // - customer.subscription.created: Welcome email when user subscribes
 // - customer.subscription.deleted: Cancel confirmation email when user cancels
 // - invoice.payment_succeeded: Receipt email when user is charged
@@ -35,6 +36,31 @@ export async function onRequestPost(context) {
     // }
 
     const event = JSON.parse(body);
+
+    // Handle checkout session completed (user just completed Stripe Checkout)
+    if (event.type === 'checkout.session.completed') {
+      const session = event.data.object;
+      const customerId = session.customer;
+      const userId = session.metadata?.user_id;
+
+      if (userId) {
+        // Upgrade user to pro plan
+        await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${userId}`, {
+          method: 'PATCH',
+          headers: {
+            'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+            'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            plan: 'pro',
+            stripe_customer_id: customerId,
+            stripe_subscription_id: session.subscription,
+            updated_at: new Date().toISOString()
+          })
+        });
+      }
+    }
 
     // Handle subscription events
     if (event.type === 'customer.subscription.created') {

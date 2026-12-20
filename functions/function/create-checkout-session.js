@@ -26,7 +26,7 @@ export async function onRequestPost(context) {
     const preferences = await preferencesResponse.json();
     let customerId = preferences?.[0]?.stripe_customer_id;
 
-    // Call Stripe REST API to create customer and subscription
+    // Call Stripe REST API to create customer and checkout session
     const stripeSecretKey = env.STRIPE_SECRET_KEY;
     const stripeAuth = `Basic ${btoa(stripeSecretKey + ':')}`;
 
@@ -56,29 +56,31 @@ export async function onRequestPost(context) {
     // Create or retrieve price for £3.99/month
     const priceId = await getOrCreatePrice(stripeAuth);
 
-    // Create payment intent for first month
-    const paymentIntentResponse = await fetch('https://api.stripe.com/v1/payment_intents', {
+    // Create checkout session with subscription mode
+    const sessionResponse = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
       headers: {
         'Authorization': stripeAuth,
         'Content-Type': 'application/x-www-form-urlencoded'
       },
       body: new URLSearchParams({
-        amount: '399',
-        currency: 'gbp',
         customer: customerId,
+        mode: 'subscription',
+        'line_items[0][price]': priceId,
+        'line_items[0][quantity]': '1',
         'metadata[user_id]': user_id,
-        description: 'Pro Plan - First Month',
-        'setup_future_usage': 'off_session'
+        success_url: `${env.SITE_URL || 'https://developer.jamesstudio.uk'}/app?session_id={CHECKOUT_SESSION_ID}&upgrade=success`,
+        cancel_url: `${env.SITE_URL || 'https://developer.jamesstudio.uk'}/app?upgrade=cancelled`,
+        allow_promotion_codes: 'false'
       })
     });
 
-    if (!paymentIntentResponse.ok) {
-      const error = await paymentIntentResponse.json();
-      throw new Error(error.error?.message || 'Failed to create payment intent');
+    if (!sessionResponse.ok) {
+      const error = await sessionResponse.json();
+      throw new Error(error.error?.message || 'Failed to create checkout session');
     }
 
-    const paymentIntent = await paymentIntentResponse.json();
+    const session = await sessionResponse.json();
 
     // Update customer ID in database
     await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${user_id}`, {
@@ -95,11 +97,11 @@ export async function onRequestPost(context) {
     });
 
     return new Response(
-      JSON.stringify({ clientSecret: paymentIntent.client_secret, customerId, subscriptionId: null }),
+      JSON.stringify({ url: session.url, sessionId: session.id }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   } catch (error) {
-    console.error('Subscription creation error:', error);
+    console.error('Checkout session creation error:', error);
     return new Response(
       JSON.stringify({ error: error.message }),
       { status: 500, headers: { 'Content-Type': 'application/json' } }

@@ -14,7 +14,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/lucide@0.344.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
-    <script src="https://js.stripe.com/v3/"></script>
     <style>
         :root {
             --bg: #ffffff;
@@ -3657,15 +3656,6 @@
                 </div>
             </div>
 
-            <div class="stripe-payment-section">
-                <div id="stripe-loading" class="stripe-loading">
-                    <div class="stripe-spinner"></div>
-                    <span>Loading payment form...</span>
-                </div>
-                <div id="stripe-card-element" class="stripe-card-element" style="display: none;"></div>
-                <div id="stripe-card-errors" class="stripe-card-errors" role="alert"></div>
-            </div>
-
             <div class="upgrade-terms-content">
                 <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment & Subscription Terms</h4>
                 <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
@@ -3689,13 +3679,13 @@
 
             <div class="upgrade-note">
                 <i data-lucide="info" style="width: 16px; height: 16px;"></i>
-                <span>Your subscription will start immediately. You can cancel anytime from your Account settings.</span>
+                <span>You will be redirected to Stripe's secure checkout page to complete your subscription.</span>
             </div>
 
             <div class="modal-actions">
                 <button class="modal-btn" onclick="hideUpgradeModal()">Cancel</button>
-                <button class="modal-btn modal-btn-primary" id="stripeSubmitBtn" onclick="confirmUpgrade()" disabled>
-                    <span id="stripeSubmitText">Upgrade Now</span>
+                <button class="modal-btn modal-btn-primary" id="stripeSubmitBtn" onclick="confirmUpgrade()">
+                    <span id="stripeSubmitText">Continue to Stripe Checkout</span>
                     <div id="stripeSubmitSpinner" class="btn-spinner" style="display: none;"></div>
                 </button>
             </div>
@@ -3845,11 +3835,6 @@
         const supabaseUrl = 'https://pkqkqijmohbvfxxnzhyy.supabase.co';
         const supabaseKey = 'sb_publishable_Raqakv5Z4U8Wr7zmzIvLDA_TsnBSFyS';
         const SupabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
-
-        // Stripe initialization
-        let stripe;
-        let cardElement;
-        let stripeClientSecret = null;
 
         // Changelog data
         const changelog = [
@@ -5293,7 +5278,6 @@ print(response.json())`;
         // Upgrade modal functions
         function showUpgradeModal() {
             document.getElementById('upgradeModal').classList.add('active');
-            initializeStripe();
         }
 
         function hideUpgradeModal() {
@@ -5376,91 +5360,33 @@ print(response.json())`;
 
         // Stripe integration
         async function initializeStripe() {
-            try {
-                // Show loading state
-                document.getElementById('stripe-loading').style.display = 'flex';
-                document.getElementById('stripe-card-element').style.display = 'none';
+            // No longer needed - using Stripe Checkout redirect
+        }
 
-                // Get Stripe publishable key from Cloudflare Function
-                const configResponse = await fetch('/function/stripe-config');
-                const configData = await configResponse.json();
-                const stripePublishableKey = configData.publishableKey;
+        // Check if user just returned from Stripe Checkout
+        function checkStripeReturn() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const sessionId = urlParams.get('session_id');
+            const upgradeStatus = urlParams.get('upgrade');
 
-                if (!stripePublishableKey || stripePublishableKey === '') {
-                    throw new Error('Stripe is not configured. Please add STRIPE_PUBLISHABLE_KEY to Cloudflare Pages environment variables.');
-                }
-
-                stripe = Stripe(stripePublishableKey);
-
-                // Create checkout session via Cloudflare Function
-                const response = await fetch('/function/create-checkout-session', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        user_id: cachedUser.id,
-                        email: cachedUser.email
-                    })
-                });
-
-                if (!response.ok) {
-                    const error = await response.json();
-                    throw new Error(error.error || 'Failed to create checkout session');
-                }
-
-                const data = await response.json();
-                stripeClientSecret = data.clientSecret;
-
-                // Create card element
-                const elements = stripe.elements({
-                    appearance: {
-                        theme: 'stripe',
-                        variables: {
-                            colorPrimary: '#16b364',
-                            colorBackground: '#ffffff',
-                            colorText: '#0b0f0c',
-                        }
-                    }
-                });
-
-                cardElement = elements.create('card', {
-                    style: {
-                        base: {
-                            fontSize: '15px',
-                            fontFamily: 'Inter, system-ui, sans-serif',
-                            color: '#0b0f0c',
-                            '::placeholder': {
-                                color: '#9aa29c',
-                            }
-                        }
-                    }
-                });
-
-                cardElement.mount('#stripe-card-element');
-
-                // Handle real-time validation errors
-                cardElement.on('change', (event) => {
-                    const displayError = document.getElementById('stripe-card-errors');
-                    if (event.error) {
-                        displayError.textContent = event.error.message;
-                    } else {
-                        displayError.textContent = '';
-                    }
-                });
-
-                // Hide loading, show card element
-                document.getElementById('stripe-loading').style.display = 'none';
-                document.getElementById('stripe-card-element').style.display = 'block';
-
-                // Initialize Lucide icons
-                lucide.createIcons();
-            } catch (error) {
-                console.error('Error initializing Stripe:', error);
-                document.getElementById('stripe-loading').style.display = 'none';
-                document.getElementById('stripe-card-errors').textContent = 'Failed to initialize payment form. Please refresh and try again.';
+            if (sessionId && upgradeStatus === 'success') {
+                // User returned from successful checkout
+                // Plan will be updated via webhook, but we can also update locally
+                showToast('Success', 'Payment successful! Your plan is being upgraded.');
+                // Clean URL
+                window.history.replaceState({}, '', '/app');
+                loadAccountInfo();
+                loadNotifications();
+            } else if (upgradeStatus === 'cancelled') {
+                // User cancelled checkout
+                showToast('Info', 'Subscription upgrade was cancelled.');
+                // Clean URL
+                window.history.replaceState({}, '', '/app');
             }
         }
+
+        // Call this on page load
+        checkStripeReturn();
 
         // Enable/disable upgrade button based on terms checkbox
         document.addEventListener('DOMContentLoaded', () => {
@@ -5483,7 +5409,7 @@ print(response.json())`;
             try {
                 // Check if terms are accepted
                 if (!termsCheckbox.checked) {
-                    document.getElementById('stripe-card-errors').textContent = 'Please accept the payment terms, Terms of Service, and Privacy Policy.';
+                    showModal('Error', 'Please accept the payment terms, Terms of Service, and Privacy Policy.');
                     return;
                 }
 
@@ -5492,51 +5418,30 @@ print(response.json())`;
                 submitText.style.display = 'none';
                 submitSpinner.style.display = 'inline-block';
 
-                if (!stripe || !cardElement || !stripeClientSecret) {
-                    throw new Error('Stripe not initialized');
-                }
-
-                // Confirm card payment
-                const { error, paymentIntent } = await stripe.confirmCardPayment(stripeClientSecret, {
-                    payment_method: {
-                        card: cardElement,
-                        billing_details: {
-                            email: cachedUser.email
-                        }
-                    }
+                // Create checkout session via Cloudflare Function
+                const response = await fetch('/function/create-checkout-session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: cachedUser.id,
+                        email: cachedUser.email
+                    })
                 });
 
-                if (error) {
-                    throw error;
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to create checkout session');
                 }
 
-                if (paymentIntent.status === 'succeeded') {
-                    // Save plan and Stripe customer ID
-                    const { error: upsertError } = await SupabaseClient
-                        .from('user_preferences')
-                        .upsert({
-                            user_id: cachedUser.id,
-                            plan: 'pro',
-                            stripe_customer_id: paymentIntent.customer,
-                            updated_at: new Date().toISOString()
-                        }, {
-                            onConflict: 'user_id'
-                        });
+                const data = await response.json();
 
-                    if (upsertError) throw upsertError;
-
-                    // Update localStorage so notification shows immediately
-                    localStorage.setItem('lastKnownPlan', 'free');
-                    localStorage.setItem('lastPlanCheckTime', new Date(Date.now() - 1000 * 60 * 60).toISOString()); // 1 hour ago
-
-                    showToast('Success', 'You have been upgraded to the Pro plan!');
-                    hideUpgradeModal();
-                    loadAccountInfo(); // Refresh to show new plan
-                    loadNotifications(); // Refresh notifications
-                }
+                // Redirect to Stripe Checkout
+                window.location.href = data.url;
             } catch (error) {
-                console.error('Payment error:', error);
-                document.getElementById('stripe-card-errors').textContent = error.message || 'Payment failed. Please try again.';
+                console.error('Checkout error:', error);
+                showModal('Error', error.message || 'Failed to create checkout session. Please try again.');
             } finally {
                 // Reset button state
                 submitBtn.disabled = !termsCheckbox.checked;
