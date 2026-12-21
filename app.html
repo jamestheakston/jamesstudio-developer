@@ -5550,6 +5550,9 @@ print(response.json())`;
 
         // Get favicon URL for domain
         function getFaviconUrl(domain) {
+            if (domain === 'developer.jamesstudio.uk') {
+                return '/favicon.svg';
+            }
             return `https://faviconapi.com/scraper/512/png/${domain}`;
         }
 
@@ -6818,7 +6821,8 @@ print(response.json())`;
                 lucide.createIcons();
                 originName.textContent = 'Terminal';
             } else if (domain && domain !== 'Unknown') {
-                faviconContainer.innerHTML = `<img id="logInfoFaviconImg" src="https://faviconapi.com/scraper/512/png/${domain}" alt="" style="width: 64px; height: 64px; object-fit: cover; display: none;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><span id="logInfoFaviconText" style="font-size: 24px; font-weight: 600; color: var(--muted); display: none;">${domain.charAt(0).toUpperCase()}</span>`;
+                const faviconUrl = domain === 'developer.jamesstudio.uk' ? '/favicon.svg' : `https://faviconapi.com/scraper/512/png/${domain}`;
+                faviconContainer.innerHTML = `<img id="logInfoFaviconImg" src="${faviconUrl}" alt="" style="width: 64px; height: 64px; object-fit: cover; display: none;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><span id="logInfoFaviconText" style="font-size: 24px; font-weight: 600; color: var(--muted); display: none;">${domain.charAt(0).toUpperCase()}</span>`;
                 originName.textContent = domain;
             } else {
                 faviconContainer.innerHTML = '<i data-lucide="help-circle" style="width:32px;height:32px;color:var(--muted);"></i>';
