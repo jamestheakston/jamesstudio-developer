@@ -776,9 +776,7 @@
         }
 
         .upgrade-modal {
-            max-width: 540px;
-            max-height: 90vh;
-            overflow-y: auto;
+            max-width: 500px;
         }
 
         .upgrade-summary {
@@ -799,41 +797,6 @@
             margin-bottom: 16px;
             font-size: 13px;
             color: var(--muted);
-        }
-
-            margin-bottom: 16px;
-        }
-
-        .upgrade-terms-content {
-            background: var(--bg-soft);
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            padding: 16px;
-            margin-bottom: 16px;
-            max-height: 200px;
-            overflow-y: auto;
-        }
-
-        .upgrade-terms-content h4 {
-            margin: 0 0 12px 0;
-            font-size: 14px;
-            color: var(--fg);
-        }
-
-        .upgrade-terms-content ul {
-            margin: 0;
-            padding-left: 20px;
-            font-size: 13px;
-            color: var(--muted);
-            line-height: 1.6;
-        }
-
-        .upgrade-terms-content li {
-            margin-bottom: 8px;
-        }
-
-        .upgrade-terms-content li:last-child {
-            margin-bottom: 0;
         }
 
         .upgrade-modal-error {
@@ -3587,9 +3550,9 @@
     </div>
 
     <div class="modal-overlay" id="upgradeModal">
-        <div class="modal upgrade-modal">
+        <div class="modal">
             <div class="modal-title">Upgrade to Pro Plan</div>
-            <div class="modal-message">Get 50,000 requests per month with priority support and advanced analytics.</div>
+            <div class="modal-message">Get 50,000 requests per month with priority support and advanced analytics for £3.99/month.</div>
 
             <div class="upgrade-summary">
                 <div class="summary-row">
@@ -3606,26 +3569,12 @@
                 </div>
             </div>
 
-            <div class="upgrade-terms-content">
-                <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment & Subscription Terms</h4>
-                <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
-                    <li style="margin-bottom: 8px;">Your subscription will be charged £3.99/month starting immediately</li>
-                    <li style="margin-bottom: 8px;">Payments are processed securely through Stripe</li>
-                    <li style="margin-bottom: 8px;">Your card will be charged automatically each month on the same date</li>
-                    <li style="margin-bottom: 8px;">You can cancel your subscription anytime from your Account settings</li>
-                    <li style="margin-bottom: 8px;">Upon cancellation, you will retain Pro benefits until the end of your current billing period</li>
-                    <li style="margin-bottom: 8px;">No refunds for partial months - you pay for the full billing period</li>
-                    <li style="margin-bottom: 8px;">Your payment details are stored securely by Stripe, not by James Studio</li>
-                    <li style="margin-bottom: 0;">You will receive email receipts for each successful payment</li>
-                </ul>
-            </div>
-
             <div id="upgradeModalError" class="upgrade-modal-error" style="display: none;"></div>
 
             <div class="upgrade-terms">
                 <label class="terms-checkbox">
                     <input type="checkbox" id="termsCheckbox">
-                    <span>I have read and agree to the payment terms above and the <a href="https://jamesstudio.uk/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://jamesstudio.uk/privacy" target="_blank" rel="noopener">Privacy Policy</a></span>
+                    <span>I have read and agree to the <a href="https://jamesstudio.uk/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://jamesstudio.uk/privacy" target="_blank" rel="noopener">Privacy Policy</a></span>
                 </label>
             </div>
 
@@ -5317,7 +5266,7 @@ print(response.json())`;
 
                 // Check if terms are accepted
                 if (!termsCheckbox.checked) {
-                    errorDiv.innerHTML = '<i data-lucide="alert-circle"></i><span>Please accept the payment terms, Terms of Service, and Privacy Policy.</span>';
+                    errorDiv.innerHTML = '<i data-lucide="alert-circle"></i><span>Please accept the Terms of Service and Privacy Policy.</span>';
                     errorDiv.style.display = 'flex';
                     lucide.createIcons();
                     return;
