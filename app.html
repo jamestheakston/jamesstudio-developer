@@ -799,6 +799,38 @@
             color: var(--muted);
         }
 
+        .upgrade-terms-content {
+            background: var(--bg-soft);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .upgrade-terms-content h4 {
+            margin: 0 0 12px 0;
+            font-size: 14px;
+            color: var(--fg);
+        }
+
+        .upgrade-terms-content ul {
+            margin: 0;
+            padding-left: 20px;
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .upgrade-terms-content li {
+            margin-bottom: 8px;
+        }
+
+        .upgrade-terms-content li:last-child {
+            margin-bottom: 0;
+        }
+
         .upgrade-modal-error {
             background: rgba(239, 68, 68, 0.1);
             border: 1px solid rgba(239, 68, 68, 0.3);
@@ -3550,45 +3582,116 @@
     </div>
 
     <div class="modal-overlay" id="upgradeModal">
-        <div class="modal">
-            <div class="modal-title">Upgrade to Pro Plan</div>
-            <div class="modal-message">Get 50,000 requests per month with priority support and advanced analytics for £3.99/month.</div>
-
-            <div class="upgrade-summary">
-                <div class="summary-row">
-                    <span class="summary-label">Plan</span>
-                    <span class="summary-value">Pro</span>
+        <div class="modal auto-purchase-modal">
+            <div class="step-indicator">
+                <div class="step-indicator-item active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-label">Plan</div>
                 </div>
-                <div class="summary-row">
-                    <span class="summary-label">Price</span>
-                    <span class="summary-value">£3.99/month</span>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-label">Terms</div>
                 </div>
-                <div class="summary-row">
-                    <span class="summary-label">Requests</span>
-                    <span class="summary-value">50,000/month</span>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-label">Confirm</div>
                 </div>
             </div>
 
-            <div id="upgradeModalError" class="upgrade-modal-error" style="display: none;"></div>
+            <!-- Step 1: Plan Details -->
+            <div class="step-content active" data-step="1">
+                <div class="modal-title">Upgrade to Pro Plan</div>
+                <div class="modal-message">Get 50,000 requests per month with priority support and advanced analytics for £3.99/month.</div>
 
-            <div class="upgrade-terms">
-                <label class="terms-checkbox">
-                    <input type="checkbox" id="termsCheckbox">
-                    <span>I have read and agree to the <a href="https://jamesstudio.uk/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://jamesstudio.uk/privacy" target="_blank" rel="noopener">Privacy Policy</a></span>
-                </label>
+                <div class="upgrade-summary">
+                    <div class="summary-row">
+                        <span class="summary-label">Plan</span>
+                        <span class="summary-value">Pro</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Price</span>
+                        <span class="summary-value">£3.99/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Requests</span>
+                        <span class="summary-value">50,000/month</span>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="hideUpgradeModal()">Cancel</button>
+                    <button class="modal-btn modal-btn-primary" onclick="nextUpgradeStep(2)">Continue</button>
+                </div>
             </div>
 
-            <div class="upgrade-note">
-                <i data-lucide="info" style="width: 16px; height: 16px;"></i>
-                <span>You will be redirected to Stripe's secure checkout page to complete your subscription.</span>
+            <!-- Step 2: Terms -->
+            <div class="step-content" data-step="2">
+                <div class="modal-title">Terms & Conditions</div>
+                <div class="modal-message">Please review and accept the terms to continue.</div>
+
+                <div class="upgrade-terms-content">
+                    <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment & Subscription Terms</h4>
+                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
+                        <li style="margin-bottom: 8px;">Your subscription will be charged £3.99/month starting immediately</li>
+                        <li style="margin-bottom: 8px;">Payments are processed securely through Stripe</li>
+                        <li style="margin-bottom: 8px;">Your card will be charged automatically each month on the same date</li>
+                        <li style="margin-bottom: 8px;">You can cancel your subscription anytime from your Account settings</li>
+                        <li style="margin-bottom: 8px;">Upon cancellation, you will retain Pro benefits until the end of your current billing period</li>
+                        <li style="margin-bottom: 8px;">No refunds for partial months - you pay for the full billing period</li>
+                        <li style="margin-bottom: 8px;">Your payment details are stored securely by Stripe, not by James Studio</li>
+                        <li style="margin-bottom: 0;">You will receive email receipts for each successful payment</li>
+                    </ul>
+                </div>
+
+                <div id="upgradeModalError" class="upgrade-modal-error" style="display: none;"></div>
+
+                <div class="upgrade-terms">
+                    <label class="terms-checkbox">
+                        <input type="checkbox" id="termsCheckbox">
+                        <span>I have read and agree to the payment terms above and the <a href="https://jamesstudio.uk/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://jamesstudio.uk/privacy" target="_blank" rel="noopener">Privacy Policy</a></span>
+                    </label>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="nextUpgradeStep(1)">Back</button>
+                    <button class="modal-btn modal-btn-primary" onclick="nextUpgradeStep(3)">Continue</button>
+                </div>
             </div>
 
-            <div class="modal-actions">
-                <button class="modal-btn" onclick="hideUpgradeModal()">Cancel</button>
-                <button class="modal-btn modal-btn-primary" id="stripeSubmitBtn" onclick="confirmUpgrade()">
-                    <span id="stripeSubmitText">Continue to Stripe Checkout</span>
-                    <div id="stripeSubmitSpinner" class="btn-spinner" style="display: none;"></div>
-                </button>
+            <!-- Step 3: Confirm -->
+            <div class="step-content" data-step="3">
+                <div class="modal-title">Confirm Upgrade</div>
+                <div class="modal-message">You will be redirected to Stripe's secure checkout page to complete your subscription.</div>
+
+                <div class="upgrade-summary">
+                    <div class="summary-row">
+                        <span class="summary-label">Plan</span>
+                        <span class="summary-value">Pro</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Price</span>
+                        <span class="summary-value">£3.99/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Requests</span>
+                        <span class="summary-value">50,000/month</span>
+                    </div>
+                </div>
+
+                <div class="upgrade-note">
+                    <i data-lucide="info" style="width: 16px; height: 16px;"></i>
+                    <span>Secure payment powered by Stripe</span>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="nextUpgradeStep(2)">Back</button>
+                    <button class="modal-btn modal-btn-primary" id="stripeSubmitBtn" onclick="confirmUpgrade()">
+                        <span id="stripeSubmitText">Continue to Stripe Checkout</span>
+                        <div id="stripeSubmitSpinner" class="btn-spinner" style="display: none;"></div>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -5127,14 +5230,63 @@ print(response.json())`;
         });
 
         // Upgrade modal functions
+        let upgradeCurrentStep = 1;
+
         function showUpgradeModal() {
+            upgradeCurrentStep = 1;
             document.getElementById('upgradeModal').classList.add('active');
             document.getElementById('upgradeModalError').style.display = 'none';
+            document.getElementById('termsCheckbox').checked = false;
+            updateUpgradeSteps();
             lucide.createIcons();
         }
 
         function hideUpgradeModal() {
             document.getElementById('upgradeModal').classList.remove('active');
+            upgradeCurrentStep = 1;
+        }
+
+        function nextUpgradeStep(step) {
+            // Validate terms checkbox when moving from step 2 to 3
+            if (upgradeCurrentStep === 2 && step === 3) {
+                const termsCheckbox = document.getElementById('termsCheckbox');
+                const errorDiv = document.getElementById('upgradeModalError');
+
+                if (!termsCheckbox.checked) {
+                    errorDiv.innerHTML = '<i data-lucide="alert-circle"></i><span>Please accept the payment terms, Terms of Service, and Privacy Policy.</span>';
+                    errorDiv.style.display = 'flex';
+                    lucide.createIcons();
+                    return;
+                }
+                errorDiv.style.display = 'none';
+            }
+
+            upgradeCurrentStep = step;
+            updateUpgradeSteps();
+        }
+
+        function updateUpgradeSteps() {
+            // Update step indicators
+            document.querySelectorAll('#upgradeModal .step-indicator-item').forEach(item => {
+                const step = parseInt(item.dataset.step);
+                item.classList.remove('active', 'completed');
+                if (step === upgradeCurrentStep) {
+                    item.classList.add('active');
+                } else if (step < upgradeCurrentStep) {
+                    item.classList.add('completed');
+                }
+            });
+
+            // Update step content
+            document.querySelectorAll('#upgradeModal .step-content').forEach(content => {
+                const step = parseInt(content.dataset.step);
+                content.classList.remove('active');
+                if (step === upgradeCurrentStep) {
+                    content.classList.add('active');
+                }
+            });
+
+            lucide.createIcons();
         }
 
         // Downgrade modal functions
@@ -5241,37 +5393,12 @@ print(response.json())`;
         // Call this on page load
         checkStripeReturn();
 
-        // Enable/disable upgrade button based on terms checkbox
-        document.addEventListener('DOMContentLoaded', () => {
-            const termsCheckbox = document.getElementById('termsCheckbox');
-            const submitBtn = document.getElementById('stripeSubmitBtn');
-
-            if (termsCheckbox && submitBtn) {
-                termsCheckbox.addEventListener('change', () => {
-                    submitBtn.disabled = !termsCheckbox.checked;
-                });
-            }
-        });
-
         async function confirmUpgrade() {
             const submitBtn = document.getElementById('stripeSubmitBtn');
             const submitText = document.getElementById('stripeSubmitText');
             const submitSpinner = document.getElementById('stripeSubmitSpinner');
-            const termsCheckbox = document.getElementById('termsCheckbox');
-            const errorDiv = document.getElementById('upgradeModalError');
 
             try {
-                // Hide any previous error
-                errorDiv.style.display = 'none';
-
-                // Check if terms are accepted
-                if (!termsCheckbox.checked) {
-                    errorDiv.innerHTML = '<i data-lucide="alert-circle"></i><span>Please accept the Terms of Service and Privacy Policy.</span>';
-                    errorDiv.style.display = 'flex';
-                    lucide.createIcons();
-                    return;
-                }
-
                 // Show loading state
                 submitBtn.disabled = true;
                 submitText.style.display = 'none';
