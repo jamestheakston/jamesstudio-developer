@@ -3669,7 +3669,7 @@
 
                 <div class="modal-actions">
                     <button class="modal-btn" onclick="nextUpgradeStep(1)">Back</button>
-                    <button class="modal-btn modal-btn-primary" onclick="nextUpgradeStep(3)">Continue</button>
+                    <button class="modal-btn modal-btn-primary" id="step2ContinueBtn" onclick="nextUpgradeStep(3)" disabled>Continue</button>
                 </div>
             </div>
 
@@ -5258,6 +5258,10 @@ print(response.json())`;
             document.getElementById('upgradeModal').classList.add('active');
             document.getElementById('upgradeModalError').style.display = 'none';
             document.getElementById('termsCheckbox').checked = false;
+            const continueBtn = document.getElementById('step2ContinueBtn');
+            if (continueBtn) {
+                continueBtn.disabled = true;
+            }
             updateUpgradeSteps();
             lucide.createIcons();
         }
@@ -5285,6 +5289,14 @@ print(response.json())`;
             upgradeCurrentStep = step;
             updateUpgradeSteps();
         }
+
+        // Terms checkbox change handler
+        document.getElementById('termsCheckbox').addEventListener('change', (e) => {
+            const continueBtn = document.getElementById('step2ContinueBtn');
+            if (continueBtn) {
+                continueBtn.disabled = !e.target.checked;
+            }
+        });
 
         function updateUpgradeSteps() {
             // Update step indicators
@@ -5453,7 +5465,7 @@ print(response.json())`;
                 lucide.createIcons();
             } finally {
                 // Reset button state
-                submitBtn.disabled = !termsCheckbox.checked;
+                submitBtn.disabled = false;
                 submitText.style.display = 'inline';
                 submitSpinner.style.display = 'none';
             }
