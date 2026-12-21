@@ -3109,16 +3109,6 @@
                         </div>
                     </div>
 
-                    <div class="alert-card" id="unknownAlertCard" style="display: none;">
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-                            <i data-lucide="alert-triangle" style="width:20px;height:20px;color:#ef4444;"></i>
-                            <div class="alert-title">Urgent Attention Required</div>
-                        </div>
-                        <p style="color: var(--muted); font-size: 13px; margin-bottom: 12px;">An unknown request was made to your API key. This could be unauthorized access.</p>
-                        <button class="alert-btn" id="viewUnknownConnectionsBtn">View External Connections</button>
-                        <button class="alert-btn alert-btn-secondary" id="ignoreUnknownBtn">Ignore forever</button>
-                    </div>
-
                     <div class="warning-card" id="ddosWarningCard" style="display: none;">
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
                             <i data-lucide="zap" style="width:20px;height:20px;color:#f59e0b;"></i>
@@ -4335,43 +4325,7 @@
 
         // Check for unknown origins and show alert
         async function checkUnknownOrigins() {
-            try {
-                // Get start of current month
-                const now = new Date();
-                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-                const startOfMonthISO = startOfMonth.toISOString();
-
-                const { data: usage } = await SupabaseClient
-                    .from('api_usage')
-                    .select('origin')
-                    .eq('user_id', cachedUser.id)
-                    .gte('request_timestamp', startOfMonthISO)
-                    .limit(100);
-
-                if (!usage || usage.length === 0) {
-                    document.getElementById('unknownAlertCard').style.display = 'none';
-                    return;
-                }
-
-                const unknownOrigins = new Set();
-                usage.forEach(u => {
-                    const domain = extractDomain(u.origin);
-                    if (domain === 'Unknown' || domain === 'null' || !domain) {
-                        if (!ignoredUnknownOrigins.includes(domain)) {
-                            unknownOrigins.add(domain);
-                        }
-                    }
-                });
-
-                const alertCard = document.getElementById('unknownAlertCard');
-                if (unknownOrigins.size > 0) {
-                    alertCard.style.display = 'block';
-                } else {
-                    alertCard.style.display = 'none';
-                }
-            } catch (error) {
-                console.error('Error checking unknown origins:', error);
-            }
+            // Removed - no longer showing alert card on API Keys screen
         }
 
         // Check for high request volume (possible DDOS)
@@ -4998,24 +4952,24 @@ print(response.json())`;
                 console.error('Error checking usage for notifications:', error);
             }
 
-            // Check for unknown origins (same logic as checkUnknownOrigins)
+            // Check for unknown origins in logs
             try {
                 const now = new Date();
                 const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
                 const startOfMonthISO = startOfMonth.toISOString();
 
-                const { data: usage } = await SupabaseClient
+                const { data: logs } = await SupabaseClient
                     .from('api_usage')
                     .select('origin')
                     .eq('user_id', cachedUser.id)
                     .gte('request_timestamp', startOfMonthISO)
                     .limit(100);
 
-                if (usage && usage.length > 0) {
+                if (logs && logs.length > 0) {
                     const ignoredUnknownOrigins = JSON.parse(localStorage.getItem('ignoredUnknownOrigins') || '[]');
                     const unknownOrigins = new Set();
-                    usage.forEach(u => {
-                        const domain = extractDomain(u.origin);
+                    logs.forEach(log => {
+                        const domain = extractDomain(log.origin);
                         if (domain === 'Unknown' || domain === 'null' || !domain) {
                             if (!ignoredUnknownOrigins.includes(domain)) {
                                 unknownOrigins.add(domain);
@@ -5023,25 +4977,24 @@ print(response.json())`;
                         }
                     });
 
-                    // Only add notification if the alert card is visible on API Keys screen
-                    if (unknownOrigins.size > 0 && document.getElementById('unknownAlertCard').style.display !== 'none') {
+                    if (unknownOrigins.size > 0) {
                         const timeAgo = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
                         notifications.push({
                             type: 'security',
                             icon: 'alert-triangle',
                             iconColor: '#ef4444',
-                            title: 'Urgent Attention Required',
-                            message: 'An unknown request was made to your API key. This could be unauthorized access.',
+                            title: 'Unknown Origin Detected',
+                            message: `An API request was made from an unknown origin. Check your Logs for details.`,
                             time: timeAgo,
                             buttons: [
-                                { text: 'Learn more', action: 'learn-external-connections' },
+                                { text: 'View Logs', action: 'view-logs' },
                                 { text: 'Ignore forever', action: 'ignore-unknown' }
                             ]
                         });
                     }
                 }
             } catch (error) {
-                console.error('Error checking unknown access for notifications:', error);
+                console.error('Error checking unknown origins for notifications:', error);
             }
 
             // Check for high request volume (same logic as checkHighRequestVolume)
@@ -5129,10 +5082,8 @@ print(response.json())`;
                         const action = btn.dataset.action;
                         const item = btn.closest('.notification-item');
                         
-                        if (action === 'learn-external-connections') {
-                            document.getElementById('externalConnectionsModal').classList.add('active');
-                        } else if (action === 'view-connections') {
-                            document.getElementById('externalConnectionsModal').classList.add('active');
+                        if (action === 'view-logs') {
+                            navigateToSection('logs');
                         } else if (action === 'ignore-unknown') {
                             ignoreUnknownConnections();
                             item.remove();
@@ -6130,19 +6081,12 @@ print(response.json())`;
             await loadUsageFromTable();
         });
 
-        // View unknown connections button
-        document.getElementById('viewUnknownConnectionsBtn').addEventListener('click', () => {
-            document.getElementById('externalConnectionsModal').classList.add('active');
-            loadExternalConnections();
-            lucide.createIcons();
-        });
-
-        // Ignore unknown origins button
+        // Ignore unknown origins function (for notification action)
         async function ignoreUnknownConnections() {
             const confirmed = await new Promise(resolve => {
                 showModal(
-                    'Ignore Unknown Connections',
-                    'Are you sure you want to ignore these unknown connections forever? You will not be alerted about them again.',
+                    'Ignore Unknown Origins',
+                    'Are you sure you want to ignore unknown origins forever? You will not be alerted about them again.',
                     [
                         {
                             label: 'Cancel',
@@ -6167,6 +6111,7 @@ print(response.json())`;
 
                     if (!usage || usage.length === 0) return;
 
+                    const ignoredUnknownOrigins = JSON.parse(localStorage.getItem('ignoredUnknownOrigins') || '[]');
                     usage.forEach(u => {
                         const domain = extractDomain(u.origin);
                         if (domain === 'Unknown' || domain === 'null' || !domain) {
@@ -6177,16 +6122,13 @@ print(response.json())`;
                     });
 
                     localStorage.setItem('ignoredUnknownOrigins', JSON.stringify(ignoredUnknownOrigins));
-                    document.getElementById('unknownAlertCard').style.display = 'none';
-                    showToast('Ignored', 'Unknown connections have been ignored.');
+                    showToast('Ignored', 'Unknown origins have been ignored.');
                 } catch (error) {
                     console.error('Error ignoring unknown origins:', error);
-                    showModal('Error', 'Failed to ignore unknown connections.');
+                    showModal('Error', 'Failed to ignore unknown origins.');
                 }
             }
         }
-
-        document.getElementById('ignoreUnknownBtn').addEventListener('click', ignoreUnknownConnections);
 
         // Block all requests button
         async function blockAllRequests() {
