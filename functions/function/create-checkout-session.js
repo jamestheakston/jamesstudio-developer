@@ -110,7 +110,7 @@ export async function onRequestPost(context) {
 }
 
 async function getOrCreatePrice(stripeAuth) {
-  // Try to find existing price for £3.99/month recurring
+  // Try to find existing price for £0.99/month recurring (Long Distance Sale)
   const pricesResponse = await fetch('https://api.stripe.com/v1/prices?limit=100', {
     headers: {
       'Authorization': stripeAuth
@@ -120,7 +120,7 @@ async function getOrCreatePrice(stripeAuth) {
   if (pricesResponse.ok) {
     const prices = await pricesResponse.json();
     const existingPrice = prices.data.find(p =>
-      p.unit_amount === 399 &&
+      p.unit_amount === 99 &&
       p.currency === 'gbp' &&
       p.recurring?.interval === 'month' &&
       p.recurring?.interval_count === 1
@@ -139,8 +139,8 @@ async function getOrCreatePrice(stripeAuth) {
       'Content-Type': 'application/x-www-form-urlencoded'
     },
     body: new URLSearchParams({
-      name: 'Pro Plan',
-      description: '50,000 API requests per month with priority support'
+      name: 'Pro Plan - Long Distance Sale',
+      description: '50,000 API requests per month with 5,000 layover requests'
     })
   });
 
@@ -159,7 +159,7 @@ async function getOrCreatePrice(stripeAuth) {
     },
     body: new URLSearchParams({
       product: product.id,
-      unit_amount: '399',
+      unit_amount: '99',
       currency: 'gbp',
       'recurring[interval]': 'month',
       'recurring[interval_count]': '1'

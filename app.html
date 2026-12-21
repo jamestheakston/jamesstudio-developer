@@ -3368,7 +3368,11 @@
                     <div class="upgrade-card" id="upgradeCard">
                         <div class="upgrade-badge">Recommended</div>
                         <div class="upgrade-title">Pro Plan</div>
-                        <div class="upgrade-price">£3.99<span class="upgrade-period">/month</span></div>
+                        <div class="upgrade-price">£0.99<span class="upgrade-period">/month</span></div>
+                        <div style="font-size: 12px; color: var(--muted); margin-bottom: 12px; text-decoration: line-through;">Regular price: £3.99/month</div>
+                        <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; text-align: center;">
+                            <span style="font-size: 12px; color: var(--accent-ink); font-weight: 600;">🎉 Long Distance Sale until May 2027</span>
+                        </div>
                         <div class="upgrade-features">
                             <div class="upgrade-feature">
                                 <i data-lucide="check" class="feature-icon"></i>
@@ -3376,11 +3380,7 @@
                             </div>
                             <div class="upgrade-feature">
                                 <i data-lucide="check" class="feature-icon"></i>
-                                <span>Priority support</span>
-                            </div>
-                            <div class="upgrade-feature">
-                                <i data-lucide="check" class="feature-icon"></i>
-                                <span>Advanced analytics</span>
+                                <span>5,000 layover requests</span>
                             </div>
                         </div>
                         <button class="upgrade-btn" id="upgradeBtn" onclick="showUpgradeModal()">
@@ -3603,20 +3603,32 @@
             <!-- Step 1: Plan Details -->
             <div class="step-content active" data-step="1">
                 <div class="modal-title">Upgrade to Pro Plan</div>
-                <div class="modal-message">Get 50,000 requests per month with priority support and advanced analytics for £3.99/month.</div>
+                <div class="modal-message">Get 50,000 requests per month with 5,000 layover requests for £3.99/month.</div>
+
+                <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 12px; margin-bottom: 16px; text-align: center;">
+                    <span style="font-size: 14px; color: var(--accent-ink); font-weight: 600;">🎉 Long Distance Sale: £0.99/month until May 2027</span>
+                </div>
 
                 <div class="upgrade-summary">
                     <div class="summary-row">
-                        <span class="summary-label">Plan</span>
+                        <span class="summary-label">Plan:</span>
                         <span class="summary-value">Pro</span>
                     </div>
                     <div class="summary-row">
-                        <span class="summary-label">Price</span>
-                        <span class="summary-value">£3.99/month</span>
+                        <span class="summary-label">Price:</span>
+                        <span class="summary-value">£0.99/month <span style="font-size: 11px; color: var(--muted);">(until May 2027)</span></span>
                     </div>
                     <div class="summary-row">
-                        <span class="summary-label">Requests</span>
+                        <span class="summary-label">Regular Price:</span>
+                        <span class="summary-value" style="text-decoration: line-through; color: var(--muted);">£3.99/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Requests:</span>
                         <span class="summary-value">50,000/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Layover:</span>
+                        <span class="summary-value">5,000</span>
                     </div>
                 </div>
 
@@ -3634,11 +3646,12 @@
                 <div class="upgrade-terms-content">
                     <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment & Subscription Terms</h4>
                     <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
-                        <li style="margin-bottom: 8px;">Your subscription will be charged £3.99/month starting immediately</li>
+                        <li style="margin-bottom: 8px;">Your subscription will be charged £0.99/month starting immediately (Long Distance Sale until May 2027)</li>
+                        <li style="margin-bottom: 8px;">After May 2027, the price will revert to £3.99/month</li>
                         <li style="margin-bottom: 8px;">Payments are processed securely through Stripe</li>
                         <li style="margin-bottom: 8px;">Your card will be charged automatically each month on the same date</li>
                         <li style="margin-bottom: 8px;">You can cancel your subscription anytime from your Account settings</li>
-                        <li style="margin-bottom: 8px;">Upon cancellation, you will retain Pro benefits until the end of your current billing period</li>
+                        <li style="margin-bottom: 8px;">Upon cancellation, you will lose Pro benefits immediately.</li>
                         <li style="margin-bottom: 8px;">No refunds for partial months - you pay for the full billing period</li>
                         <li style="margin-bottom: 8px;">Your payment details are stored securely by Stripe, not by James Studio</li>
                         <li style="margin-bottom: 0;">You will receive email receipts for each successful payment</li>
@@ -3667,16 +3680,24 @@
 
                 <div class="upgrade-summary">
                     <div class="summary-row">
-                        <span class="summary-label">Plan</span>
+                        <span class="summary-label">Plan:</span>
                         <span class="summary-value">Pro</span>
                     </div>
                     <div class="summary-row">
-                        <span class="summary-label">Price</span>
-                        <span class="summary-value">£3.99/month</span>
+                        <span class="summary-label">Price:</span>
+                        <span class="summary-value">£0.99/month <span style="font-size: 11px; color: var(--muted);">(until May 2027)</span></span>
                     </div>
                     <div class="summary-row">
-                        <span class="summary-label">Requests</span>
+                        <span class="summary-label">Regular Price:</span>
+                        <span class="summary-value" style="text-decoration: line-through; color: var(--muted);">£3.99/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Requests:</span>
                         <span class="summary-value">50,000/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Layover:</span>
+                        <span class="summary-value">5,000</span>
                     </div>
                 </div>
 
@@ -4945,7 +4966,7 @@ print(response.json())`;
                                     icon: 'star',
                                     iconColor: '#16b364',
                                     title: 'Plan Upgraded',
-                                    message: 'You have been upgraded to the Pro plan with 50,000 requests per month.',
+                                    message: 'You have been upgraded to the Pro plan with 50,000 requests per month and 5,000 layover requests.',
                                     time: timeAgo
                                 });
                             } else if (currentPlan === 'free' && lastKnownPlan === 'pro') {

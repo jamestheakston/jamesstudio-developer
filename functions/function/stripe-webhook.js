@@ -94,16 +94,15 @@ export async function onRequestPost(context) {
                   <span style="font-size: 48px; font-weight: bold; color: white; display: inline-block;">J</span>
                 </div>
                 <h1 style="color: #0b0f0c; margin-bottom: 10px;">Welcome to Pro</h1>
-                <p style="color: #4a5568; line-height: 1.6;">Thank you for upgrading to the James Studio Pro Plan! You now have access to 50,000 API requests per month.</p>
+                <p style="color: #4a5568; line-height: 1.6;">Thank you for upgrading to the James Studio Pro Plan! You now have access to 50,000 API requests per month with 5,000 layover requests.</p>
                 <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
                   <h3 style="color: #0b0f0c; margin-top: 0;">Your Plan</h3>
                   <ul style="color: #4a5568; line-height: 1.8;">
                     <li>50,000 requests per month</li>
-                    <li>Priority support</li>
-                    <li>Advanced analytics</li>
+                    <li>5,000 layover requests</li>
                   </ul>
                 </div>
-                <p style="color: #4a5568; line-height: 1.6;">Your subscription will be charged £3.99/month. You can cancel anytime from your Account settings.</p>
+                <p style="color: #4a5568; line-height: 1.6;">Your subscription is charged at £0.99/month as part of our Long Distance Sale until May 2027, after which it will revert to £3.99/month. You can cancel anytime from your Account settings.</p>
                 <p style="color: #4a5568; line-height: 1.6;">If you have any questions, please contact support at hello@jamesstudio.uk</p>
                 <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;">
                 <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 0;">© 2026 James Studio. All rights reserved.</p>
@@ -166,12 +165,12 @@ export async function onRequestPost(context) {
                   <span style="font-size: 48px; font-weight: bold; color: white; display: inline-block;">J</span>
                 </div>
                 <h1 style="color: #0b0f0c; margin-bottom: 10px;">Subscription Cancelled</h1>
-                <p style="color: #4a5568; line-height: 1.6;">Your James Studio Pro Plan subscription has been cancelled. Your account has been downgraded to the Free plan.</p>
+                <p style="color: #4a5568; line-height: 1.6;">Your James Studio Pro Plan subscription has been cancelled. Your account has been downgraded to the Free plan immediately.</p>
                 <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
                   <h3 style="color: #0b0f0c; margin-top: 0;">What happens now?</h3>
                   <ul style="color: #4a5568; line-height: 1.8;">
                     <li>Your request limit is now 10,000 per month</li>
-                    <li>You will no longer be charged £3.99/month</li>
+                    <li>You will no longer be charged</li>
                     <li>You can upgrade again anytime from your Account settings</li>
                   </ul>
                 </div>
