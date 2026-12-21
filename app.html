@@ -5405,7 +5405,7 @@ print(response.json())`;
                 loadNotifications();
             } else if (upgradeStatus === 'cancelled') {
                 // User cancelled checkout
-                showToast('Info', 'Subscription upgrade was cancelled.');
+                showToast('Billing Information', 'Subscription upgrade was cancelled.', 'info');
                 // Clean URL
                 window.history.replaceState({}, '', '/app');
             }
@@ -5467,14 +5467,25 @@ print(response.json())`;
         });
 
         // Show toast function
-        function showToast(title, description) {
+        function showToast(title, description, icon = 'check-circle') {
             const toast = document.getElementById('toast');
             const toastTitle = document.getElementById('toastTitle');
             const toastDescription = document.getElementById('toastDescription');
+            const toastIcon = toast.querySelector('.toast-icon');
             const progressBar = document.getElementById('toastProgressBar');
 
             toastTitle.textContent = title;
             toastDescription.textContent = description;
+            toastIcon.innerHTML = `<i data-lucide="${icon}"></i>`;
+            
+            // Update icon color based on type
+            if (icon === 'info') {
+                toastIcon.style.color = 'var(--muted)';
+            } else {
+                toastIcon.style.color = 'var(--accent)';
+            }
+            
+            lucide.createIcons();
 
             // Reset progress bar animation
             progressBar.style.transition = 'none';
