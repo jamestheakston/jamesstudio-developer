@@ -6862,8 +6862,8 @@ print(response.json())`;
                 if (logsFilterOrigins.length > 0) {
                     logsCurrentData = logsCurrentData.filter(log => {
                         const domain = extractDomain(log.origin) || 'Unknown';
-                        const isTerminal = isTerminal(log.user_agent);
-                        const originDisplay = isTerminal ? 'Terminal' : domain;
+                        const isTerminalRequest = isTerminal(log.user_agent);
+                        const originDisplay = isTerminalRequest ? 'Terminal' : domain;
                         return logsFilterOrigins.includes(originDisplay);
                     });
                 }
@@ -7896,8 +7896,8 @@ print(response.json())`;
                 const origins = new Set();
                 logsCurrentData.forEach(log => {
                     const domain = extractDomain(log.origin) || 'Unknown';
-                    const isTerminal = isTerminal(log.user_agent);
-                    const originDisplay = isTerminal ? 'Terminal' : domain;
+                    const isTerminalRequest = isTerminal(log.user_agent);
+                    const originDisplay = isTerminalRequest ? 'Terminal' : domain;
                     origins.add(originDisplay);
                 });
 
