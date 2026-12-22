@@ -20,11 +20,11 @@ export async function onRequestPost(context) {
     // Store the code in Supabase with expiration (15 minutes)
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
-    await fetch(`${env.SUPABASE_URL}/rest/v1/downgrade_codes`, {
+    await fetch(env.SUPABASE_URL + '/rest/v1/downgrade_codes', {
       method: 'POST',
       headers: {
         'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
-        'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        'Authorization': 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
@@ -35,17 +35,17 @@ export async function onRequestPost(context) {
     });
 
     // Get user email from Supabase auth
-    const authResponse = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${user_id}`, {
+    const authResponse = await fetch(env.SUPABASE_URL + '/auth/v1/admin/users/' + user_id, {
       headers: {
         'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
-        'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+        'Authorization': 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY
       }
     });
 
     let email = null;
     if (authResponse.ok) {
       const userData = await authResponse.json();
-      email = userData.user?.email;
+      email = userData.user.email;
     }
 
     // Send email with confirmation code
@@ -66,7 +66,7 @@ export async function onRequestPost(context) {
               <h1 style="color: #0b0f0c; margin-bottom: 10px;">Confirm Plan Downgrade</h1>
               <p style="color: #4a5568; line-height: 1.6;">You requested to downgrade your plan to Free. Please confirm this action by entering the code below in the developer dashboard.</p>
               <div style="background: #f7fafc; padding: 30px; border-radius: 8px; margin: 20px 0; text-align: center;">
-                <div style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #0b0f0c;">${code}</div>
+                <div style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #0b0f0c;">` + code + `</div>
               </div>
               <p style="color: #4a5568; line-height: 1.6;">This code will expire in 15 minutes.</p>
               <p style="color: #4a5568; line-height: 1.6;">If you did not request this downgrade, please ignore this email.</p>
