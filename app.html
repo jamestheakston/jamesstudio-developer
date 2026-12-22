@@ -5597,7 +5597,10 @@ print(response.json())`;
         }
 
         function hideUpgradeModal() {
-            document.getElementById('upgradeModal').classList.remove('active');
+            const modal = document.getElementById('upgradeModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
             upgradeCurrentStep = 1;
             // Reset button state
             const submitBtn = document.getElementById('stripeSubmitBtn');
@@ -5605,7 +5608,11 @@ print(response.json())`;
             const submitSpinner = document.getElementById('stripeSubmitSpinner');
             if (submitBtn) {
                 submitBtn.disabled = false;
+            }
+            if (submitText) {
                 submitText.style.display = 'inline-block';
+            }
+            if (submitSpinner) {
                 submitSpinner.style.display = 'none';
             }
         }
@@ -5627,7 +5634,10 @@ print(response.json())`;
         }
 
         function hideLifetimeUpgradeModal() {
-            document.getElementById('lifetimeUpgradeModal').classList.remove('active');
+            const modal = document.getElementById('lifetimeUpgradeModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
             lifetimeUpgradeCurrentStep = 1;
             // Reset button state
             const submitBtn = document.getElementById('lifetimeStripeSubmitBtn');
@@ -5635,7 +5645,11 @@ print(response.json())`;
             const submitSpinner = document.getElementById('lifetimeStripeSubmitSpinner');
             if (submitBtn) {
                 submitBtn.disabled = false;
+            }
+            if (submitText) {
                 submitText.style.display = 'inline-block';
+            }
+            if (submitSpinner) {
                 submitSpinner.style.display = 'none';
             }
         }
@@ -5708,11 +5722,16 @@ print(response.json())`;
                 }
 
                 const data = await response.json();
+                
+                // Reset button state before redirect
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
+                
                 window.location.href = data.url;
             } catch (error) {
                 console.error('Checkout session creation error:', error);
                 showToast('Error', error.message, 'alert-circle');
-            } finally {
                 submitBtn.disabled = false;
                 submitText.style.display = 'inline-block';
                 submitSpinner.style.display = 'none';
@@ -5736,7 +5755,10 @@ print(response.json())`;
         }
 
         function hideEnterpriseUpgradeModal() {
-            document.getElementById('enterpriseUpgradeModal').classList.remove('active');
+            const modal = document.getElementById('enterpriseUpgradeModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
             enterpriseUpgradeCurrentStep = 1;
             // Reset button state
             const submitBtn = document.getElementById('enterpriseStripeSubmitBtn');
@@ -5744,7 +5766,11 @@ print(response.json())`;
             const submitSpinner = document.getElementById('enterpriseStripeSubmitSpinner');
             if (submitBtn) {
                 submitBtn.disabled = false;
+            }
+            if (submitText) {
                 submitText.style.display = 'inline-block';
+            }
+            if (submitSpinner) {
                 submitSpinner.style.display = 'none';
             }
         }
@@ -5817,11 +5843,16 @@ print(response.json())`;
                 }
 
                 const data = await response.json();
+                
+                // Reset button state before redirect
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
+                
                 window.location.href = data.url;
             } catch (error) {
                 console.error('Checkout session creation error:', error);
                 showToast('Error', error.message, 'alert-circle');
-            } finally {
                 submitBtn.disabled = false;
                 submitText.style.display = 'inline-block';
                 submitSpinner.style.display = 'none';
@@ -6002,7 +6033,7 @@ print(response.json())`;
 
             if (sessionId && (upgradeStatus === 'success' || upgradeStatus === 'lifetime_success' || upgradeStatus === 'enterprise_success')) {
                 // User returned from successful checkout
-                // Hide any open upgrade modals
+                // Hide any open upgrade modals and reset button states
                 hideUpgradeModal();
                 hideLifetimeUpgradeModal();
                 hideEnterpriseUpgradeModal();
@@ -6016,7 +6047,7 @@ print(response.json())`;
                 loadNotifications();
             } else if (upgradeStatus === 'cancelled') {
                 // User cancelled checkout
-                // Hide any open upgrade modals
+                // Hide any open upgrade modals and reset button states
                 hideUpgradeModal();
                 hideLifetimeUpgradeModal();
                 hideEnterpriseUpgradeModal();
@@ -6060,11 +6091,16 @@ print(response.json())`;
                 }
 
                 const data = await response.json();
+                
+                // Reset button state before redirect
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
+                
                 window.location.href = data.url;
             } catch (error) {
                 console.error('Checkout error:', error);
                 showToast('Error', error.message || 'Failed to create checkout session. Please try again.', 'alert-circle');
-            } finally {
                 submitBtn.disabled = false;
                 submitText.style.display = 'inline-block';
                 submitSpinner.style.display = 'none';
