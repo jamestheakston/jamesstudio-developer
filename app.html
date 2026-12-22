@@ -3413,58 +3413,64 @@
                     <p style="color: var(--muted); margin-bottom: 24px;">Choose the plan that works best for you.</p>
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
-                        <!-- Monthly Plan -->
+                        <!-- Pro Plan with Tabs -->
                         <div class="upgrade-card" id="upgradeCard">
-                            <div class="upgrade-badge">Recommended</div>
-                            <div class="upgrade-title">Pro Plan</div>
-                            <div class="upgrade-price">£0.99<span class="upgrade-period">/month</span></div>
-                            <div style="font-size: 12px; color: var(--muted); margin-bottom: 12px; text-decoration: line-through;">Regular price: £3.99/month</div>
-                            <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; text-align: center;">
-                                <span style="font-size: 12px; color: var(--accent-ink); font-weight: 600;">🎉 Long Distance Sale until May 2027</span>
+                            <div class="keys-tabs">
+                                <div class="keys-tab active" id="billingTabMonthly" onclick="switchBillingTab('monthly')">Monthly</div>
+                                <div class="keys-tab" id="billingTabLifetime" onclick="switchBillingTab('lifetime')">Lifetime</div>
                             </div>
-                            <div class="upgrade-features">
-                                <div class="upgrade-feature">
-                                    <i data-lucide="check" class="feature-icon"></i>
-                                    <span>50,000 requests per month</span>
-                                </div>
-                                <div class="upgrade-feature">
-                                    <i data-lucide="check" class="feature-icon"></i>
-                                    <span>5,000 layover requests</span>
-                                </div>
-                            </div>
-                            <button class="upgrade-btn" id="upgradeBtn" onclick="showUpgradeModal()">
-                                Upgrade to Pro
-                            </button>
-                        </div>
 
-                        <!-- Lifetime Plan -->
-                        <div class="upgrade-card">
-                            <div class="upgrade-title">Pro Plan - Lifetime</div>
-                            <div class="upgrade-price">£49.99<span class="upgrade-period"> one-time</span></div>
-                            <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; text-align: center;">
-                                <span style="font-size: 12px; color: var(--accent-ink); font-weight: 600;">Limited Time Offer</span>
+                            <div class="keys-tab-content active" id="billingContentMonthly">
+                                <div class="upgrade-badge">Recommended</div>
+                                <div class="upgrade-title">Pro Plan</div>
+                                <div class="upgrade-price">£0.99<span class="upgrade-period">/month</span></div>
+                                <div style="font-size: 12px; color: var(--muted); margin-bottom: 12px; text-decoration: line-through;">Regular price: £3.99/month</div>
+                                <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; text-align: center;">
+                                    <span style="font-size: 12px; color: var(--accent-ink); font-weight: 600;">🎉 Long Distance Sale until May 2027</span>
+                                </div>
+                                <div class="upgrade-features">
+                                    <div class="upgrade-feature">
+                                        <i data-lucide="check" class="feature-icon"></i>
+                                        <span>50,000 requests per month</span>
+                                    </div>
+                                    <div class="upgrade-feature">
+                                        <i data-lucide="check" class="feature-icon"></i>
+                                        <span>5,000 layover requests</span>
+                                    </div>
+                                </div>
+                                <button class="upgrade-btn" id="upgradeBtn" onclick="showUpgradeModal()">
+                                    Upgrade to Pro
+                                </button>
                             </div>
-                            <div class="upgrade-features">
-                                <div class="upgrade-feature">
-                                    <i data-lucide="check" class="feature-icon"></i>
-                                    <span>50,000 requests per month</span>
+
+                            <div class="keys-tab-content" id="billingContentLifetime">
+                                <div class="upgrade-title">Pro Plan - Lifetime</div>
+                                <div class="upgrade-price">£49.99<span class="upgrade-period"> one-time</span></div>
+                                <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; text-align: center;">
+                                    <span style="font-size: 12px; color: var(--accent-ink); font-weight: 600;">Limited Time Offer</span>
                                 </div>
-                                <div class="upgrade-feature">
-                                    <i data-lucide="check" class="feature-icon"></i>
-                                    <span>5,000 layover requests</span>
+                                <div class="upgrade-features">
+                                    <div class="upgrade-feature">
+                                        <i data-lucide="check" class="feature-icon"></i>
+                                        <span>50,000 requests per month</span>
+                                    </div>
+                                    <div class="upgrade-feature">
+                                        <i data-lucide="check" class="feature-icon"></i>
+                                        <span>5,000 layover requests</span>
+                                    </div>
+                                    <div class="upgrade-feature">
+                                        <i data-lucide="check" class="feature-icon"></i>
+                                        <span>Pay once, own forever</span>
+                                    </div>
+                                    <div class="upgrade-feature">
+                                        <i data-lucide="check" class="feature-icon"></i>
+                                        <span>No monthly fees</span>
+                                    </div>
                                 </div>
-                                <div class="upgrade-feature">
-                                    <i data-lucide="check" class="feature-icon"></i>
-                                    <span>Pay once, own forever</span>
-                                </div>
-                                <div class="upgrade-feature">
-                                    <i data-lucide="check" class="feature-icon"></i>
-                                    <span>No monthly fees</span>
-                                </div>
+                                <button class="upgrade-btn" onclick="showLifetimeUpgradeModal()">
+                                    Get Lifetime
+                                </button>
                             </div>
-                            <button class="upgrade-btn" onclick="showLifetimeUpgradeModal()">
-                                Get Lifetime
-                            </button>
                         </div>
 
                         <!-- Enterprise Plan -->
@@ -5316,7 +5322,7 @@ print(response.json())`;
                             downgradeCard.style.display = 'block';
                         } else {
                             accountPlan.innerHTML = '<span class="status-badge">Free</span>';
-                            upgradeCard.style.display = 'block';
+                            upgradeCard.style.display = 'flex';
                             downgradeCard.style.display = 'none';
                         }
                     } else if (error && error.code !== 'PGRST116') {
@@ -5387,6 +5393,26 @@ print(response.json())`;
 
         function showEnterpriseModal() {
             showModal('Enterprise Plan', 'Thank you for your interest in the Enterprise plan! Please contact us at hello@jamesstudio.uk for custom pricing and details about unlimited requests, priority support, custom integrations, and SLA guarantees.');
+        }
+
+        function switchBillingTab(tab) {
+            // Update tab buttons
+            document.getElementById('billingTabMonthly').classList.remove('active');
+            document.getElementById('billingTabLifetime').classList.remove('active');
+            if (tab === 'monthly') {
+                document.getElementById('billingTabMonthly').classList.add('active');
+            } else {
+                document.getElementById('billingTabLifetime').classList.add('active');
+            }
+
+            // Update content
+            document.getElementById('billingContentMonthly').classList.remove('active');
+            document.getElementById('billingContentLifetime').classList.remove('active');
+            if (tab === 'monthly') {
+                document.getElementById('billingContentMonthly').classList.add('active');
+            } else {
+                document.getElementById('billingContentLifetime').classList.add('active');
+            }
         }
 
         function nextUpgradeStep(step) {
