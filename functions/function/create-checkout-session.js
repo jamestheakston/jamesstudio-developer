@@ -77,28 +77,99 @@ export async function onRequestPost(context) {
       successUrl = `${env.SITE_URL || 'https://developer.jamesstudio.uk'}/app?session_id={CHECKOUT_SESSION_ID}&upgrade=success`;
     }
 
-    const sessionResponse = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-      method: 'POST',
-      headers: {
-        'Authorization': stripeAuth,
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: new URLSearchParams({
-        customer: customerId,
-        mode: mode,
-        'line_items[0][price]': priceId,
-        'line_items[0][quantity]': '1',
-        'metadata[user_id]': user_id,
-        'metadata[plan_type]': plan_type,
-        success_url: successUrl,
-        cancel_url: `${env.SITE_URL || 'https://developer.jamesstudio.uk'}/app?upgrade=cancelled`,
-        allow_promotion_codes: 'false'
-      })
-    });
+    let sessionResponse;
+    try {
+      sessionResponse = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+        method: 'POST',
+        headers: {
+          'Authorization': stripeAuth,
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: new URLSearchParams({
+          customer: customerId,
+          mode: mode,
+          'line_items[0][price]': priceId,
+          'line_items[0][quantity]': '1',
+          'metadata[user_id]': user_id,
+          'metadata[plan_type]': plan_type,
+          success_url: successUrl,
+          cancel_url: `${env.SITE_URL || 'https://developer.jamesstudio.uk'}/app?upgrade=cancelled`,
+          allow_promotion_codes: 'false'
+        })
+      });
+    } catch (error) {
+      // If there's a network error, rethrow
+      throw error;
+    }
 
+    // Handle "No such customer" error by creating a new customer
     if (!sessionResponse.ok) {
       const error = await sessionResponse.json();
-      throw new Error(error.error?.message || 'Failed to create checkout session');
+      const errorMessage = error.error?.message || '';
+      
+      if (errorMessage.includes('No such customer') || errorMessage.includes('does not exist')) {
+        // Clear the invalid customer ID from database
+        await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${user_id}`, {
+          method: 'PATCH',
+          headers: {
+            'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+            'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            stripe_customer_id: null,
+            updated_at: new Date().toISOString()
+          })
+        });
+
+        // Create a new customer
+        const customerResponse = await fetch('https://api.stripe.com/v1/customers', {
+          method: 'POST',
+          headers: {
+            'Authorization': stripeAuth,
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: new URLSearchParams({
+            email: email,
+            'metadata[user_id]': user_id
+          })
+        });
+
+        if (!customerResponse.ok) {
+          const customerError = await customerResponse.json();
+          throw new Error(customerError.error?.message || 'Failed to create customer');
+        }
+
+        const customer = await customerResponse.json();
+        customerId = customer.id;
+
+        // Retry checkout session with new customer ID
+        sessionResponse = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+          method: 'POST',
+          headers: {
+            'Authorization': stripeAuth,
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: new URLSearchParams({
+            customer: customerId,
+            mode: mode,
+            'line_items[0][price]': priceId,
+            'line_items[0][quantity]': '1',
+            'metadata[user_id]': user_id,
+            'metadata[plan_type]': plan_type,
+            success_url: successUrl,
+            cancel_url: `${env.SITE_URL || 'https://developer.jamesstudio.uk'}/app?upgrade=cancelled`,
+            allow_promotion_codes: 'false'
+          })
+        });
+
+        if (!sessionResponse.ok) {
+          const retryError = await sessionResponse.json();
+          throw new Error(retryError.error?.message || 'Failed to create checkout session');
+        }
+      } else {
+        throw new Error(errorMessage || 'Failed to create checkout session');
+      }
     }
 
     const session = await sessionResponse.json();
