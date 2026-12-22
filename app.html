@@ -3397,6 +3397,9 @@
 
                     <div class="account-card">
                         <div style="font-weight: 600; margin-bottom: 16px;">Usage Limits</div>
+                        <div id="enterpriseLimitNote" style="display: none; color: var(--muted); font-size: 14px; margin-bottom: 16px;">
+                            You have unlimited requests. You can't set usage limits for this account.
+                        </div>
                         <div class="setting-row" id="autoBlockRow">
                             <div class="setting-info">
                                 <div class="setting-label" id="autoBlockLabel">Auto-block at 10,000</div>
@@ -5635,6 +5638,7 @@ print(response.json())`;
                         const autoBlockLabel = document.getElementById('autoBlockLabel');
                         const autoBlockDesc = document.getElementById('autoBlockDesc');
                         const autoBlockToggle = document.getElementById('autoBlockToggle');
+                        const enterpriseLimitNote = document.getElementById('enterpriseLimitNote');
 
                         // Update auto-block label and description based on plan
                         if (plan === 'free') {
@@ -5643,15 +5647,18 @@ print(response.json())`;
                             autoBlockRow.style.display = 'flex';
                             autoBlockToggle.checked = prefs.auto_block_at_limit || false;
                             autoBlockToggle.disabled = false;
+                            enterpriseLimitNote.style.display = 'none';
                         } else if (plan === 'pro' || plan === 'lifetime') {
                             autoBlockLabel.textContent = 'Auto-block at 50,000';
                             autoBlockDesc.textContent = 'Block API requests at 50,000 instead of allowing layover usage';
                             autoBlockRow.style.display = 'flex';
                             autoBlockToggle.checked = prefs.auto_block_at_limit || false;
                             autoBlockToggle.disabled = false;
+                            enterpriseLimitNote.style.display = 'none';
                         } else if (plan === 'enterprise') {
-                            // Enterprise has unlimited requests, hide auto-block
+                            // Enterprise has unlimited requests, hide auto-block and show note
                             autoBlockRow.style.display = 'none';
+                            enterpriseLimitNote.style.display = 'block';
                         }
 
                         // Update plan display in Account section
