@@ -6042,12 +6042,6 @@ print(response.json())`;
 
         // Downgrade modal functions
         async function showDowngradeModal() {
-            // Reset modal state
-            document.getElementById('downgradeStep1').style.display = 'block';
-            document.getElementById('downgradeStep2').style.display = 'none';
-            document.getElementById('downgradeCodeInput').value = '';
-            document.getElementById('downgradeCodeError').style.display = 'none';
-
             // Get user's current plan
             const { data: prefs } = await SupabaseClient
                 .from('user_preferences')
