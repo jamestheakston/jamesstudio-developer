@@ -1625,6 +1625,8 @@
         /* Auto-Purchase Modal Styles */
         .auto-purchase-modal {
             max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
         }
 
         .step-indicator {
@@ -3013,6 +3015,7 @@
                 <div class="sidebar-item" id="changelogBtn" data-section="changelog">What's new <span class="changelog-dot" id="changelogDot" style="display: none;"></span></div>
                 <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
                 <div class="sidebar-item" id="accountBtn" data-section="account">Account</div>
+                <div class="sidebar-item" id="billingBtn" data-section="billing">Billing</div>
                 <div class="sidebar-item" id="olderVersionsBtn">Older Versions</div>
                 <div class="sidebar-label" style="margin-top: 24px;">More</div>
                 <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link">Documentation <i data-lucide="external-link" style="width: 14px; height: 14px; margin-left: 4px;"></i></a>
@@ -3365,39 +3368,6 @@
                         </div>
                     </div>
 
-                    <div class="upgrade-card" id="upgradeCard">
-                        <div class="upgrade-badge">Recommended</div>
-                        <div class="upgrade-title">Pro Plan</div>
-                        <div class="upgrade-price">£0.99<span class="upgrade-period">/month</span></div>
-                        <div style="font-size: 12px; color: var(--muted); margin-bottom: 12px; text-decoration: line-through;">Regular price: £3.99/month</div>
-                        <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; text-align: center;">
-                            <span style="font-size: 12px; color: var(--accent-ink); font-weight: 600;">🎉 Long Distance Sale until May 2027</span>
-                        </div>
-                        <div class="upgrade-features">
-                            <div class="upgrade-feature">
-                                <i data-lucide="check" class="feature-icon"></i>
-                                <span>50,000 requests per month</span>
-                            </div>
-                            <div class="upgrade-feature">
-                                <i data-lucide="check" class="feature-icon"></i>
-                                <span>5,000 layover requests</span>
-                            </div>
-                        </div>
-                        <button class="upgrade-btn" id="upgradeBtn" onclick="showUpgradeModal()">
-                            Upgrade to Pro
-                        </button>
-                    </div>
-
-                    <div class="account-card" id="downgradeCard" style="display: none;">
-                        <div style="font-weight: 600; margin-bottom: 12px;">Pro Plan Active</div>
-                        <div style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">
-                            You are currently on the Pro plan with 50,000 requests per month.
-                        </div>
-                        <button class="action-btn" style="width: 100%; background: transparent; border: 2px solid var(--line); color: var(--fg);" onclick="showDowngradeModal()">
-                            Downgrade to Free
-                        </button>
-                    </div>
-
                     <div class="account-card">
                         <div style="font-weight: 600; margin-bottom: 16px;">Usage Limits</div>
                         <div class="setting-row">
@@ -3430,6 +3400,46 @@
                         <button class="action-btn" id="signOutBtn">
                             <i data-lucide="log-out" style="width:16px;height:16px;"></i> Sign out
                             <i data-lucide="chevron-right" style="width:14px;height:14px;margin-left:auto;"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="section" id="section-billing">
+                    <div class="section-header">
+                        <h1 class="section-title">Billing</h1>
+                    </div>
+                    <p style="color: var(--muted); margin-bottom: 24px;">Manage your subscription and payment details.</p>
+
+                    <div class="upgrade-card" id="upgradeCard">
+                        <div class="upgrade-badge">Recommended</div>
+                        <div class="upgrade-title">Pro Plan</div>
+                        <div class="upgrade-price">£0.99<span class="upgrade-period">/month</span></div>
+                        <div style="font-size: 12px; color: var(--muted); margin-bottom: 12px; text-decoration: line-through;">Regular price: £3.99/month</div>
+                        <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; text-align: center;">
+                            <span style="font-size: 12px; color: var(--accent-ink); font-weight: 600;">🎉 Long Distance Sale until May 2027</span>
+                        </div>
+                        <div class="upgrade-features">
+                            <div class="upgrade-feature">
+                                <i data-lucide="check" class="feature-icon"></i>
+                                <span>50,000 requests per month</span>
+                            </div>
+                            <div class="upgrade-feature">
+                                <i data-lucide="check" class="feature-icon"></i>
+                                <span>5,000 layover requests</span>
+                            </div>
+                        </div>
+                        <button class="upgrade-btn" id="upgradeBtn" onclick="showUpgradeModal()">
+                            Upgrade to Pro
+                        </button>
+                    </div>
+
+                    <div class="account-card" id="downgradeCard" style="display: none;">
+                        <div style="font-weight: 600; margin-bottom: 12px;">Pro Plan Active</div>
+                        <div style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">
+                            You are currently on the Pro plan with 50,000 requests per month.
+                        </div>
+                        <button class="action-btn" style="width: 100%; background: transparent; border: 2px solid var(--line); color: var(--fg);" onclick="showDowngradeModal()">
+                            Downgrade to Free
                         </button>
                     </div>
                 </div>
@@ -3496,6 +3506,7 @@
         <div class="sidebar-item" onclick="navigateToSection('changelog'); closeMobileSidebar();">What's new <span class="changelog-dot" id="mobileChangelogDot" style="display: none;"></span></div>
         <div class="sidebar-label" style="margin-top: 24px;">Advanced</div>
         <div class="sidebar-item" onclick="navigateToSection('account'); closeMobileSidebar();">Account</div>
+        <div class="sidebar-item" onclick="navigateToSection('billing'); closeMobileSidebar();">Billing</div>
         <div class="sidebar-item" id="mobileOlderVersionsBtn">Older Versions</div>
         <div class="sidebar-label" style="margin-top: 24px;">More</div>
         <a href="https://docs.jamesstudio.uk" target="_blank" rel="noopener" class="docs-link">Documentation <i data-lucide="external-link" style="width: 14px; height: 14px; margin-left: 4px;"></i></a>
@@ -3699,6 +3710,32 @@
                         <span class="summary-label">Layover:</span>
                         <span class="summary-value">5,000</span>
                     </div>
+                </div>
+
+                <div style="background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                    <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">What's Included</h4>
+                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
+                        <li style="margin-bottom: 8px;">50,000 API requests per month</li>
+                        <li style="margin-bottom: 8px;">5,000 layover requests when you exceed your limit</li>
+                        <li style="margin-bottom: 8px;">Full access to all API endpoints</li>
+                        <li style="margin-bottom: 8px;">Real-time request monitoring via Logs</li>
+                        <li style="margin-bottom: 8px;">Analytics and usage tracking</li>
+                        <li style="margin-bottom: 8px;">API key management with rename and deactivate</li>
+                        <li style="margin-bottom: 8px;">Unlimited API keys</li>
+                        <li style="margin-bottom: 0;">Developer dashboard access</li>
+                    </ul>
+                </div>
+
+                <div style="background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                    <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment Details</h4>
+                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
+                        <li style="margin-bottom: 8px;">Secure payment via Stripe</li>
+                        <li style="margin-bottom: 8px;">Monthly recurring billing</li>
+                        <li style="margin-bottom: 8px;">Cancel anytime from Account settings</li>
+                        <li style="margin-bottom: 8px;">Pro benefits end immediately upon cancellation</li>
+                        <li style="margin-bottom: 8px;">No refunds for partial months</li>
+                        <li style="margin-bottom: 0;">Email receipts for each payment</li>
+                    </ul>
                 </div>
 
                 <div class="upgrade-note">
@@ -4924,6 +4961,12 @@ print(response.json())`;
             loadAccountInfo();
         });
 
+        // Billing button handler
+        document.getElementById('billingBtn').addEventListener('click', () => {
+            navigateToSection('billing');
+            loadAccountInfo();
+        });
+
         // Notifications button handler
         document.getElementById('notificationsBtn').addEventListener('click', () => {
             navigateToSection('notifications');
@@ -5195,7 +5238,7 @@ print(response.json())`;
                     if (prefs) {
                         document.getElementById('autoBlockToggle').checked = prefs.auto_block_at_limit || false;
 
-                        // Update plan display
+                        // Update plan display in Account section
                         const plan = prefs.plan || 'free';
                         const accountPlan = document.getElementById('accountPlan');
                         const upgradeCard = document.getElementById('upgradeCard');
