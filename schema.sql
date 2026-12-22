@@ -75,6 +75,15 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     UNIQUE (user_id)
 );
 
+CREATE TABLE IF NOT EXISTS public.downgrade_codes (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    code TEXT NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    used_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
 -- ---------------------------------------------------------------------
 -- MIGRATIONS FOR EXISTING DEPLOYMENTS
 -- ---------------------------------------------------------------------
@@ -272,6 +281,8 @@ CREATE INDEX IF NOT EXISTS idx_conversations_user_id ON public.conversations(use
 CREATE INDEX IF NOT EXISTS idx_messages_conversation_id ON public.messages(conversation_id);
 CREATE INDEX IF NOT EXISTS idx_messages_created_at ON public.messages(created_at);
 CREATE INDEX IF NOT EXISTS idx_user_preferences_user_id ON public.user_preferences(user_id);
+CREATE INDEX IF NOT EXISTS idx_downgrade_codes_user_id ON public.downgrade_codes(user_id);
+CREATE INDEX IF NOT EXISTS idx_downgrade_codes_code ON public.downgrade_codes(code);
 
 -- ---------------------------------------------------------------------
 -- ROW LEVEL SECURITY
@@ -356,6 +367,17 @@ DROP POLICY IF EXISTS "Users can update own preferences" ON public.user_preferen
 CREATE POLICY "Users can update own preferences"
     ON public.user_preferences FOR UPDATE
     USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- downgrade_codes
+ALTER TABLE public.downgrade_codes ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can view own downgrade codes" ON public.downgrade_codes;
+CREATE POLICY "Users can view own downgrade codes"
+    ON public.downgrade_codes FOR SELECT USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Service role can manage downgrade codes" ON public.downgrade_codes;
+CREATE POLICY "Service role can manage downgrade codes"
+    ON public.downgrade_codes FOR ALL USING (true);
 
 -- ---------------------------------------------------------------------
 -- FUNCTIONS

@@ -5,14 +5,60 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
-    const { user_id } = await request.json();
+    const { user_id, code } = await request.json();
 
-    if (!user_id) {
+    if (!user_id || !code) {
       return new Response(
-        JSON.stringify({ error: 'Missing required field: user_id' }),
+        JSON.stringify({ error: 'Missing required fields: user_id, code' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
+
+    // Verify the code
+    const { data: codeData } = await fetch(`${env.SUPABASE_URL}/rest/v1/downgrade_codes?user_id=eq.${user_id}&code=eq.${code}&select=*`, {
+      headers: {
+        'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+        'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+      }
+    }).then(r => r.json());
+
+    if (!codeData || codeData.length === 0) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid or expired code' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const codeRecord = codeData[0];
+
+    // Check if code is expired
+    if (new Date(codeRecord.expires_at) < new Date()) {
+      return new Response(
+        JSON.stringify({ error: 'Code has expired' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check if code is already used
+    if (codeRecord.used_at) {
+      return new Response(
+        JSON.stringify({ error: 'Code has already been used' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Mark code as used
+    await fetch(`${env.SUPABASE_URL}/rest/v1/downgrade_codes?id=eq.${codeRecord.id}`, {
+      method: 'PATCH',
+      headers: {
+        'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+        'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        used_at: new Date().toISOString()
+      })
+    });
 
     // Get user's current preferences to check for subscription
     const { data: prefs } = await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${user_id}&select=stripe_subscription_id`, {
