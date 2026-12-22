@@ -3398,7 +3398,7 @@
                     <div class="account-card">
                         <div style="font-weight: 600; margin-bottom: 16px;">Usage Limits</div>
                         <div id="enterpriseLimitNote" style="display: none; color: var(--muted); font-size: 14px; margin-bottom: 16px;">
-                            You have unlimited requests. You can't set usage limits for this account.
+                            You have 100,000 requests per day. Contact support if you need more.
                         </div>
                         <div class="setting-row" id="autoBlockRow">
                             <div class="setting-info">
@@ -3456,6 +3456,7 @@
                                 <div style="font-size: 12px; color: var(--muted); margin-bottom: 12px; text-decoration: line-through;">Regular price: £3.99/month</div>
                                 <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; text-align: center;">
                                     <span style="font-size: 12px; color: var(--accent-ink); font-weight: 600;">🎉 Long Distance Sale until May 2027</span>
+                                    <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Existing customers keep sale price after May 2027</div>
                                 </div>
                                 <div class="upgrade-features">
                                     <div class="upgrade-feature">
@@ -3510,7 +3511,7 @@
                             <div class="upgrade-features">
                                 <div class="upgrade-feature">
                                     <i data-lucide="check" class="feature-icon"></i>
-                                    <span>Unlimited requests</span>
+                                    <span>100,000 requests per day</span>
                                 </div>
                                 <div class="upgrade-feature">
                                     <i data-lucide="check" class="feature-icon"></i>
@@ -3769,7 +3770,8 @@
                     <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment & Subscription Terms</h4>
                     <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
                         <li style="margin-bottom: 8px;">Your subscription will be charged £0.99/month starting immediately (Long Distance Sale until May 2027)</li>
-                        <li style="margin-bottom: 8px;">After May 2027, the price will revert to £3.99/month</li>
+                        <li style="margin-bottom: 8px;">After May 2027, the price will revert to £3.99/month for new customers</li>
+                        <li style="margin-bottom: 8px;">Existing customers who subscribed before May 2027 keep the sale price</li>
                         <li style="margin-bottom: 8px;">Payments are processed securely through Stripe</li>
                         <li style="margin-bottom: 8px;">Your card will be charged automatically each month on the same date</li>
                         <li style="margin-bottom: 8px;">You can cancel your subscription anytime from your Account settings</li>
@@ -3995,11 +3997,11 @@
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Requests:</span>
-                        <span class="summary-value">Unlimited</span>
+                        <span class="summary-value">100,000/day</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Layover:</span>
-                        <span class="summary-value">Unlimited</span>
+                        <span class="summary-value">0</span>
                     </div>
                 </div>
 
@@ -4021,7 +4023,7 @@
                         <li style="margin-bottom: 8px;">Save over 75% compared to monthly Pro pricing</li>
                         <li style="margin-bottom: 8px;">Payments are processed securely through Stripe</li>
                         <li style="margin-bottom: 8px;">Your card will be charged automatically each year on the same date</li>
-                        <li style="margin-bottom: 8px;">You get unlimited API requests with priority support</li>
+                        <li style="margin-bottom: 8px;">You get 100,000 API requests per day with priority support</li>
                         <li style="margin-bottom: 8px;">You can cancel your subscription anytime from your Account settings</li>
                         <li style="margin-bottom: 8px;">Upon cancellation, you will lose Enterprise benefits immediately.</li>
                         <li style="margin-bottom: 8px;">No refunds for partial years - you pay for the full billing period</li>
@@ -4061,11 +4063,11 @@
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Requests:</span>
-                        <span class="summary-value">Unlimited</span>
+                        <span class="summary-value">100,000/day</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Layover:</span>
-                        <span class="summary-value">Unlimited</span>
+                        <span class="summary-value">0</span>
                     </div>
                 </div>
 
@@ -5696,10 +5698,10 @@ print(response.json())`;
                                 planDescription.textContent = 'You have the Lifetime Pro plan with all features unlocked forever.';
                             } else if (plan === 'enterprise') {
                                 planName.textContent = 'Enterprise Plan';
-                                planRequests.textContent = 'Unlimited';
-                                planLayover.textContent = 'Unlimited';
+                                planRequests.textContent = '100,000/day';
+                                planLayover.textContent = '0';
                                 planPrice.textContent = '£115.99/year';
-                                planDescription.textContent = 'You are on the Enterprise plan with unlimited requests and priority support.';
+                                planDescription.textContent = 'You are on the Enterprise plan with 100,000 requests per day and priority support.';
                             }
                         } else {
                             accountPlan.innerHTML = '<span class="status-badge">Free</span>';
