@@ -6049,6 +6049,12 @@ print(response.json())`;
 
             if (sessionId && (upgradeStatus === 'success' || upgradeStatus === 'lifetime_success' || upgradeStatus === 'enterprise_success')) {
                 // User returned from successful checkout
+                // Hide loading screen
+                const loadingScreen = document.getElementById('loadingScreen');
+                if (loadingScreen) {
+                    loadingScreen.classList.add('hidden');
+                }
+                
                 // Hide any open upgrade modals and reset button states
                 hideUpgradeModal();
                 hideLifetimeUpgradeModal();
@@ -6063,6 +6069,12 @@ print(response.json())`;
                 loadNotifications();
             } else if (upgradeStatus === 'cancelled') {
                 // User cancelled checkout
+                // Hide loading screen
+                const loadingScreen = document.getElementById('loadingScreen');
+                if (loadingScreen) {
+                    loadingScreen.classList.add('hidden');
+                }
+                
                 // Hide any open upgrade modals and reset button states
                 hideUpgradeModal();
                 hideLifetimeUpgradeModal();
