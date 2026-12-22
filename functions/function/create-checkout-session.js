@@ -5,11 +5,11 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
-    const { user_id, email } = await request.json();
+    const { user_id, email, plan_type } = await request.json();
 
-    if (!user_id || !email) {
+    if (!user_id || !email || !plan_type) {
       return new Response(
-        JSON.stringify({ error: 'Missing required fields: user_id, email' }),
+        JSON.stringify({ error: 'Missing required fields: user_id, email, plan_type' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
@@ -53,10 +53,30 @@ export async function onRequestPost(context) {
       customerId = customer.id;
     }
 
-    // Create or retrieve price for £3.99/month
-    const priceId = await getOrCreatePrice(stripeAuth);
+    // Create or retrieve price based on plan type
+    let priceId;
+    if (plan_type === 'lifetime') {
+      priceId = await getOrCreateLifetimePrice(stripeAuth);
+    } else if (plan_type === 'enterprise') {
+      priceId = await getOrCreateEnterprisePrice(stripeAuth);
+    } else {
+      // Default to monthly
+      priceId = await getOrCreateMonthlyPrice(stripeAuth);
+    }
 
-    // Create checkout session with subscription mode
+    // Create checkout session based on plan type
+    let mode, successUrl;
+    if (plan_type === 'lifetime') {
+      mode = 'payment';
+      successUrl = `${env.SITE_URL || 'https://developer.jamesstudio.uk'}/app?session_id={CHECKOUT_SESSION_ID}&upgrade=lifetime_success`;
+    } else if (plan_type === 'enterprise') {
+      mode = 'subscription';
+      successUrl = `${env.SITE_URL || 'https://developer.jamesstudio.uk'}/app?session_id={CHECKOUT_SESSION_ID}&upgrade=enterprise_success`;
+    } else {
+      mode = 'subscription';
+      successUrl = `${env.SITE_URL || 'https://developer.jamesstudio.uk'}/app?session_id={CHECKOUT_SESSION_ID}&upgrade=success`;
+    }
+
     const sessionResponse = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
       headers: {
@@ -65,11 +85,12 @@ export async function onRequestPost(context) {
       },
       body: new URLSearchParams({
         customer: customerId,
-        mode: 'subscription',
+        mode: mode,
         'line_items[0][price]': priceId,
         'line_items[0][quantity]': '1',
         'metadata[user_id]': user_id,
-        success_url: `${env.SITE_URL || 'https://developer.jamesstudio.uk'}/app?session_id={CHECKOUT_SESSION_ID}&upgrade=success`,
+        'metadata[plan_type]': plan_type,
+        success_url: successUrl,
         cancel_url: `${env.SITE_URL || 'https://developer.jamesstudio.uk'}/app?upgrade=cancelled`,
         allow_promotion_codes: 'false'
       })
@@ -109,7 +130,7 @@ export async function onRequestPost(context) {
   }
 }
 
-async function getOrCreatePrice(stripeAuth) {
+async function getOrCreateMonthlyPrice(stripeAuth) {
   // Try to find existing price for £0.99/month recurring (Long Distance Sale)
   const pricesResponse = await fetch('https://api.stripe.com/v1/prices?limit=100', {
     headers: {
@@ -162,6 +183,135 @@ async function getOrCreatePrice(stripeAuth) {
       unit_amount: '99',
       currency: 'gbp',
       'recurring[interval]': 'month',
+      'recurring[interval_count]': '1'
+    })
+  });
+
+  if (!priceResponse.ok) {
+    const error = await priceResponse.json();
+    throw new Error(error.error?.message || 'Failed to create price');
+  }
+
+  const price = await priceResponse.json();
+  return price.id;
+}
+
+async function getOrCreateLifetimePrice(stripeAuth) {
+  // Try to find existing price for £49.99 one-time
+  const pricesResponse = await fetch('https://api.stripe.com/v1/prices?limit=100', {
+    headers: {
+      'Authorization': stripeAuth
+    }
+  });
+
+  if (pricesResponse.ok) {
+    const prices = await pricesResponse.json();
+    const existingPrice = prices.data.find(p =>
+      p.unit_amount === 4999 &&
+      p.currency === 'gbp' &&
+      !p.recurring
+    );
+
+    if (existingPrice) {
+      return existingPrice.id;
+    }
+  }
+
+  // Create new product and price
+  const productResponse = await fetch('https://api.stripe.com/v1/products', {
+    method: 'POST',
+    headers: {
+      'Authorization': stripeAuth,
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: new URLSearchParams({
+      name: 'Pro Plan - Lifetime',
+      description: '50,000 API requests per month with 5,000 layover requests - Pay once, own forever'
+    })
+  });
+
+  if (!productResponse.ok) {
+    const error = await productResponse.json();
+    throw new Error(error.error?.message || 'Failed to create product');
+  }
+
+  const product = await productResponse.json();
+
+  const priceResponse = await fetch('https://api.stripe.com/v1/prices', {
+    method: 'POST',
+    headers: {
+      'Authorization': stripeAuth,
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: new URLSearchParams({
+      product: product.id,
+      unit_amount: '4999',
+      currency: 'gbp'
+    })
+  });
+
+  if (!priceResponse.ok) {
+    const error = await priceResponse.json();
+    throw new Error(error.error?.message || 'Failed to create price');
+  }
+
+  const price = await priceResponse.json();
+  return price.id;
+}
+
+async function getOrCreateEnterprisePrice(stripeAuth) {
+  // Try to find existing price for £115.99/year
+  const pricesResponse = await fetch('https://api.stripe.com/v1/prices?limit=100', {
+    headers: {
+      'Authorization': stripeAuth
+    }
+  });
+
+  if (pricesResponse.ok) {
+    const prices = await pricesResponse.json();
+    const existingPrice = prices.data.find(p =>
+      p.unit_amount === 11599 &&
+      p.currency === 'gbp' &&
+      p.recurring?.interval === 'year' &&
+      p.recurring?.interval_count === 1
+    );
+
+    if (existingPrice) {
+      return existingPrice.id;
+    }
+  }
+
+  // Create new product and price
+  const productResponse = await fetch('https://api.stripe.com/v1/products', {
+    method: 'POST',
+    headers: {
+      'Authorization': stripeAuth,
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: new URLSearchParams({
+      name: 'Enterprise Plan',
+      description: 'Unlimited API requests with priority support'
+    })
+  });
+
+  if (!productResponse.ok) {
+    const error = await productResponse.json();
+    throw new Error(error.error?.message || 'Failed to create product');
+  }
+
+  const product = await productResponse.json();
+
+  const priceResponse = await fetch('https://api.stripe.com/v1/prices', {
+    method: 'POST',
+    headers: {
+      'Authorization': stripeAuth,
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: new URLSearchParams({
+      product: product.id,
+      unit_amount: '11599',
+      currency: 'gbp',
+      'recurring[interval]': 'year',
       'recurring[interval_count]': '1'
     })
   });

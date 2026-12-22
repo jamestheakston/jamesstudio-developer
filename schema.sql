@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     auto_block_at_limit BOOLEAN DEFAULT false,
-    plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro')),
+    plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro', 'lifetime', 'enterprise')),
     stripe_customer_id TEXT,
     stripe_subscription_id TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -147,8 +147,18 @@ BEGIN
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'plan'
     ) THEN
-        ALTER TABLE public.user_preferences ADD COLUMN plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro'));
+        ALTER TABLE public.user_preferences ADD COLUMN plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro', 'lifetime', 'enterprise'));
     END IF;
+END $$;
+
+-- Update plan check constraint to include lifetime and enterprise
+DO $$
+BEGIN
+    ALTER TABLE public.user_preferences DROP CONSTRAINT IF EXISTS user_preferences_plan_check;
+    ALTER TABLE public.user_preferences ADD CONSTRAINT user_preferences_plan_check CHECK (plan IN ('free', 'pro', 'lifetime', 'enterprise'));
+EXCEPTION
+    WHEN OTHERS THEN
+        NULL;
 END $$;
 
 -- Remove old auto-purchase columns if they exist
@@ -407,13 +417,17 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
         FROM public.user_preferences
         WHERE user_id = COALESCE(p_user_id, auth.uid())
     )
-    SELECT 
+    SELECT
         uc.count,
-        CASE 
+        CASE
+            WHEN up.plan = 'enterprise' THEN NULL
+            WHEN up.plan = 'lifetime' THEN 50000
             WHEN up.plan = 'pro' THEN 50000
             ELSE 10000
         END AS usage_limit,
-        CASE 
+        CASE
+            WHEN up.plan = 'enterprise' THEN false
+            WHEN up.plan = 'lifetime' THEN uc.count >= 50000
             WHEN up.plan = 'pro' THEN uc.count >= 50000
             ELSE uc.count >= 10000
         END AS exceeded

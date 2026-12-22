@@ -3485,9 +3485,9 @@
                         <div class="upgrade-card" style="border-color: var(--accent);">
                             <div class="upgrade-badge" style="background: var(--accent);">Enterprise</div>
                             <div class="upgrade-title">Enterprise Plan</div>
-                            <div class="upgrade-price">Custom<span class="upgrade-period"> pricing</span></div>
+                            <div class="upgrade-price">£115.99<span class="upgrade-period">/year</span></div>
                             <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; text-align: center;">
-                                <span style="font-size: 12px; color: var(--accent-ink); font-weight: 600;">Contact us for details</span>
+                                <span style="font-size: 12px; color: var(--accent-ink); font-weight: 600;">Save over 75% vs monthly</span>
                             </div>
                             <div class="upgrade-features">
                                 <div class="upgrade-feature">
@@ -3498,17 +3498,9 @@
                                     <i data-lucide="check" class="feature-icon"></i>
                                     <span>Priority support</span>
                                 </div>
-                                <div class="upgrade-feature">
-                                    <i data-lucide="check" class="feature-icon"></i>
-                                    <span>Custom integrations</span>
-                                </div>
-                                <div class="upgrade-feature">
-                                    <i data-lucide="check" class="feature-icon"></i>
-                                    <span>SLA guarantee</span>
-                                </div>
                             </div>
-                            <button class="upgrade-btn" onclick="showEnterpriseModal()">
-                                Contact Sales
+                            <button class="upgrade-btn" onclick="showEnterpriseUpgradeModal()">
+                                Upgrade to Enterprise
                             </button>
                         </div>
                     </div>
@@ -5375,9 +5367,11 @@ print(response.json())`;
 
         // Upgrade modal functions
         let upgradeCurrentStep = 1;
+        let currentPlanType = 'monthly';
 
         function showUpgradeModal() {
             upgradeCurrentStep = 1;
+            currentPlanType = 'monthly';
             document.getElementById('upgradeModal').classList.add('active');
             document.getElementById('upgradeModalError').style.display = 'none';
             document.getElementById('termsCheckbox').checked = false;
@@ -5392,15 +5386,17 @@ print(response.json())`;
         function hideUpgradeModal() {
             document.getElementById('upgradeModal').classList.remove('active');
             upgradeCurrentStep = 1;
+            currentPlanType = 'monthly';
         }
 
         function showLifetimeUpgradeModal() {
-            // For now, show a modal explaining lifetime purchase
-            showModal('Lifetime Purchase', 'Lifetime purchase is a one-time payment of £49.99 for unlimited access to Pro features. This feature is coming soon. For now, please use the Monthly subscription.');
+            currentPlanType = 'lifetime';
+            showUpgradeModal();
         }
 
-        function showEnterpriseModal() {
-            showModal('Enterprise Plan', 'Thank you for your interest in the Enterprise plan! Please contact us at hello@jamesstudio.uk for custom pricing and details about unlimited requests, priority support, custom integrations, and SLA guarantees.');
+        function showEnterpriseUpgradeModal() {
+            currentPlanType = 'enterprise';
+            showUpgradeModal();
         }
 
         function switchBillingTab(tab) {
@@ -5559,7 +5555,7 @@ print(response.json())`;
             const sessionId = urlParams.get('session_id');
             const upgradeStatus = urlParams.get('upgrade');
 
-            if (sessionId && upgradeStatus === 'success') {
+            if (sessionId && (upgradeStatus === 'success' || upgradeStatus === 'lifetime_success' || upgradeStatus === 'enterprise_success')) {
                 // User returned from successful checkout
                 // Plan will be updated via webhook, but we can also update locally
                 showToast('Success', 'Payment successful! Your plan is being upgraded.');
@@ -5597,7 +5593,8 @@ print(response.json())`;
                     },
                     body: JSON.stringify({
                         user_id: cachedUser.id,
-                        email: cachedUser.email
+                        email: cachedUser.email,
+                        plan_type: currentPlanType
                     })
                 });
 

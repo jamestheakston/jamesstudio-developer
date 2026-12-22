@@ -42,9 +42,18 @@ export async function onRequestPost(context) {
       const session = event.data.object;
       const customerId = session.customer;
       const userId = session.metadata?.user_id;
+      const planType = session.metadata?.plan_type || 'monthly';
 
       if (userId) {
-        // Upgrade user to pro plan
+        // Determine plan based on plan_type
+        let plan = 'pro';
+        if (planType === 'lifetime') {
+          plan = 'lifetime';
+        } else if (planType === 'enterprise') {
+          plan = 'enterprise';
+        }
+
+        // Upgrade user to appropriate plan
         await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${userId}`, {
           method: 'PATCH',
           headers: {
@@ -53,9 +62,9 @@ export async function onRequestPost(context) {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            plan: 'pro',
+            plan: plan,
             stripe_customer_id: customerId,
-            stripe_subscription_id: session.subscription,
+            stripe_subscription_id: session.subscription || null,
             updated_at: new Date().toISOString()
           })
         });
@@ -78,6 +87,38 @@ export async function onRequestPost(context) {
       const userId = customer.metadata?.user_id;
       const email = customer.email;
 
+      // Get user's plan from database
+      let plan = 'pro';
+      let planDetails = {
+        name: 'Pro Plan',
+        requests: '50,000',
+        layover: '5,000',
+        price: '£0.99/month',
+        saleText: 'as part of our Long Distance Sale until May 2027, after which it will revert to £3.99/month'
+      };
+
+      if (userId) {
+        const prefsResponse = await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${userId}&select=plan`, {
+          headers: {
+            'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+            'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+          }
+        });
+        const prefs = await prefsResponse.json();
+        if (prefs && prefs[0]) {
+          plan = prefs[0].plan;
+          if (plan === 'enterprise') {
+            planDetails = {
+              name: 'Enterprise Plan',
+              requests: 'Unlimited',
+              layover: 'Unlimited',
+              price: '£115.99/year',
+              saleText: ''
+            };
+          }
+        }
+      }
+
       if (email) {
         // Send welcome email
         await fetch('https://pkqkqijmohbvfxxnzhyy.supabase.co/functions/v1/send-email', {
@@ -87,22 +128,23 @@ export async function onRequestPost(context) {
           },
           body: JSON.stringify({
             to: email,
-            subject: 'Welcome to James Studio Pro Plan',
+            subject: `Welcome to James Studio ${planDetails.name}`,
             html: `
               <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
                 <div style="background: linear-gradient(135deg, #16b364, #10b981); padding: 30px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
                   <span style="font-size: 48px; font-weight: bold; color: white; display: inline-block;">J</span>
                 </div>
-                <h1 style="color: #0b0f0c; margin-bottom: 10px;">Welcome to Pro</h1>
-                <p style="color: #4a5568; line-height: 1.6;">Thank you for upgrading to the James Studio Pro Plan! You now have access to 50,000 API requests per month with 5,000 layover requests.</p>
+                <h1 style="color: #0b0f0c; margin-bottom: 10px;">Welcome to ${planDetails.name}</h1>
+                <p style="color: #4a5568; line-height: 1.6;">Thank you for upgrading to the James Studio ${planDetails.name}! You now have access to ${planDetails.requests} API requests per month${planDetails.layover !== 'Unlimited' ? ` with ${planDetails.layover} layover requests` : ''}.</p>
                 <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
                   <h3 style="color: #0b0f0c; margin-top: 0;">Your Plan</h3>
                   <ul style="color: #4a5568; line-height: 1.8;">
-                    <li>50,000 requests per month</li>
-                    <li>5,000 layover requests</li>
+                    <li>${planDetails.requests} requests per month</li>
+                    ${planDetails.layover !== 'Unlimited' ? `<li>${planDetails.layover} layover requests</li>` : ''}
+                    ${plan === 'enterprise' ? '<li>Priority support</li>' : ''}
                   </ul>
                 </div>
-                <p style="color: #4a5568; line-height: 1.6;">Your subscription is charged at £0.99/month as part of our Long Distance Sale until May 2027, after which it will revert to £3.99/month. You can cancel anytime from your Account settings.</p>
+                <p style="color: #4a5568; line-height: 1.6;">Your subscription is charged at ${planDetails.price}${planDetails.saleText ? ` ${planDetails.saleText}` : ''}. You can cancel anytime from your Account settings.</p>
                 <p style="color: #4a5568; line-height: 1.6;">If you have any questions, please contact support at hello@jamesstudio.uk</p>
                 <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;">
                 <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 0;">© 2026 James Studio. All rights reserved.</p>
@@ -206,7 +248,30 @@ export async function onRequestPost(context) {
       });
 
       const customer = await customerResponse.json();
+      const userId = customer.metadata?.user_id;
       const email = customer.email;
+
+      // Get user's plan from database
+      let plan = 'pro';
+      let planName = 'Pro Plan';
+      let description = 'Pro Plan - Monthly Subscription';
+
+      if (userId) {
+        const prefsResponse = await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${userId}&select=plan`, {
+          headers: {
+            'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+            'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+          }
+        });
+        const prefs = await prefsResponse.json();
+        if (prefs && prefs[0]) {
+          plan = prefs[0].plan;
+          if (plan === 'enterprise') {
+            planName = 'Enterprise Plan';
+            description = 'Enterprise Plan - Yearly Subscription';
+          }
+        }
+      }
 
       if (email) {
         // Send receipt email
@@ -217,14 +282,14 @@ export async function onRequestPost(context) {
           },
           body: JSON.stringify({
             to: email,
-            subject: `Payment Receipt - James Studio Pro Plan - £${amount.toFixed(2)}`,
+            subject: `Payment Receipt - James Studio ${planName} - £${amount.toFixed(2)}`,
             html: `
               <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
                 <div style="background: linear-gradient(135deg, #16b364, #10b981); padding: 30px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
                   <span style="font-size: 48px; font-weight: bold; color: white; display: inline-block;">J</span>
                 </div>
                 <h1 style="color: #0b0f0c; margin-bottom: 10px;">Payment Receipt</h1>
-                <p style="color: #4a5568; line-height: 1.6;">Your payment for the James Studio Pro Plan was successful.</p>
+                <p style="color: #4a5568; line-height: 1.6;">Your payment for the James Studio ${planName} was successful.</p>
                 <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
                   <h3 style="color: #0b0f0c; margin-top: 0;">Payment Details</h3>
                   <table style="width: 100%; color: #4a5568;">
@@ -238,11 +303,11 @@ export async function onRequestPost(context) {
                     </tr>
                     <tr>
                       <td style="padding: 8px 0;"><strong>Description:</strong></td>
-                      <td style="padding: 8px 0; text-align: right;">Pro Plan - Monthly Subscription</td>
+                      <td style="padding: 8px 0; text-align: right;">${description}</td>
                     </tr>
                   </table>
                 </div>
-                <p style="color: #4a5568; line-height: 1.6;">Your next payment will be on the same date next month. You can manage your subscription from your Account settings.</p>
+                <p style="color: #4a5568; line-height: 1.6;">${plan === 'enterprise' ? 'Your next payment will be on the same date next year.' : 'Your next payment will be on the same date next month.'} You can manage your subscription from your Account settings.</p>
                 <p style="color: #4a5568; line-height: 1.6;">If you have any questions, please contact support at hello@jamesstudio.uk</p>
                 <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;">
                 <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 0;">© 2026 James Studio. All rights reserved.</p>
