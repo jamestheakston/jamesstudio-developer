@@ -10,6 +10,8 @@ export async function onRequestPost(context) {
   try {
     const { user_id, plan, session_id } = await request.json();
 
+    console.log('upgrade-plan called:', { user_id, plan, session_id });
+
     if (!user_id || !plan) {
       return new Response(
         JSON.stringify({ error: 'Missing required fields: user_id, plan' }),
@@ -78,8 +80,12 @@ export async function onRequestPost(context) {
       body: JSON.stringify(updateBody)
     });
 
+    console.log('Supabase update response status:', response.status);
+    const responseText = await response.text();
+    console.log('Supabase update response body:', responseText);
+
     if (!response.ok) {
-      const error = await response.json();
+      const error = JSON.parse(responseText);
       throw new Error(error.message || 'Failed to update plan');
     }
 
