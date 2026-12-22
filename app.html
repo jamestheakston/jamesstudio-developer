@@ -3397,10 +3397,10 @@
 
                     <div class="account-card">
                         <div style="font-weight: 600; margin-bottom: 16px;">Usage Limits</div>
-                        <div class="setting-row">
+                        <div class="setting-row" id="autoBlockRow">
                             <div class="setting-info">
-                                <div class="setting-label">Auto-block at 10,000</div>
-                                <div class="setting-desc">Block API requests at 10,000 instead of allowing layover usage</div>
+                                <div class="setting-label" id="autoBlockLabel">Auto-block at 10,000</div>
+                                <div class="setting-desc" id="autoBlockDesc">Block API requests at 10,000 instead of allowing layover usage</div>
                             </div>
                             <label class="toggle-switch">
                                 <input type="checkbox" id="autoBlockToggle">
@@ -5630,7 +5630,29 @@ print(response.json())`;
                         .single();
 
                     if (prefs) {
-                        document.getElementById('autoBlockToggle').checked = prefs.auto_block_at_limit || false;
+                        const plan = prefs.plan || 'free';
+                        const autoBlockRow = document.getElementById('autoBlockRow');
+                        const autoBlockLabel = document.getElementById('autoBlockLabel');
+                        const autoBlockDesc = document.getElementById('autoBlockDesc');
+                        const autoBlockToggle = document.getElementById('autoBlockToggle');
+
+                        // Update auto-block label and description based on plan
+                        if (plan === 'free') {
+                            autoBlockLabel.textContent = 'Auto-block at 10,000';
+                            autoBlockDesc.textContent = 'Block API requests at 10,000 (no layover available)';
+                            autoBlockRow.style.display = 'flex';
+                            autoBlockToggle.checked = prefs.auto_block_at_limit || false;
+                            autoBlockToggle.disabled = false;
+                        } else if (plan === 'pro' || plan === 'lifetime') {
+                            autoBlockLabel.textContent = 'Auto-block at 50,000';
+                            autoBlockDesc.textContent = 'Block API requests at 50,000 instead of allowing layover usage';
+                            autoBlockRow.style.display = 'flex';
+                            autoBlockToggle.checked = prefs.auto_block_at_limit || false;
+                            autoBlockToggle.disabled = false;
+                        } else if (plan === 'enterprise') {
+                            // Enterprise has unlimited requests, hide auto-block
+                            autoBlockRow.style.display = 'none';
+                        }
 
                         // Update plan display in Account section
                         const plan = prefs.plan || 'free';
