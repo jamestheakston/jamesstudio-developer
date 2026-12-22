@@ -5599,6 +5599,15 @@ print(response.json())`;
         function hideUpgradeModal() {
             document.getElementById('upgradeModal').classList.remove('active');
             upgradeCurrentStep = 1;
+            // Reset button state
+            const submitBtn = document.getElementById('stripeSubmitBtn');
+            const submitText = document.getElementById('stripeSubmitText');
+            const submitSpinner = document.getElementById('stripeSubmitSpinner');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
+            }
         }
 
         // Lifetime upgrade modal functions
@@ -5620,6 +5629,15 @@ print(response.json())`;
         function hideLifetimeUpgradeModal() {
             document.getElementById('lifetimeUpgradeModal').classList.remove('active');
             lifetimeUpgradeCurrentStep = 1;
+            // Reset button state
+            const submitBtn = document.getElementById('lifetimeStripeSubmitBtn');
+            const submitText = document.getElementById('lifetimeStripeSubmitText');
+            const submitSpinner = document.getElementById('lifetimeStripeSubmitSpinner');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
+            }
         }
 
         function updateLifetimeUpgradeSteps() {
@@ -5694,6 +5712,7 @@ print(response.json())`;
             } catch (error) {
                 console.error('Checkout session creation error:', error);
                 showToast('Error', error.message, 'alert-circle');
+            } finally {
                 submitBtn.disabled = false;
                 submitText.style.display = 'inline-block';
                 submitSpinner.style.display = 'none';
@@ -5719,6 +5738,15 @@ print(response.json())`;
         function hideEnterpriseUpgradeModal() {
             document.getElementById('enterpriseUpgradeModal').classList.remove('active');
             enterpriseUpgradeCurrentStep = 1;
+            // Reset button state
+            const submitBtn = document.getElementById('enterpriseStripeSubmitBtn');
+            const submitText = document.getElementById('enterpriseStripeSubmitText');
+            const submitSpinner = document.getElementById('enterpriseStripeSubmitSpinner');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
+            }
         }
 
         function updateEnterpriseUpgradeSteps() {
@@ -5793,6 +5821,7 @@ print(response.json())`;
             } catch (error) {
                 console.error('Checkout session creation error:', error);
                 showToast('Error', error.message, 'alert-circle');
+            } finally {
                 submitBtn.disabled = false;
                 submitText.style.display = 'inline-block';
                 submitSpinner.style.display = 'none';
@@ -5973,15 +6002,28 @@ print(response.json())`;
 
             if (sessionId && (upgradeStatus === 'success' || upgradeStatus === 'lifetime_success' || upgradeStatus === 'enterprise_success')) {
                 // User returned from successful checkout
-                // Plan will be updated via webhook, but we can also update locally
-                showToast('Success', 'Payment successful! Your plan is being upgraded.');
+                // Hide any open upgrade modals
+                hideUpgradeModal();
+                hideLifetimeUpgradeModal();
+                hideEnterpriseUpgradeModal();
+                
+                // Show success modal
+                showModal('Payment Successful', 'Your payment was successful! Your plan is being upgraded. You will receive a confirmation email shortly.');
+                
                 // Clean URL
                 window.history.replaceState({}, '', '/app');
                 loadAccountInfo();
                 loadNotifications();
             } else if (upgradeStatus === 'cancelled') {
                 // User cancelled checkout
-                showToast('Billing Information', 'Subscription upgrade was cancelled.', 'info');
+                // Hide any open upgrade modals
+                hideUpgradeModal();
+                hideLifetimeUpgradeModal();
+                hideEnterpriseUpgradeModal();
+                
+                // Show information modal
+                showModal('Payment Cancelled', 'Your payment was cancelled. You can upgrade your plan anytime from the Billing section.');
+                
                 // Clean URL
                 window.history.replaceState({}, '', '/app');
             }
@@ -5996,12 +6038,10 @@ print(response.json())`;
             const submitSpinner = document.getElementById('stripeSubmitSpinner');
 
             try {
-                // Show loading state
                 submitBtn.disabled = true;
                 submitText.style.display = 'none';
                 submitSpinner.style.display = 'inline-block';
 
-                // Create checkout session via Cloudflare Function
                 const response = await fetch('/function/create-checkout-session', {
                     method: 'POST',
                     headers: {
@@ -6020,18 +6060,13 @@ print(response.json())`;
                 }
 
                 const data = await response.json();
-
-                // Redirect to Stripe Checkout
                 window.location.href = data.url;
             } catch (error) {
                 console.error('Checkout error:', error);
-                errorDiv.innerHTML = `<i data-lucide="alert-circle"></i><span>${error.message || 'Failed to create checkout session. Please try again.'}</span>`;
-                errorDiv.style.display = 'flex';
-                lucide.createIcons();
+                showToast('Error', error.message || 'Failed to create checkout session. Please try again.', 'alert-circle');
             } finally {
-                // Reset button state
                 submitBtn.disabled = false;
-                submitText.style.display = 'inline';
+                submitText.style.display = 'inline-block';
                 submitSpinner.style.display = 'none';
             }
         }
@@ -6040,6 +6075,20 @@ print(response.json())`;
         document.getElementById('upgradeModal').addEventListener('click', (e) => {
             if (e.target.id === 'upgradeModal') {
                 hideUpgradeModal();
+            }
+        });
+
+        // Close lifetime upgrade modal when clicking overlay
+        document.getElementById('lifetimeUpgradeModal').addEventListener('click', (e) => {
+            if (e.target.id === 'lifetimeUpgradeModal') {
+                hideLifetimeUpgradeModal();
+            }
+        });
+
+        // Close enterprise upgrade modal when clicking overlay
+        document.getElementById('enterpriseUpgradeModal').addEventListener('click', (e) => {
+            if (e.target.id === 'enterpriseUpgradeModal') {
+                hideEnterpriseUpgradeModal();
             }
         });
 
