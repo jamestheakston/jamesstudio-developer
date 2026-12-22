@@ -5380,6 +5380,7 @@ print(response.json())`;
                 continueBtn.disabled = true;
             }
             updateUpgradeSteps();
+            updateUpgradeModalContent();
             lucide.createIcons();
         }
 
@@ -5397,6 +5398,114 @@ print(response.json())`;
         function showEnterpriseUpgradeModal() {
             currentPlanType = 'enterprise';
             showUpgradeModal();
+        }
+
+        function updateUpgradeModalContent() {
+            const planDetails = {
+                monthly: {
+                    title: 'Upgrade to Pro Plan',
+                    message: 'Get 50,000 requests per month with 5,000 layover requests.',
+                    banner: '🎉 Long Distance Sale: £0.99/month until May 2027',
+                    price: '£0.99/month (until May 2027)',
+                    regularPrice: '£3.99/month',
+                    requests: '50,000/month',
+                    layover: '5,000',
+                    terms: [
+                        'Your subscription will be charged £0.99/month starting immediately (Long Distance Sale until May 2027)',
+                        'After May 2027, the price will revert to £3.99/month',
+                        'Payments are processed securely through Stripe',
+                        'Your card will be charged automatically each month on the same date',
+                        'You can cancel your subscription anytime from your Account settings',
+                        'Upon cancellation, you will lose Pro benefits immediately.',
+                        'No refunds for partial months - you pay for the full billing period',
+                        'Your payment details are stored securely by Stripe, not by James Studio',
+                        'You will receive email receipts for each successful payment'
+                    ]
+                },
+                lifetime: {
+                    title: 'Pro Plan - Lifetime',
+                    message: 'Get 50,000 requests per month with 5,000 layover requests. Pay once, own forever.',
+                    banner: 'Limited Time Offer',
+                    price: '£49.99 one-time',
+                    regularPrice: null,
+                    requests: '50,000/month',
+                    layover: '5,000',
+                    terms: [
+                        'One-time payment of £49.99 for lifetime access',
+                        'No monthly fees or recurring charges',
+                        'You get 50,000 requests per month with 5,000 layover requests',
+                        'Payments are processed securely through Stripe',
+                        'Your access never expires - pay once, own forever',
+                        'No refunds for lifetime purchases',
+                        'Your payment details are stored securely by Stripe, not by James Studio',
+                        'You will receive a receipt for your purchase'
+                    ]
+                },
+                enterprise: {
+                    title: 'Upgrade to Enterprise Plan',
+                    message: 'Get unlimited requests with priority support.',
+                    banner: 'Save over 75% vs monthly',
+                    price: '£115.99/year',
+                    regularPrice: null,
+                    requests: 'Unlimited',
+                    layover: 'Unlimited',
+                    terms: [
+                        'Your subscription will be charged £115.99/year starting immediately',
+                        'Save over 75% compared to monthly Pro pricing',
+                        'Payments are processed securely through Stripe',
+                        'Your card will be charged automatically each year on the same date',
+                        'You get unlimited API requests with priority support',
+                        'You can cancel your subscription anytime from your Account settings',
+                        'Upon cancellation, you will lose Enterprise benefits immediately.',
+                        'No refunds for partial years - you pay for the full billing period',
+                        'Your payment details are stored securely by Stripe, not by James Studio',
+                        'You will receive email receipts for each successful payment'
+                    ]
+                }
+            };
+
+            const plan = planDetails[currentPlanType];
+
+            // Update Step 1
+            document.querySelector('[data-step="1"] .modal-title').textContent = plan.title;
+            document.querySelector('[data-step="1"] .modal-message').textContent = plan.message;
+            document.querySelector('[data-step="1"] .modal-message + div span').textContent = plan.banner;
+
+            const summaryRows = document.querySelectorAll('[data-step="1"] .summary-row');
+            summaryRows[0].querySelector('.summary-value').textContent = currentPlanType === 'lifetime' ? 'Pro - Lifetime' : currentPlanType === 'enterprise' ? 'Enterprise' : 'Pro';
+            summaryRows[1].querySelector('.summary-value').innerHTML = plan.price;
+            
+            if (plan.regularPrice) {
+                summaryRows[2].style.display = 'flex';
+                summaryRows[2].querySelector('.summary-value').textContent = plan.regularPrice;
+            } else {
+                summaryRows[2].style.display = 'none';
+            }
+            
+            summaryRows[3].querySelector('.summary-value').textContent = plan.requests;
+            summaryRows[4].querySelector('.summary-value').textContent = plan.layover;
+
+            // Update Step 2 Terms
+            const termsList = document.querySelector('[data-step="2"] ul');
+            termsList.innerHTML = plan.terms.map(term => `<li style="margin-bottom: 8px;">${term}</li>`).join('');
+
+            // Update Step 3
+            document.querySelector('[data-step="3"] .modal-title').textContent = `Confirm ${currentPlanType === 'lifetime' ? 'Purchase' : 'Upgrade'}`;
+            document.querySelector('[data-step="3"] .modal-message').textContent = `Complete your payment securely through Stripe.`;
+
+            const confirmRows = document.querySelectorAll('[data-step="3"] .summary-row');
+            confirmRows[0].querySelector('.summary-value').textContent = currentPlanType === 'lifetime' ? 'Pro - Lifetime' : currentPlanType === 'enterprise' ? 'Enterprise' : 'Pro';
+            confirmRows[1].querySelector('.summary-value').innerHTML = plan.price;
+            
+            if (plan.regularPrice) {
+                confirmRows[2].style.display = 'flex';
+                confirmRows[2].querySelector('.summary-value').textContent = plan.regularPrice;
+            } else {
+                confirmRows[2].style.display = 'none';
+            }
+            
+            confirmRows[3].querySelector('.summary-value').textContent = plan.requests;
+            confirmRows[4].querySelector('.summary-value').textContent = plan.layover;
         }
 
         function switchBillingTab(tab) {
