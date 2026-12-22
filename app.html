@@ -6112,6 +6112,9 @@ print(response.json())`;
                     });
                     const upgradeData = await upgradeResponse.json();
                     console.log('upgrade-plan response:', upgradeData);
+                    
+                    // Wait a moment for database to propagate
+                    await new Promise(resolve => setTimeout(resolve, 500));
                 } catch (error) {
                     console.error('Fallback plan upgrade failed:', error);
                 }
@@ -6124,8 +6127,11 @@ print(response.json())`;
                 
                 // Only load account info and notifications if user is authenticated
                 if (cachedUser) {
-                    loadAccountInfo();
-                    loadNotifications();
+                    // Reload account info and usage to show updated plan
+                    await loadAccountInfo();
+                    await loadNotifications();
+                    // Also reload API keys to update usage display
+                    await loadUsageFromTable();
                 }
             } else if (upgradeStatus === 'cancelled') {
                 // User cancelled checkout
