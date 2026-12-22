@@ -6195,7 +6195,6 @@ print(response.json())`;
 
                 // Fallback: Update plan immediately via backend if webhook didn't work
                 try {
-                    console.log('Calling upgrade-plan with:', { user_id: cachedUser.id, plan, session_id: sessionId });
                     const upgradeResponse = await fetch('/function/upgrade-plan', {
                         method: 'POST',
                         headers: {
@@ -6208,7 +6207,6 @@ print(response.json())`;
                         })
                     });
                     const upgradeData = await upgradeResponse.json();
-                    console.log('upgrade-plan response:', upgradeData);
                     
                     // Wait a moment for database to propagate
                     await new Promise(resolve => setTimeout(resolve, 500));

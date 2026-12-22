@@ -44,8 +44,6 @@ export async function onRequestPost(context) {
       const userId = session.metadata?.user_id;
       const planType = session.metadata?.plan_type || 'monthly';
 
-      console.log('checkout.session.completed:', { userId, customerId, planType });
-
       if (userId) {
         // Determine plan based on plan_type
         let plan = 'pro';
@@ -77,8 +75,6 @@ export async function onRequestPost(context) {
           };
         }
 
-        console.log('Upgrading user to plan:', plan);
-
         // Upgrade user to appropriate plan
         const updateResponse = await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${userId}`, {
           method: 'PATCH',
@@ -95,8 +91,6 @@ export async function onRequestPost(context) {
           })
         });
 
-        console.log('Supabase update response:', updateResponse.status, await updateResponse.text());
-
         // Get user email from customer
         const customerResponse = await fetch(`https://api.stripe.com/v1/customers/${customerId}`, {
           headers: {
@@ -106,8 +100,6 @@ export async function onRequestPost(context) {
 
         const customer = await customerResponse.json();
         const email = customer.email;
-
-        console.log('Customer email:', email);
 
         // Send confirmation email
         if (email) {
