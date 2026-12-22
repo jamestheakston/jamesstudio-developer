@@ -209,7 +209,7 @@
         const urlParams = new URLSearchParams(window.location.search);
         const app = urlParams.get('app');
 
-        // Update page title and content
+        // Update page title
         if (app) {
             document.getElementById('appName').textContent = app;
             document.title = `Continue to ${app} | James Studio Developer`;
