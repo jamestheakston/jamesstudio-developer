@@ -4068,7 +4068,7 @@
             <div class="upgrade-summary">
                 <div class="summary-row">
                     <span class="summary-label">Current Plan</span>
-                    <span class="summary-value">Pro</span>
+                    <span class="summary-value" id="downgradeCurrentPlan">Pro</span>
                 </div>
                 <div class="summary-row">
                     <span class="summary-label">New Plan</span>
@@ -4080,9 +4080,9 @@
                 </div>
             </div>
 
-            <div class="upgrade-note" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3);">
+            <div class="upgrade-note" id="downgradeWarning" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3);">
                 <i data-lucide="alert-triangle" style="width: 16px; height: 16px; color: #ef4444;"></i>
-                <span style="color: #ef4444;">Your Stripe subscription will be cancelled and you will lose access to Pro features immediately.</span>
+                <span style="color: #ef4444;" id="downgradeWarningText">Your Stripe subscription will be cancelled and you will lose access to Pro features immediately.</span>
             </div>
 
             <div class="modal-actions">
@@ -4612,7 +4612,6 @@
                     .single();
 
                 const plan = prefs?.plan || 'free';
-                console.log('loadUsageFromTable: plan from database =', plan);
                 let limit, layoverLimit;
 
                 if (plan === 'pro' || plan === 'lifetime') {
@@ -4625,8 +4624,6 @@
                     limit = 10000;
                     layoverLimit = 0;
                 }
-
-                console.log('loadUsageFromTable: limit =', limit, 'layoverLimit =', layoverLimit);
 
                 // Use count to get total without limit, filtered by current month
                 const { count, error } = await SupabaseClient
@@ -6043,7 +6040,54 @@ print(response.json())`;
         }
 
         // Downgrade modal functions
-        function showDowngradeModal() {
+        async function showDowngradeModal() {
+            // Get user's current plan
+            const { data: prefs } = await SupabaseClient
+                .from('user_preferences')
+                .select('plan, stripe_subscription_id')
+                .eq('user_id', cachedUser.id)
+                .single();
+
+            const plan = prefs?.plan || 'free';
+            const hasSubscription = !!prefs?.stripe_subscription_id;
+
+            // Update modal content based on plan
+            const currentPlanEl = document.getElementById('downgradeCurrentPlan');
+            const warningEl = document.getElementById('downgradeWarning');
+            const warningTextEl = document.getElementById('downgradeWarningText');
+            const cancelBtnText = document.getElementById('cancelSubscriptionText');
+
+            if (plan === 'pro') {
+                currentPlanEl.textContent = 'Pro Monthly';
+                if (hasSubscription) {
+                    warningEl.style.display = 'flex';
+                    warningTextEl.textContent = 'Your Stripe subscription will be cancelled and you will lose access to Pro features immediately.';
+                    cancelBtnText.textContent = 'Cancel Subscription';
+                } else {
+                    warningEl.style.display = 'none';
+                    cancelBtnText.textContent = 'Downgrade';
+                }
+            } else if (plan === 'lifetime') {
+                currentPlanEl.textContent = 'Pro Lifetime';
+                warningEl.style.display = 'flex';
+                warningTextEl.textContent = 'You will lose access to Pro features immediately. This action cannot be undone.';
+                cancelBtnText.textContent = 'Downgrade';
+            } else if (plan === 'enterprise') {
+                currentPlanEl.textContent = 'Enterprise';
+                if (hasSubscription) {
+                    warningEl.style.display = 'flex';
+                    warningTextEl.textContent = 'Your Stripe subscription will be cancelled and you will lose access to Enterprise features immediately.';
+                    cancelBtnText.textContent = 'Cancel Subscription';
+                } else {
+                    warningEl.style.display = 'none';
+                    cancelBtnText.textContent = 'Downgrade';
+                }
+            } else {
+                currentPlanEl.textContent = 'Free';
+                warningEl.style.display = 'none';
+                cancelBtnText.textContent = 'Downgrade';
+            }
+
             document.getElementById('downgradeModal').classList.add('active');
             lucide.createIcons();
         }
@@ -6063,14 +6107,14 @@ print(response.json())`;
                 submitText.style.display = 'none';
                 submitSpinner.style.display = 'inline-block';
 
-                // Get user's subscription ID
+                // Get user's subscription ID and plan
                 const { data: prefs } = await SupabaseClient
                     .from('user_preferences')
-                    .select('stripe_subscription_id')
+                    .select('stripe_subscription_id, plan')
                     .eq('user_id', cachedUser.id)
                     .single();
 
-                // Cancel Stripe subscription if exists
+                // Cancel Stripe subscription if exists (for monthly/enterprise)
                 if (prefs?.stripe_subscription_id) {
                     await fetch('/function/cancel-subscription', {
                         method: 'POST',
@@ -6098,13 +6142,14 @@ print(response.json())`;
                 if (error) throw error;
 
                 // Update localStorage so notification shows immediately
-                localStorage.setItem('lastKnownPlan', 'pro');
+                localStorage.setItem('lastKnownPlan', 'free');
                 localStorage.setItem('lastPlanCheckTime', new Date(Date.now() - 1000 * 60 * 60).toISOString()); // 1 hour ago
 
                 showToast('Success', 'Your subscription has been cancelled and you have been downgraded to the Free plan.');
                 hideDowngradeModal();
                 loadAccountInfo(); // Refresh to show new plan
                 loadNotifications(); // Refresh notifications
+                loadUsageFromTable(); // Refresh usage
             } catch (error) {
                 console.error('Error downgrading plan:', error);
                 showModal('Error', 'Failed to cancel subscription. Please try again.');
