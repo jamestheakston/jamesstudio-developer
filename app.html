@@ -5585,23 +5585,19 @@ print(response.json())`;
 
         function showUpgradeModal() {
             upgradeCurrentStep = 1;
-            document.getElementById('upgradeModal').classList.add('active');
+            const modal = document.getElementById('upgradeModal');
+            if (modal) {
+                modal.classList.add('active');
+            }
             document.getElementById('upgradeModalError').style.display = 'none';
-            document.getElementById('termsCheckbox').checked = false;
+            const termsCheckbox = document.getElementById('termsCheckbox');
+            if (termsCheckbox) {
+                termsCheckbox.checked = false;
+            }
             const continueBtn = document.getElementById('step2ContinueBtn');
             if (continueBtn) {
                 continueBtn.disabled = true;
             }
-            updateUpgradeSteps();
-            lucide.createIcons();
-        }
-
-        function hideUpgradeModal() {
-            const modal = document.getElementById('upgradeModal');
-            if (modal) {
-                modal.classList.remove('active');
-            }
-            upgradeCurrentStep = 1;
             // Reset button state
             const submitBtn = document.getElementById('stripeSubmitBtn');
             const submitText = document.getElementById('stripeSubmitText');
@@ -5615,6 +5611,16 @@ print(response.json())`;
             if (submitSpinner) {
                 submitSpinner.style.display = 'none';
             }
+            updateUpgradeSteps();
+            lucide.createIcons();
+        }
+
+        function hideUpgradeModal() {
+            const modal = document.getElementById('upgradeModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
+            upgradeCurrentStep = 1;
         }
 
         // Lifetime upgrade modal functions
@@ -5622,23 +5628,19 @@ print(response.json())`;
 
         function showLifetimeUpgradeModal() {
             lifetimeUpgradeCurrentStep = 1;
-            document.getElementById('lifetimeUpgradeModal').classList.add('active');
+            const modal = document.getElementById('lifetimeUpgradeModal');
+            if (modal) {
+                modal.classList.add('active');
+            }
             document.getElementById('lifetimeUpgradeModalError').style.display = 'none';
-            document.getElementById('lifetimeTermsCheckbox').checked = false;
+            const termsCheckbox = document.getElementById('lifetimeTermsCheckbox');
+            if (termsCheckbox) {
+                termsCheckbox.checked = false;
+            }
             const continueBtn = document.getElementById('lifetimeStep2ContinueBtn');
             if (continueBtn) {
                 continueBtn.disabled = true;
             }
-            updateLifetimeUpgradeSteps();
-            lucide.createIcons();
-        }
-
-        function hideLifetimeUpgradeModal() {
-            const modal = document.getElementById('lifetimeUpgradeModal');
-            if (modal) {
-                modal.classList.remove('active');
-            }
-            lifetimeUpgradeCurrentStep = 1;
             // Reset button state
             const submitBtn = document.getElementById('lifetimeStripeSubmitBtn');
             const submitText = document.getElementById('lifetimeStripeSubmitText');
@@ -5652,6 +5654,16 @@ print(response.json())`;
             if (submitSpinner) {
                 submitSpinner.style.display = 'none';
             }
+            updateLifetimeUpgradeSteps();
+            lucide.createIcons();
+        }
+
+        function hideLifetimeUpgradeModal() {
+            const modal = document.getElementById('lifetimeUpgradeModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
+            lifetimeUpgradeCurrentStep = 1;
         }
 
         function updateLifetimeUpgradeSteps() {
@@ -5723,18 +5735,15 @@ print(response.json())`;
 
                 const data = await response.json();
                 
-                // Reset button state before redirect
-                submitBtn.disabled = false;
-                submitText.style.display = 'inline-block';
-                submitSpinner.style.display = 'none';
+                // Hide modal before redirect
+                hideLifetimeUpgradeModal();
                 
                 window.location.href = data.url;
             } catch (error) {
                 console.error('Checkout session creation error:', error);
+                // Hide modal and show error
+                hideLifetimeUpgradeModal();
                 showToast('Error', error.message, 'alert-circle');
-                submitBtn.disabled = false;
-                submitText.style.display = 'inline-block';
-                submitSpinner.style.display = 'none';
             }
         }
 
@@ -5743,23 +5752,19 @@ print(response.json())`;
 
         function showEnterpriseUpgradeModal() {
             enterpriseUpgradeCurrentStep = 1;
-            document.getElementById('enterpriseUpgradeModal').classList.add('active');
+            const modal = document.getElementById('enterpriseUpgradeModal');
+            if (modal) {
+                modal.classList.add('active');
+            }
             document.getElementById('enterpriseUpgradeModalError').style.display = 'none';
-            document.getElementById('enterpriseTermsCheckbox').checked = false;
+            const termsCheckbox = document.getElementById('enterpriseTermsCheckbox');
+            if (termsCheckbox) {
+                termsCheckbox.checked = false;
+            }
             const continueBtn = document.getElementById('enterpriseStep2ContinueBtn');
             if (continueBtn) {
                 continueBtn.disabled = true;
             }
-            updateEnterpriseUpgradeSteps();
-            lucide.createIcons();
-        }
-
-        function hideEnterpriseUpgradeModal() {
-            const modal = document.getElementById('enterpriseUpgradeModal');
-            if (modal) {
-                modal.classList.remove('active');
-            }
-            enterpriseUpgradeCurrentStep = 1;
             // Reset button state
             const submitBtn = document.getElementById('enterpriseStripeSubmitBtn');
             const submitText = document.getElementById('enterpriseStripeSubmitText');
@@ -5773,6 +5778,16 @@ print(response.json())`;
             if (submitSpinner) {
                 submitSpinner.style.display = 'none';
             }
+            updateEnterpriseUpgradeSteps();
+            lucide.createIcons();
+        }
+
+        function hideEnterpriseUpgradeModal() {
+            const modal = document.getElementById('enterpriseUpgradeModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
+            enterpriseUpgradeCurrentStep = 1;
         }
 
         function updateEnterpriseUpgradeSteps() {
@@ -5844,18 +5859,15 @@ print(response.json())`;
 
                 const data = await response.json();
                 
-                // Reset button state before redirect
-                submitBtn.disabled = false;
-                submitText.style.display = 'inline-block';
-                submitSpinner.style.display = 'none';
+                // Hide modal before redirect
+                hideEnterpriseUpgradeModal();
                 
                 window.location.href = data.url;
             } catch (error) {
                 console.error('Checkout session creation error:', error);
+                // Hide modal and show error
+                hideEnterpriseUpgradeModal();
                 showToast('Error', error.message, 'alert-circle');
-                submitBtn.disabled = false;
-                submitText.style.display = 'inline-block';
-                submitSpinner.style.display = 'none';
             }
         }
 
@@ -6092,18 +6104,15 @@ print(response.json())`;
 
                 const data = await response.json();
                 
-                // Reset button state before redirect
-                submitBtn.disabled = false;
-                submitText.style.display = 'inline-block';
-                submitSpinner.style.display = 'none';
+                // Hide modal before redirect
+                hideUpgradeModal();
                 
                 window.location.href = data.url;
             } catch (error) {
                 console.error('Checkout error:', error);
+                // Hide modal and reset button state
+                hideUpgradeModal();
                 showToast('Error', error.message || 'Failed to create checkout session. Please try again.', 'alert-circle');
-                submitBtn.disabled = false;
-                submitText.style.display = 'inline-block';
-                submitSpinner.style.display = 'none';
             }
         }
 
