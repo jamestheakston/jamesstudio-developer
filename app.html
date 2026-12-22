@@ -6107,39 +6107,31 @@ print(response.json())`;
                 submitText.style.display = 'none';
                 submitSpinner.style.display = 'inline-block';
 
-                // Get user's subscription ID and plan
+                // Get user's current plan
                 const { data: prefs } = await SupabaseClient
                     .from('user_preferences')
-                    .select('stripe_subscription_id, plan')
+                    .select('plan')
                     .eq('user_id', cachedUser.id)
                     .single();
 
-                // Cancel Stripe subscription if exists (for monthly/enterprise)
-                if (prefs?.stripe_subscription_id) {
-                    await fetch('/function/cancel-subscription', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            subscription_id: prefs.stripe_subscription_id
-                        })
-                    });
-                }
+                const previousPlan = prefs?.plan || 'pro';
 
-                // Downgrade plan in database
-                const { error } = await SupabaseClient
-                    .from('user_preferences')
-                    .upsert({
+                // Call backend to handle downgrade
+                const response = await fetch('/function/downgrade-plan', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
                         user_id: cachedUser.id,
-                        plan: 'free',
-                        stripe_subscription_id: null,
-                        updated_at: new Date().toISOString()
-                    }, {
-                        onConflict: 'user_id'
-                    });
+                        previous_plan: previousPlan
+                    })
+                });
 
-                if (error) throw error;
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to downgrade plan');
+                }
 
                 // Update localStorage so notification shows immediately
                 localStorage.setItem('lastKnownPlan', 'free');
