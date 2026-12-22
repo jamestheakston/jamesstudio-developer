@@ -3583,7 +3583,10 @@
                             You are on the Pro plan with enhanced features and higher limits.
                         </div>
 
-                        <div style="display: flex; gap: 12px;">
+                        <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                            <button class="action-btn" style="flex: 1; background: transparent; border: 2px solid var(--line); color: var(--fg);" onclick="openBillingPortal(this)">
+                                Manage billing
+                            </button>
                             <button class="action-btn" style="flex: 1; background: transparent; border: 2px solid var(--line); color: var(--fg);" onclick="showBrowsePlansModal()">
                                 Browse other plans
                             </button>
@@ -6835,6 +6838,23 @@ print(response.json())`;
                 hideEnterpriseUpgradeModal();
             }
         });
+
+        async function openBillingPortal(btn) {
+            btn.disabled = true;
+            try {
+                const { data: { session } } = await SupabaseClient.auth.getSession();
+                const res = await fetch('/function/billing-portal', {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${session.access_token}` }
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+                window.location.href = data.url;
+            } catch (error) {
+                showModal('Billing', error.message);
+                btn.disabled = false;
+            }
+        }
 
         // Browse plans modal functions
         async function showBrowsePlansModal() {
