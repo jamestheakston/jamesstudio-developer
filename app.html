@@ -6067,7 +6067,7 @@ print(response.json())`;
         }
 
         // Check if user just returned from Stripe Checkout
-        function checkStripeReturn() {
+        async function checkStripeReturn() {
             const urlParams = new URLSearchParams(window.location.search);
             const sessionId = urlParams.get('session_id');
             const upgradeStatus = urlParams.get('upgrade');
@@ -6084,6 +6084,31 @@ print(response.json())`;
                 hideUpgradeModal();
                 hideLifetimeUpgradeModal();
                 hideEnterpriseUpgradeModal();
+                
+                // Determine plan type from URL
+                let plan = 'pro';
+                if (upgradeStatus === 'lifetime_success') {
+                    plan = 'lifetime';
+                } else if (upgradeStatus === 'enterprise_success') {
+                    plan = 'enterprise';
+                }
+
+                // Fallback: Update plan immediately via backend if webhook didn't work
+                try {
+                    await fetch('/function/upgrade-plan', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            user_id: cachedUser.id,
+                            plan: plan,
+                            session_id: sessionId
+                        })
+                    });
+                } catch (error) {
+                    console.error('Fallback plan upgrade failed:', error);
+                }
                 
                 // Show success toast
                 showToast('Payment Successful', 'Your payment was successful! Your plan is being upgraded. You will receive a confirmation email shortly.', 'check-circle');
