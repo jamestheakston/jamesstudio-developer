@@ -4370,6 +4370,14 @@
         // Check authentication
         async function checkAuth() {
             try {
+                // Check for OAuth errors (e.g., GitHub access denied)
+                const urlParams = new URLSearchParams(window.location.search);
+                const oauthError = urlParams.get('error');
+                if (oauthError === 'access_denied') {
+                    showToast('Access Denied', 'You denied access to your GitHub account.', 'alert-circle');
+                    window.history.replaceState({}, '', '/app');
+                }
+
                 const { data: { session } } = await SupabaseClient.auth.getSession();
 
                 if (!session) {
