@@ -4085,31 +4085,12 @@
                 <span style="color: #ef4444;" id="downgradeWarningText">Your Stripe subscription will be cancelled and you will lose access to Pro features immediately.</span>
             </div>
 
-            <!-- Step 1: Send code -->
-            <div id="downgradeStep1">
-                <div class="modal-actions">
-                    <button class="modal-btn" onclick="hideDowngradeModal()">Cancel</button>
-                    <button class="modal-btn modal-btn-primary" style="background: #ef4444;" id="sendCodeBtn" onclick="sendDowngradeCode()">
-                        <span id="sendCodeText">Send Confirmation Code</span>
-                        <div id="sendCodeSpinner" class="btn-spinner" style="display: none;"></div>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Step 2: Enter code -->
-            <div id="downgradeStep2" style="display: none;">
-                <div style="margin-bottom: 16px;">
-                    <label style="display: block; margin-bottom: 8px; font-weight: 600;">Enter confirmation code</label>
-                    <input type="text" id="downgradeCodeInput" maxlength="6" placeholder="123456" style="width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 24px; letter-spacing: 8px; text-align: center; text-transform: uppercase;">
-                    <div id="downgradeCodeError" style="color: #ef4444; font-size: 13px; margin-top: 8px; display: none;">Invalid or expired code</div>
-                </div>
-                <div class="modal-actions">
-                    <button class="modal-btn" onclick="hideDowngradeModal()">Cancel</button>
-                    <button class="modal-btn modal-btn-primary" style="background: #ef4444;" id="confirmDowngradeBtn" onclick="confirmDowngradeWithCode()">
-                        <span id="confirmDowngradeText">Confirm Downgrade</span>
-                        <div id="confirmDowngradeSpinner" class="btn-spinner" style="display: none;"></div>
-                    </button>
-                </div>
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideDowngradeModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" style="background: #ef4444;" id="cancelSubscriptionBtn" onclick="confirmDowngrade()">
+                    <span id="cancelSubscriptionText">Cancel Subscription</span>
+                    <div id="cancelSubscriptionSpinner" class="btn-spinner" style="display: none;"></div>
+                </button>
             </div>
         </div>
     </div>
@@ -6112,81 +6093,27 @@ print(response.json())`;
 
         function hideDowngradeModal() {
             document.getElementById('downgradeModal').classList.remove('active');
-            // Reset modal state
-            document.getElementById('downgradeStep1').style.display = 'block';
-            document.getElementById('downgradeStep2').style.display = 'none';
-            document.getElementById('downgradeCodeInput').value = '';
-            document.getElementById('downgradeCodeError').style.display = 'none';
         }
 
-        async function sendDowngradeCode() {
-            const sendBtn = document.getElementById('sendCodeBtn');
-            const sendText = document.getElementById('sendCodeText');
-            const sendSpinner = document.getElementById('sendCodeSpinner');
+        async function confirmDowngrade() {
+            const submitBtn = document.getElementById('cancelSubscriptionBtn');
+            const submitText = document.getElementById('cancelSubscriptionText');
+            const submitSpinner = document.getElementById('cancelSubscriptionSpinner');
 
             try {
-                sendBtn.disabled = true;
-                sendText.style.display = 'none';
-                sendSpinner.style.display = 'inline-block';
+                // Show loading state
+                submitBtn.disabled = true;
+                submitText.style.display = 'none';
+                submitSpinner.style.display = 'inline-block';
 
-                const response = await fetch('/function/send-downgrade-code', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        user_id: cachedUser.id
-                    })
-                });
-
-                if (!response.ok) {
-                    const error = await response.json();
-                    throw new Error(error.error || 'Failed to send confirmation code');
-                }
-
-                // Show step 2
-                document.getElementById('downgradeStep1').style.display = 'none';
-                document.getElementById('downgradeStep2').style.display = 'block';
-                document.getElementById('downgradeCodeInput').focus();
-                lucide.createIcons();
-            } catch (error) {
-                console.error('Error sending downgrade code:', error);
-                showModal('Error', 'Failed to send confirmation code. Please try again.');
-            } finally {
-                sendBtn.disabled = false;
-                sendText.style.display = 'inline-block';
-                sendSpinner.style.display = 'none';
-            }
-        }
-
-        async function confirmDowngradeWithCode() {
-            const confirmBtn = document.getElementById('confirmDowngradeBtn');
-            const confirmText = document.getElementById('confirmDowngradeText');
-            const confirmSpinner = document.getElementById('confirmDowngradeSpinner');
-            const codeInput = document.getElementById('downgradeCodeInput');
-            const errorDiv = document.getElementById('downgradeCodeError');
-
-            try {
-                confirmBtn.disabled = true;
-                confirmText.style.display = 'none';
-                confirmSpinner.style.display = 'inline-block';
-                errorDiv.style.display = 'none';
-
-                const code = codeInput.value.trim().toUpperCase();
-
-                if (code.length !== 6) {
-                    throw new Error('Please enter a 6-digit code');
-                }
-
-                // Verify code and downgrade
+                // Call backend to handle downgrade
                 const response = await fetch('/function/downgrade-plan', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        user_id: cachedUser.id,
-                        code: code
+                        user_id: cachedUser.id
                     })
                 });
 
@@ -6206,12 +6133,11 @@ print(response.json())`;
                 loadUsageFromTable();
             } catch (error) {
                 console.error('Error downgrading plan:', error);
-                errorDiv.style.display = 'block';
-                errorDiv.textContent = error.message || 'Invalid or expired code';
+                showModal('Error', 'Failed to cancel subscription. Please try again.');
             } finally {
-                confirmBtn.disabled = false;
-                confirmText.style.display = 'inline-block';
-                confirmSpinner.style.display = 'none';
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline';
+                submitSpinner.style.display = 'none';
             }
         }
 
