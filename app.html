@@ -6098,7 +6098,8 @@ print(response.json())`;
 
                 // Fallback: Update plan immediately via backend if webhook didn't work
                 try {
-                    await fetch('/function/upgrade-plan', {
+                    console.log('Calling upgrade-plan with:', { user_id: cachedUser.id, plan, session_id: sessionId });
+                    const upgradeResponse = await fetch('/function/upgrade-plan', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json'
@@ -6109,6 +6110,8 @@ print(response.json())`;
                             session_id: sessionId
                         })
                     });
+                    const upgradeData = await upgradeResponse.json();
+                    console.log('upgrade-plan response:', upgradeData);
                 } catch (error) {
                     console.error('Fallback plan upgrade failed:', error);
                 }
