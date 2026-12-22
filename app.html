@@ -3581,9 +3581,14 @@
                             You are on the Pro plan with enhanced features and higher limits.
                         </div>
 
-                        <button class="action-btn" style="width: 100%; background: transparent; border: 2px solid var(--line); color: var(--fg);" onclick="showDowngradeModal()">
-                            Downgrade to Free
-                        </button>
+                        <div style="display: flex; gap: 12px;">
+                            <button class="action-btn" style="flex: 1; background: transparent; border: 2px solid var(--line); color: var(--fg);" onclick="showBrowsePlansModal()">
+                                Browse other plans
+                            </button>
+                            <button class="action-btn" style="flex: 1; background: transparent; border: 2px solid var(--line); color: var(--fg);" onclick="showDowngradeModal()">
+                                Downgrade to Free
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -4228,6 +4233,70 @@
                         <span id="enterpriseStripeSubmitSpinner" style="display: none;"><i data-lucide="loader-2" class="spinner"></i></span>
                     </button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Browse Plans Modal -->
+    <div class="modal-overlay" id="browsePlansModal">
+        <div class="modal" style="max-width: 700px;">
+            <div class="modal-title">Available Plans</div>
+            <div class="modal-message">Choose a plan that fits your needs.</div>
+
+            <div style="display: grid; gap: 16px; margin-bottom: 24px;">
+                <!-- Free Plan -->
+                <div style="background: var(--bg-secondary); border: 1px solid var(--line); border-radius: 8px; padding: 16px;" id="browseFreePlan">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <div style="font-weight: 600; font-size: 16px;">Free Plan</div>
+                        <span style="font-size: 14px; color: var(--muted);">Free</span>
+                    </div>
+                    <div style="font-size: 13px; color: var(--muted); margin-bottom: 8px;">10,000 requests/month, no layover</div>
+                    <button class="modal-btn modal-btn-primary" style="width: 100%;" onclick="hideBrowsePlansModal(); showDowngradeModal();">Switch to Free</button>
+                </div>
+
+                <!-- Hobbyist Plan -->
+                <div style="background: var(--bg-secondary); border: 1px solid var(--line); border-radius: 8px; padding: 16px;" id="browseHobbyistPlan">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <div style="font-weight: 600; font-size: 16px;">Hobbyist Plan</div>
+                        <span style="font-size: 14px; color: var(--muted);">£2.99/month</span>
+                    </div>
+                    <div style="font-size: 13px; color: var(--muted); margin-bottom: 8px;">25,000 requests/month, 1,000 layover</div>
+                    <button class="modal-btn modal-btn-primary" style="width: 100%;" onclick="hideBrowsePlansModal(); showHobbyistUpgradeModal();">Upgrade to Hobbyist</button>
+                </div>
+
+                <!-- Pro Plan -->
+                <div style="background: var(--bg-secondary); border: 1px solid var(--line); border-radius: 8px; padding: 16px;" id="browseProPlan">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <div style="font-weight: 600; font-size: 16px;">Pro Plan</div>
+                        <span style="font-size: 14px; color: var(--muted);">£0.99/month</span>
+                    </div>
+                    <div style="font-size: 13px; color: var(--muted); margin-bottom: 8px;">50,000 requests/month, 5,000 layover</div>
+                    <button class="modal-btn modal-btn-primary" style="width: 100%;" onclick="hideBrowsePlansModal(); showUpgradeModal();">Upgrade to Pro</button>
+                </div>
+
+                <!-- Lifetime Plan -->
+                <div style="background: var(--bg-secondary); border: 1px solid var(--line); border-radius: 8px; padding: 16px;" id="browseLifetimePlan">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <div style="font-weight: 600; font-size: 16px;">Pro Plan - Lifetime</div>
+                        <span style="font-size: 14px; color: var(--muted);">£49.99 one-time</span>
+                    </div>
+                    <div style="font-size: 13px; color: var(--muted); margin-bottom: 8px;">50,000 requests/month, 5,000 layover - Pay once, own forever</div>
+                    <button class="modal-btn modal-btn-primary" style="width: 100%;" onclick="hideBrowsePlansModal(); showLifetimeUpgradeModal();">Upgrade to Lifetime</button>
+                </div>
+
+                <!-- Enterprise Plan -->
+                <div style="background: var(--bg-secondary); border: 1px solid var(--line); border-radius: 8px; padding: 16px;" id="browseEnterprisePlan">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <div style="font-weight: 600; font-size: 16px;">Enterprise Plan</div>
+                        <span style="font-size: 14px; color: var(--muted);">£115.99/year</span>
+                    </div>
+                    <div style="font-size: 13px; color: var(--muted); margin-bottom: 8px;">100,000 requests/day, priority support</div>
+                    <button class="modal-btn modal-btn-primary" style="width: 100%;" onclick="hideBrowsePlansModal(); showEnterpriseUpgradeModal();">Upgrade to Enterprise</button>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideBrowsePlansModal()">Cancel</button>
             </div>
         </div>
     </div>
@@ -6767,6 +6836,46 @@ print(response.json())`;
         document.getElementById('enterpriseUpgradeModal').addEventListener('click', (e) => {
             if (e.target.id === 'enterpriseUpgradeModal') {
                 hideEnterpriseUpgradeModal();
+            }
+        });
+
+        // Browse plans modal functions
+        async function showBrowsePlansModal() {
+            const modal = document.getElementById('browsePlansModal');
+            if (modal) {
+                modal.classList.add('active');
+            }
+
+            // Get user's current plan
+            const { data: prefs } = await SupabaseClient
+                .from('user_preferences')
+                .select('plan')
+                .eq('user_id', cachedUser.id)
+                .single();
+
+            const currentPlan = prefs?.plan || 'free';
+
+            // Hide current plan from the modal
+            document.getElementById('browseFreePlan').style.display = currentPlan === 'free' ? 'none' : 'block';
+            document.getElementById('browseHobbyistPlan').style.display = currentPlan === 'hobbyist' ? 'none' : 'block';
+            document.getElementById('browseProPlan').style.display = currentPlan === 'pro' ? 'none' : 'block';
+            document.getElementById('browseLifetimePlan').style.display = currentPlan === 'lifetime' ? 'none' : 'block';
+            document.getElementById('browseEnterprisePlan').style.display = currentPlan === 'enterprise' ? 'none' : 'block';
+
+            lucide.createIcons();
+        }
+
+        function hideBrowsePlansModal() {
+            const modal = document.getElementById('browsePlansModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
+        }
+
+        // Close browse plans modal when clicking overlay
+        document.getElementById('browsePlansModal').addEventListener('click', (e) => {
+            if (e.target.id === 'browsePlansModal') {
+                hideBrowsePlansModal();
             }
         });
 
