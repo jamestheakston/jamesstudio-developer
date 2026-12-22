@@ -3420,7 +3420,8 @@
                     </div>
                     <p style="color: var(--muted); margin-bottom: 24px;">Choose the plan that works best for you.</p>
 
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
+                    <!-- Upgrade Plans (shown when on free plan) -->
+                    <div id="billingPlans" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
                         <!-- Pro Plan with Tabs -->
                         <div class="upgrade-card" id="upgradeCard">
                             <div class="keys-tabs">
@@ -3482,13 +3483,10 @@
                         </div>
 
                         <!-- Enterprise Plan -->
-                        <div class="upgrade-card" style="border-color: var(--accent);">
+                        <div class="upgrade-card" style="border-color: var(--accent);" id="enterpriseCard">
                             <div class="upgrade-badge" style="background: var(--accent);">Enterprise</div>
                             <div class="upgrade-title">Enterprise Plan</div>
                             <div class="upgrade-price">£115.99<span class="upgrade-period">/year</span></div>
-                            <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; text-align: center;">
-                                <span style="font-size: 12px; color: var(--accent-ink); font-weight: 600;">Save over 75% vs monthly</span>
-                            </div>
                             <div class="upgrade-features">
                                 <div class="upgrade-feature">
                                     <i data-lucide="check" class="feature-icon"></i>
@@ -3505,11 +3503,32 @@
                         </div>
                     </div>
 
-                    <div class="account-card" id="downgradeCard" style="display: none;">
-                        <div style="font-weight: 600; margin-bottom: 12px;">Pro Plan Active</div>
-                        <div style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">
-                            You are currently on the Pro plan with 50,000 requests per month.
+                    <!-- Current Plan Info (shown when on paid plan) -->
+                    <div class="account-card" id="currentPlanCard" style="display: none;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+                            <div style="font-weight: 600; font-size: 18px;" id="currentPlanName">Pro Plan</div>
+                            <span class="status-badge" style="background: var(--accent-tint); color: var(--accent-ink);" id="currentPlanBadge">Active</span>
                         </div>
+                        
+                        <div style="background: var(--bg-secondary); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <span style="color: var(--muted);">Requests per month</span>
+                                <span style="font-weight: 600;" id="currentPlanRequests">50,000</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <span style="color: var(--muted);">Layover requests</span>
+                                <span style="font-weight: 600;" id="currentPlanLayover">5,000</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: var(--muted);">Price</span>
+                                <span style="font-weight: 600;" id="currentPlanPrice">£0.99/month</span>
+                            </div>
+                        </div>
+
+                        <div style="font-size: 14px; color: var(--muted); margin-bottom: 16px;" id="currentPlanDescription">
+                            You are on the Pro plan with enhanced features and higher limits.
+                        </div>
+
                         <button class="action-btn" style="width: 100%; background: transparent; border: 2px solid var(--line); color: var(--fg);" onclick="showDowngradeModal()">
                             Downgrade to Free
                         </button>
@@ -5553,17 +5572,50 @@ print(response.json())`;
                         // Update plan display in Account section
                         const plan = prefs.plan || 'free';
                         const accountPlan = document.getElementById('accountPlan');
-                        const upgradeCard = document.getElementById('upgradeCard');
-                        const downgradeCard = document.getElementById('downgradeCard');
+                        const billingPlans = document.getElementById('billingPlans');
+                        const currentPlanCard = document.getElementById('currentPlanCard');
+                        const enterpriseCard = document.getElementById('enterpriseCard');
 
                         if (plan === 'pro' || plan === 'lifetime' || plan === 'enterprise') {
                             accountPlan.innerHTML = `<span class="status-badge" style="background: var(--accent-tint); color: var(--accent-ink);">${plan.charAt(0).toUpperCase() + plan.slice(1)}</span>`;
-                            upgradeCard.style.display = 'none';
-                            downgradeCard.style.display = 'block';
+                            
+                            // Hide upgrade plans, show current plan card
+                            billingPlans.style.display = 'none';
+                            currentPlanCard.style.display = 'block';
+
+                            // Update current plan card details
+                            const planName = document.getElementById('currentPlanName');
+                            const planBadge = document.getElementById('currentPlanBadge');
+                            const planRequests = document.getElementById('currentPlanRequests');
+                            const planLayover = document.getElementById('currentPlanLayover');
+                            const planPrice = document.getElementById('currentPlanPrice');
+                            const planDescription = document.getElementById('currentPlanDescription');
+
+                            if (plan === 'pro') {
+                                planName.textContent = 'Pro Plan';
+                                planRequests.textContent = '50,000';
+                                planLayover.textContent = '5,000';
+                                planPrice.textContent = '£0.99/month';
+                                planDescription.textContent = 'You are on the Pro plan with enhanced features and higher limits.';
+                            } else if (plan === 'lifetime') {
+                                planName.textContent = 'Pro Plan - Lifetime';
+                                planRequests.textContent = '50,000';
+                                planLayover.textContent = '5,000';
+                                planPrice.textContent = '£49.99 one-time';
+                                planDescription.textContent = 'You have the Lifetime Pro plan with all features unlocked forever.';
+                            } else if (plan === 'enterprise') {
+                                planName.textContent = 'Enterprise Plan';
+                                planRequests.textContent = 'Unlimited';
+                                planLayover.textContent = 'Unlimited';
+                                planPrice.textContent = '£115.99/year';
+                                planDescription.textContent = 'You are on the Enterprise plan with unlimited requests and priority support.';
+                            }
                         } else {
                             accountPlan.innerHTML = '<span class="status-badge">Free</span>';
-                            upgradeCard.style.display = 'flex';
-                            downgradeCard.style.display = 'none';
+                            
+                            // Show upgrade plans, hide current plan card
+                            billingPlans.style.display = 'grid';
+                            currentPlanCard.style.display = 'none';
                         }
 
                         // Reload usage to update limits based on new plan
