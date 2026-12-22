@@ -2662,6 +2662,14 @@
             display: block;
         }
 
+        .billing-tab-content {
+            display: none;
+        }
+
+        .billing-tab-content.active {
+            display: block;
+        }
+
         .first-run-title {
             font-size: 16px;
             font-weight: 600;
@@ -3420,7 +3428,7 @@
                                 <div class="keys-tab" id="billingTabLifetime" onclick="switchBillingTab('lifetime')">Lifetime</div>
                             </div>
 
-                            <div class="keys-tab-content active" id="billingContentMonthly">
+                            <div class="billing-tab-content active" id="billingContentMonthly">
                                 <div class="upgrade-badge">Recommended</div>
                                 <div class="upgrade-title">Pro Plan</div>
                                 <div class="upgrade-price">£0.99<span class="upgrade-period">/month</span></div>
@@ -3443,7 +3451,7 @@
                                 </button>
                             </div>
 
-                            <div class="keys-tab-content" id="billingContentLifetime">
+                            <div class="billing-tab-content" id="billingContentLifetime">
                                 <div class="upgrade-title">Pro Plan - Lifetime</div>
                                 <div class="upgrade-price">£49.99<span class="upgrade-period"> one-time</span></div>
                                 <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; text-align: center;">
