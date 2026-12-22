@@ -6065,8 +6065,12 @@ print(response.json())`;
                 
                 // Clean URL
                 window.history.replaceState({}, '', '/app');
-                loadAccountInfo();
-                loadNotifications();
+                
+                // Only load account info and notifications if user is authenticated
+                if (cachedUser) {
+                    loadAccountInfo();
+                    loadNotifications();
+                }
             } else if (upgradeStatus === 'cancelled') {
                 // User cancelled checkout
                 // Hide loading screen
@@ -6088,8 +6092,8 @@ print(response.json())`;
             }
         }
 
-        // Call this on page load
-        checkStripeReturn();
+        // Call this on page load (after user is authenticated)
+        // checkStripeReturn() is called in init() after cachedUser is set
 
         async function confirmUpgrade() {
             const submitBtn = document.getElementById('stripeSubmitBtn');
@@ -6497,6 +6501,9 @@ print(response.json())`;
 
                 cachedUser = session.user;
                 document.getElementById('userEmail').textContent = session.user.email;
+
+                // Check if user just returned from Stripe Checkout
+                checkStripeReturn();
 
                 // Try to load API keys to check database health with user context
                 const { data: keys, error } = await SupabaseClient
