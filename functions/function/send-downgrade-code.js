@@ -45,7 +45,9 @@ export async function onRequestPost(context) {
     let email = null;
     if (authResponse.ok) {
       const userData = await authResponse.json();
-      email = userData.user.email;
+      if (userData && userData.user && userData.user.email) {
+        email = userData.user.email;
+      }
     }
 
     // Send email with confirmation code
