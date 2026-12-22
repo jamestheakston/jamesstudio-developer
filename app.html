@@ -5573,6 +5573,25 @@ print(response.json())`;
                     const createdDate = new Date(cachedUser.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
                     document.getElementById('accountCreated').textContent = createdDate;
 
+                    // Get user profile data
+                    const { data: { user } } = await SupabaseClient.auth.getUser();
+                    const fullName = user?.user_metadata?.full_name || '';
+                    const avatarUrl = user?.user_metadata?.avatar_url || '';
+
+                    // Add full name row if available
+                    const accountEmailRow = document.getElementById('accountEmail').parentElement;
+                    if (fullName && !document.getElementById('accountName')) {
+                        const nameRow = document.createElement('div');
+                        nameRow.className = 'account-row';
+                        nameRow.innerHTML = `
+                            <div class="account-label">Name</div>
+                            <div class="account-value" id="accountName">${fullName}</div>
+                        `;
+                        accountEmailRow.parentNode.insertBefore(nameRow, accountEmailRow);
+                    } else if (document.getElementById('accountName')) {
+                        document.getElementById('accountName').textContent = fullName;
+                    }
+
                     // Check if GitHub is linked
                     const { data: { identities } } = await SupabaseClient.auth.getUserIdentities();
                     const githubIdentity = identities?.find(i => i.provider === 'github');
