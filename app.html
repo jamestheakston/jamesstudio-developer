@@ -9380,5 +9380,185 @@ print(response.json())`;
             });
         });
     </script>
+    <script>
+// Usage Invoice add-on. Include after the dashboard's main <script>.
+(() => {
+document.head.insertAdjacentHTML('beforeend', `<style>
+        .invoice-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+        .invoice-row:last-child { border-bottom: none; }
+        .invoice-row small { display: block; color: var(--muted); }
+        .invoice-modal { max-width: 720px; max-height: 90vh; display: flex; flex-direction: column; padding: 20px; }
+        #invoicePages { overflow-y: auto; min-height: 120px; margin-bottom: 16px; }
+        #invoicePages canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); margin-bottom: 12px; }
+</style>`);
+document.querySelector('.main-content').insertAdjacentHTML('beforeend',
+    `<div class="section" id="section-invoices">
+                    <div class="section-header">
+                        <h1 class="section-title">Usage Invoice</h1>
+                        <button class="generate-btn" id="generateInvoiceBtn">Generate invoice</button>
+                    </div>
+                    <p style="color: var(--muted); margin-bottom: 24px;">A new invoice appears after each month ends. Generate one any time for this month so far.</p>
+                    <div class="keys-list" id="invoiceList"></div>
+                </div>`);
+document.body.insertAdjacentHTML('beforeend', `    <div class="modal-overlay" id="invoiceModal">
+        <div class="modal invoice-modal" role="dialog" aria-label="Invoice preview">
+            <div id="invoicePages"></div>
+            <div class="modal-actions">
+                <button class="modal-btn" id="invoiceCloseBtn">Close</button>
+                <button class="modal-btn modal-btn-primary" id="invoiceDownloadBtn">Download</button>
+            </div>
+        </div>
+    </div>
+`);
+
+// Sidebar buttons (desktop and mobile), under Advanced
+['olderVersionsBtn', 'mobileOlderVersionsBtn'].forEach(id => {
+    const item = document.createElement('div');
+    item.className = 'sidebar-item';
+    item.textContent = 'Usage Invoice';
+    if (id === 'olderVersionsBtn') item.dataset.section = 'invoices';
+    item.onclick = () => { navigateToSection('invoices'); closeMobileSidebar(); };
+    document.getElementById(id).before(item);
+});
+
+const originalNavigate = navigateToSection;
+window.navigateToSection = id => {
+    originalNavigate(id);
+    if (id === 'invoices') loadInvoices();
+};
+        // Usage invoices: built in the browser from api_usage
+        const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+        const INVOICE_PLANS = {
+            free: ['Free', '£0.00', '10,000 per month'],
+            hobbyist: ['Hobbyist', '£2.99 per month', '25,000 per month'],
+            pro: ['Pro', '£0.99 per month', '50,000 per month'],
+            lifetime: ['Pro Lifetime', '£49.99 one-time', '50,000 per month'],
+            enterprise: ['Enterprise', '£115.99 per year', '100,000 per day']
+        };
+        let currentInvoice = null; // this month's, once generated
+
+        async function getUser() {
+            if (!cachedUser) {
+                const { data: { session } } = await SupabaseClient.auth.getSession();
+                cachedUser = session?.user;
+            }
+            return cachedUser;
+        }
+
+        const monthName = d => d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+
+        async function buildInvoice(month) {
+            const { data: { session } } = await SupabaseClient.auth.getSession();
+            const id = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
+            const res = await fetch(`/function/invoice?month=${id}`, {
+                headers: { Authorization: `Bearer ${session.access_token}` }
+            });
+            if (!res.ok) throw new Error(await res.text());
+            const bytes = await res.arrayBuffer();
+            const name = `usage-invoice-${id}.pdf`;
+            const doc = {
+                output: () => bytes.slice(0),
+                save: () => {
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+                    a.download = name;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                }
+            };
+            return { doc, name };
+        }
+
+        async function loadInvoices() {
+            const list = document.getElementById('invoiceList');
+            const user = await getUser();
+            if (!user) return;
+            const now = new Date();
+            const created = new Date(user.created_at);
+            const first = new Date(created.getFullYear(), created.getMonth(), 1);
+            const months = [];
+            for (let m = new Date(now.getFullYear(), now.getMonth() - 1, 1); m >= first; m.setMonth(m.getMonth() - 1)) {
+                months.push(new Date(m));
+            }
+            if (currentInvoice) months.unshift(new Date(now.getFullYear(), now.getMonth(), 1));
+
+            list.innerHTML = months.length ? '' : '<div class="empty-state">Your first monthly invoice appears when this month ends.</div>';
+            months.forEach(month => {
+                const isCurrent = month.getMonth() === now.getMonth() && month.getFullYear() === now.getFullYear();
+                const row = document.createElement('div');
+                row.className = 'invoice-row';
+                row.innerHTML = `<div><strong>${monthName(month)}</strong><small>${isCurrent ? 'Generated by you, month to date' : 'Monthly invoice'}</small></div>
+                    <div class="key-actions"><button class="key-action-btn">View</button><button class="key-action-btn">Download</button></div>`;
+                const [view, download] = row.querySelectorAll('button');
+                const run = async (btn, action) => {
+                    btn.disabled = true;
+                    try {
+                        const invoice = isCurrent ? currentInvoice : await buildInvoice(month);
+                        await action(invoice);
+                    } catch (error) {
+                        console.error('Invoice error:', error);
+                        showModal('Invoice unavailable', 'The invoice could not be opened. Check your connection and try again.');
+                    } finally {
+                        btn.disabled = false;
+                    }
+                };
+                view.onclick = () => run(view, viewInvoice);
+                download.onclick = () => run(download, ({ doc, name }) => doc.save(name));
+                list.appendChild(row);
+            });
+        }
+
+        let viewRequest = 0;
+
+        async function viewInvoice({ doc, name }) {
+            const request = ++viewRequest;
+            const pages = document.getElementById('invoicePages');
+            pages.textContent = 'Loading preview...';
+            document.getElementById('invoiceDownloadBtn').onclick = () => doc.save(name);
+            document.getElementById('invoiceModal').classList.add('active');
+
+            const pdfjs = await import(PDFJS + 'pdf.min.mjs');
+            pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+            const pdf = await pdfjs.getDocument({ data: doc.output('arraybuffer') }).promise;
+            if (request !== viewRequest) return;
+            pages.textContent = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 2 });
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                if (request !== viewRequest) return;
+                pages.appendChild(canvas);
+            }
+        }
+
+        function hideInvoice() {
+            viewRequest++;
+            document.getElementById('invoiceModal').classList.remove('active');
+        }
+        document.getElementById('invoiceCloseBtn').onclick = hideInvoice;
+        document.getElementById('invoiceModal').onclick = e => { if (e.target.id === 'invoiceModal') hideInvoice(); };
+
+        document.getElementById('generateInvoiceBtn').onclick = async e => {
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            btn.textContent = 'Generating...';
+            try {
+                const now = new Date();
+                currentInvoice = await buildInvoice(new Date(now.getFullYear(), now.getMonth(), 1));
+                await loadInvoices();
+                showToast('Invoice generated', 'Select View or Download.');
+            } catch (error) {
+                console.error('Invoice error:', error);
+                showModal('Invoice not generated', 'Your usage could not be loaded. Check your connection and try again.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Generate invoice';
+            }
+        };
+})();
+    </script>
 </body>
 </html>
