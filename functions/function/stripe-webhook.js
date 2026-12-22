@@ -55,7 +55,16 @@ export async function onRequestPost(context) {
           saleText: 'as part of our Long Distance Sale until May 2027, after which it will revert to £3.99/month'
         };
 
-        if (planType === 'lifetime') {
+        if (planType === 'hobbyist') {
+          plan = 'hobbyist';
+          planDetails = {
+            name: 'Hobbyist Plan',
+            requests: '25,000',
+            layover: '1,000',
+            price: '£2.99/month',
+            saleText: 'Perfect for side projects and personal tools'
+          };
+        } else if (planType === 'lifetime') {
           plan = 'lifetime';
           planDetails = {
             name: 'Pro Plan - Lifetime',
@@ -68,8 +77,8 @@ export async function onRequestPost(context) {
           plan = 'enterprise';
           planDetails = {
             name: 'Enterprise Plan',
-            requests: 'Unlimited',
-            layover: 'Unlimited',
+            requests: '100,000/day',
+            layover: '0',
             price: '£115.99/year',
             saleText: ''
           };
@@ -178,11 +187,19 @@ export async function onRequestPost(context) {
         const prefs = await prefsResponse.json();
         if (prefs && prefs[0]) {
           plan = prefs[0].plan;
-          if (plan === 'enterprise') {
+          if (plan === 'hobbyist') {
+            planDetails = {
+              name: 'Hobbyist Plan',
+              requests: '25,000',
+              layover: '1,000',
+              price: '£2.99/month',
+              saleText: 'Perfect for side projects and personal tools'
+            };
+          } else if (plan === 'enterprise') {
             planDetails = {
               name: 'Enterprise Plan',
-              requests: 'Unlimited',
-              layover: 'Unlimited',
+              requests: '100,000/day',
+              layover: '0',
               price: '£115.99/year',
               saleText: ''
             };
@@ -337,7 +354,10 @@ export async function onRequestPost(context) {
         const prefs = await prefsResponse.json();
         if (prefs && prefs[0]) {
           plan = prefs[0].plan;
-          if (plan === 'enterprise') {
+          if (plan === 'hobbyist') {
+            planName = 'Hobbyist Plan';
+            description = 'Hobbyist Plan - Monthly Subscription';
+          } else if (plan === 'enterprise') {
             planName = 'Enterprise Plan';
             description = 'Enterprise Plan - Yearly Subscription';
           }

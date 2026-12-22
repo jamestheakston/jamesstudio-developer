@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     auto_block_at_limit BOOLEAN DEFAULT false,
-    plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro', 'lifetime', 'enterprise')),
+    plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'hobbyist', 'pro', 'lifetime', 'enterprise')),
     stripe_customer_id TEXT,
     stripe_subscription_id TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -160,11 +160,11 @@ BEGIN
     END IF;
 END $$;
 
--- Update plan check constraint to include lifetime and enterprise
+-- Update plan check constraint to include hobbyist, lifetime and enterprise
 DO $$
 BEGIN
     ALTER TABLE public.user_preferences DROP CONSTRAINT IF EXISTS user_preferences_plan_check;
-    ALTER TABLE public.user_preferences ADD CONSTRAINT user_preferences_plan_check CHECK (plan IN ('free', 'pro', 'lifetime', 'enterprise'));
+    ALTER TABLE public.user_preferences ADD CONSTRAINT user_preferences_plan_check CHECK (plan IN ('free', 'hobbyist', 'pro', 'lifetime', 'enterprise'));
 EXCEPTION
     WHEN OTHERS THEN
         NULL;

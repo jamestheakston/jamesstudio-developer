@@ -18,7 +18,7 @@ export async function onRequestPost(context) {
     }
 
     // Validate plan
-    const validPlans = ['free', 'pro', 'lifetime', 'enterprise'];
+    const validPlans = ['free', 'hobbyist', 'pro', 'lifetime', 'enterprise'];
     if (!validPlans.includes(plan)) {
       return new Response(
         JSON.stringify({ error: 'Invalid plan' }),

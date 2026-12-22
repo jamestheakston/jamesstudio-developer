@@ -3503,6 +3503,30 @@
                             </div>
                         </div>
 
+                        <!-- Hobbyist Plan -->
+                        <div class="upgrade-card" id="hobbyistCard">
+                            <div class="upgrade-badge" style="background: var(--bg-soft); color: var(--fg);">Hobbyist</div>
+                            <div class="upgrade-title">Hobbyist Plan</div>
+                            <div class="upgrade-price">£2.99<span class="upgrade-period">/month</span></div>
+                            <div class="upgrade-features">
+                                <div class="upgrade-feature">
+                                    <i data-lucide="check" class="feature-icon"></i>
+                                    <span>25,000 requests per month</span>
+                                </div>
+                                <div class="upgrade-feature">
+                                    <i data-lucide="check" class="feature-icon"></i>
+                                    <span>1,000 layover requests</span>
+                                </div>
+                                <div class="upgrade-feature">
+                                    <i data-lucide="check" class="feature-icon"></i>
+                                    <span>Perfect for side projects</span>
+                                </div>
+                            </div>
+                            <button class="upgrade-btn" onclick="showHobbyistUpgradeModal()">
+                                Upgrade to Hobbyist
+                            </button>
+                        </div>
+
                         <!-- Enterprise Plan -->
                         <div class="upgrade-card" style="border-color: var(--accent);" id="enterpriseCard">
                             <div class="upgrade-badge" style="background: var(--accent);">Enterprise</div>
@@ -3959,6 +3983,125 @@
                     <button class="modal-btn modal-btn-primary" id="lifetimeStripeSubmitBtn" onclick="confirmLifetimeUpgrade()">
                         <span id="lifetimeStripeSubmitText">Continue to Stripe Checkout</span>
                         <span id="lifetimeStripeSubmitSpinner" style="display: none;"><i data-lucide="loader-2" class="spinner"></i></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hobbyist Upgrade Modal -->
+    <div class="modal-overlay" id="hobbyistUpgradeModal">
+        <div class="modal auto-purchase-modal">
+            <div class="step-indicator">
+                <div class="step-indicator-item active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-label">Plan</div>
+                </div>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-label">Terms</div>
+                </div>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-label">Confirm</div>
+                </div>
+            </div>
+
+            <!-- Step 1: Plan Details -->
+            <div class="step-content active" data-step="1">
+                <div class="modal-title">Upgrade to Hobbyist Plan</div>
+                <div class="modal-message">Perfect for side projects and personal tools.</div>
+
+                <div class="upgrade-summary">
+                    <div class="summary-row">
+                        <span class="summary-label">Plan:</span>
+                        <span class="summary-value">Hobbyist</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Price:</span>
+                        <span class="summary-value">£2.99/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Requests:</span>
+                        <span class="summary-value">25,000/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Layover:</span>
+                        <span class="summary-value">1,000</span>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="hideHobbyistUpgradeModal()">Cancel</button>
+                    <button class="modal-btn modal-btn-primary" onclick="nextHobbyistUpgradeStep(2)">Continue</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Terms -->
+            <div class="step-content" data-step="2">
+                <div class="modal-title">Terms & Conditions</div>
+                <div class="modal-message">Please review and accept the terms to continue.</div>
+
+                <div class="upgrade-terms-content">
+                    <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment & Subscription Terms</h4>
+                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
+                        <li style="margin-bottom: 8px;">Your subscription will be charged £2.99/month starting immediately</li>
+                        <li style="margin-bottom: 8px;">Payments are processed securely through Stripe</li>
+                        <li style="margin-bottom: 8px;">Your card will be charged automatically each month on the same date</li>
+                        <li style="margin-bottom: 8px;">You can cancel your subscription anytime from your Account settings</li>
+                        <li style="margin-bottom: 8px;">Upon cancellation, you will lose Hobbyist benefits immediately.</li>
+                        <li style="margin-bottom: 8px;">No refunds for partial months - you pay for the full billing period</li>
+                        <li style="margin-bottom: 8px;">Your payment details are stored securely by Stripe, not by James Studio</li>
+                        <li style="margin-bottom: 0;">You will receive email receipts for each successful payment</li>
+                    </ul>
+                </div>
+
+                <div id="hobbyistUpgradeModalError" class="upgrade-modal-error" style="display: none;"></div>
+
+                <div class="upgrade-terms">
+                    <label class="terms-checkbox">
+                        <input type="checkbox" id="hobbyistTermsCheckbox">
+                        <span>I have read and agree to the payment terms above and the <a href="https://jamesstudio.uk/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://jamesstudio.uk/privacy" target="_blank" rel="noopener">Privacy Policy</a></span>
+                    </label>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="nextHobbyistUpgradeStep(1)">Back</button>
+                    <button class="modal-btn modal-btn-primary" id="hobbyistStep2ContinueBtn" onclick="nextHobbyistUpgradeStep(3)" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Confirm -->
+            <div class="step-content" data-step="3">
+                <div class="modal-title">Confirm Upgrade</div>
+                <div class="modal-message">Complete your payment securely through Stripe.</div>
+
+                <div class="upgrade-summary">
+                    <div class="summary-row">
+                        <span class="summary-label">Plan:</span>
+                        <span class="summary-value">Hobbyist</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Price:</span>
+                        <span class="summary-value">£2.99/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Requests:</span>
+                        <span class="summary-value">25,000/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Layover:</span>
+                        <span class="summary-value">1,000</span>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="nextHobbyistUpgradeStep(2)">Back</button>
+                    <button class="modal-btn modal-btn-primary" id="hobbyistStripeSubmitBtn" onclick="confirmHobbyistUpgrade()">
+                        <span id="hobbyistStripeSubmitText">Continue to Stripe Checkout</span>
+                        <span id="hobbyistStripeSubmitSpinner" style="display: none;"><i data-lucide="loader-2" class="spinner"></i></span>
                     </button>
                 </div>
             </div>
@@ -4656,7 +4799,10 @@
                 const plan = prefs?.plan || 'free';
                 let limit, layoverLimit;
 
-                if (plan === 'pro' || plan === 'lifetime') {
+                if (plan === 'hobbyist') {
+                    limit = 25000;
+                    layoverLimit = 1000;
+                } else if (plan === 'pro' || plan === 'lifetime') {
                     limit = 50000;
                     layoverLimit = 5000;
                 } else if (plan === 'enterprise') {
@@ -5657,6 +5803,13 @@ print(response.json())`;
                             autoBlockToggle.checked = prefs.auto_block_at_limit || false;
                             autoBlockToggle.disabled = false;
                             enterpriseLimitNote.style.display = 'none';
+                        } else if (plan === 'hobbyist') {
+                            autoBlockLabel.textContent = 'Auto-block at 25,000';
+                            autoBlockDesc.textContent = 'Block API requests at 25,000 instead of allowing layover usage';
+                            autoBlockRow.style.display = 'flex';
+                            autoBlockToggle.checked = prefs.auto_block_at_limit || false;
+                            autoBlockToggle.disabled = false;
+                            enterpriseLimitNote.style.display = 'none';
                         } else if (plan === 'pro' || plan === 'lifetime') {
                             autoBlockLabel.textContent = 'Auto-block at 50,000';
                             autoBlockDesc.textContent = 'Block API requests at 50,000 instead of allowing layover usage';
@@ -5675,13 +5828,19 @@ print(response.json())`;
                         const billingPlans = document.getElementById('billingPlans');
                         const currentPlanCard = document.getElementById('currentPlanCard');
                         const enterpriseCard = document.getElementById('enterpriseCard');
+                        const hobbyistCard = document.getElementById('hobbyistCard');
 
-                        if (plan === 'pro' || plan === 'lifetime' || plan === 'enterprise') {
+                        if (plan === 'hobbyist' || plan === 'pro' || plan === 'lifetime' || plan === 'enterprise') {
                             accountPlan.innerHTML = `<span class="status-badge" style="background: var(--accent-tint); color: var(--accent-ink);">${plan.charAt(0).toUpperCase() + plan.slice(1)}</span>`;
                             
                             // Hide upgrade plans, show current plan card
                             billingPlans.style.display = 'none';
                             currentPlanCard.style.display = 'block';
+
+                            // Hide hobbyist card when on paid plan
+                            if (hobbyistCard) {
+                                hobbyistCard.style.display = 'none';
+                            }
 
                             // Update current plan card details
                             const planName = document.getElementById('currentPlanName');
@@ -5691,7 +5850,13 @@ print(response.json())`;
                             const planPrice = document.getElementById('currentPlanPrice');
                             const planDescription = document.getElementById('currentPlanDescription');
 
-                            if (plan === 'pro') {
+                            if (plan === 'hobbyist') {
+                                planName.textContent = 'Hobbyist Plan';
+                                planRequests.textContent = '25,000';
+                                planLayover.textContent = '1,000';
+                                planPrice.textContent = '£2.99/month';
+                                planDescription.textContent = 'You are on the Hobbyist plan, perfect for side projects and personal tools.';
+                            } else if (plan === 'pro') {
                                 planName.textContent = 'Pro Plan';
                                 planRequests.textContent = '50,000';
                                 planLayover.textContent = '5,000';
@@ -5716,6 +5881,11 @@ print(response.json())`;
                             // Show upgrade plans, hide current plan card
                             billingPlans.style.display = 'grid';
                             currentPlanCard.style.display = 'none';
+
+                            // Show hobbyist card when on free plan
+                            if (hobbyistCard) {
+                                hobbyistCard.style.display = 'block';
+                            }
                         }
 
                         // Reload usage to update limits based on new plan
@@ -5981,6 +6151,148 @@ print(response.json())`;
             }
         }
 
+        // Hobbyist upgrade modal functions
+        let hobbyistUpgradeCurrentStep = 1;
+
+        function showHobbyistUpgradeModal() {
+            hobbyistUpgradeCurrentStep = 1;
+            const modal = document.getElementById('hobbyistUpgradeModal');
+            if (modal) {
+                modal.classList.add('active');
+            }
+            document.getElementById('hobbyistUpgradeModalError').style.display = 'none';
+            const termsCheckbox = document.getElementById('hobbyistTermsCheckbox');
+            if (termsCheckbox) {
+                termsCheckbox.checked = false;
+            }
+            const continueBtn = document.getElementById('hobbyistStep2ContinueBtn');
+            if (continueBtn) {
+                continueBtn.disabled = true;
+            }
+            // Reset button state
+            const submitBtn = document.getElementById('hobbyistStripeSubmitBtn');
+            const submitText = document.getElementById('hobbyistStripeSubmitText');
+            const submitSpinner = document.getElementById('hobbyistStripeSubmitSpinner');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+            }
+            if (submitText) {
+                submitText.style.display = 'inline-block';
+            }
+            if (submitSpinner) {
+                submitSpinner.style.display = 'none';
+            }
+            updateHobbyistUpgradeSteps();
+            lucide.createIcons();
+        }
+
+        function hideHobbyistUpgradeModal() {
+            const modal = document.getElementById('hobbyistUpgradeModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
+            hobbyistUpgradeCurrentStep = 1;
+        }
+
+        function updateHobbyistUpgradeSteps() {
+            const steps = document.querySelectorAll('#hobbyistUpgradeModal .step-indicator-item');
+            steps.forEach((step, index) => {
+                const stepNum = index + 1;
+                step.classList.remove('active', 'completed');
+                if (stepNum < hobbyistUpgradeCurrentStep) {
+                    step.classList.add('completed');
+                } else if (stepNum === hobbyistUpgradeCurrentStep) {
+                    step.classList.add('active');
+                }
+            });
+
+            const contents = document.querySelectorAll('#hobbyistUpgradeModal .step-content');
+            contents.forEach((content, index) => {
+                const stepNum = index + 1;
+                if (stepNum === hobbyistUpgradeCurrentStep) {
+                    content.classList.add('active');
+                } else {
+                    content.classList.remove('active');
+                }
+            });
+        }
+
+        function nextHobbyistUpgradeStep(step) {
+            if (hobbyistUpgradeCurrentStep === 2 && step === 3) {
+                const termsCheckbox = document.getElementById('hobbyistTermsCheckbox');
+                const errorDiv = document.getElementById('hobbyistUpgradeModalError');
+
+                if (!termsCheckbox.checked) {
+                    errorDiv.innerHTML = '<i data-lucide="alert-circle"></i> Please accept the payment terms, Terms of Service, and Privacy Policy.';
+                    errorDiv.style.display = 'flex';
+                    lucide.createIcons();
+                    return;
+                }
+                errorDiv.style.display = 'none';
+            }
+
+            hobbyistUpgradeCurrentStep = step;
+            updateHobbyistUpgradeSteps();
+            lucide.createIcons();
+        }
+
+        async function confirmHobbyistUpgrade() {
+            const submitBtn = document.getElementById('hobbyistStripeSubmitBtn');
+            const submitText = document.getElementById('hobbyistStripeSubmitText');
+            const submitSpinner = document.getElementById('hobbyistStripeSubmitSpinner');
+
+            try {
+                submitBtn.disabled = true;
+                submitText.style.display = 'none';
+                submitSpinner.style.display = 'inline-block';
+
+                const response = await fetch('/function/create-checkout-session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: cachedUser.id,
+                        email: cachedUser.email,
+                        plan_type: 'hobbyist'
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to create checkout session');
+                }
+
+                const data = await response.json();
+                if (data.url) {
+                    window.location.href = data.url;
+                } else {
+                    throw new Error('No checkout URL returned');
+                }
+            } catch (error) {
+                console.error('Error creating checkout session:', error);
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
+                showModal('Error', 'Failed to create checkout session. Please try again.');
+            }
+        }
+
+        // Hobbyist terms checkbox listener
+        document.getElementById('hobbyistTermsCheckbox').addEventListener('change', (e) => {
+            const continueBtn = document.getElementById('hobbyistStep2ContinueBtn');
+            if (continueBtn) {
+                continueBtn.disabled = !e.target.checked;
+            }
+        });
+
+        // Close hobbyist upgrade modal when clicking overlay
+        document.getElementById('hobbyistUpgradeModal').addEventListener('click', (e) => {
+            if (e.target.id === 'hobbyistUpgradeModal') {
+                hideHobbyistUpgradeModal();
+            }
+        });
+
         // Enterprise upgrade modal functions
         let enterpriseUpgradeCurrentStep = 1;
 
@@ -6211,7 +6523,15 @@ print(response.json())`;
             const warningEl = document.getElementById('downgradeWarning');
             const warningTextEl = document.getElementById('downgradeWarningText');
 
-            if (plan === 'pro') {
+            if (plan === 'hobbyist') {
+                currentPlanEl.textContent = 'Hobbyist';
+                if (hasSubscription) {
+                    warningEl.style.display = 'flex';
+                    warningTextEl.textContent = 'Your Stripe subscription will be cancelled and you will lose access to Hobbyist features immediately.';
+                } else {
+                    warningEl.style.display = 'none';
+                }
+            } else if (plan === 'pro') {
                 currentPlanEl.textContent = 'Pro Monthly';
                 if (hasSubscription) {
                     warningEl.style.display = 'flex';
@@ -6303,7 +6623,7 @@ print(response.json())`;
             const sessionId = urlParams.get('session_id');
             const upgradeStatus = urlParams.get('upgrade');
 
-            if (sessionId && (upgradeStatus === 'success' || upgradeStatus === 'lifetime_success' || upgradeStatus === 'enterprise_success')) {
+            if (sessionId && (upgradeStatus === 'success' || upgradeStatus === 'lifetime_success' || upgradeStatus === 'enterprise_success' || upgradeStatus === 'hobbyist_success')) {
                 // User returned from successful checkout
                 // Hide loading screen
                 const loadingScreen = document.getElementById('loadingScreen');
@@ -6315,6 +6635,7 @@ print(response.json())`;
                 hideUpgradeModal();
                 hideLifetimeUpgradeModal();
                 hideEnterpriseUpgradeModal();
+                hideHobbyistUpgradeModal();
                 
                 // Determine plan type from URL
                 let plan = 'pro';
@@ -6322,6 +6643,8 @@ print(response.json())`;
                     plan = 'lifetime';
                 } else if (upgradeStatus === 'enterprise_success') {
                     plan = 'enterprise';
+                } else if (upgradeStatus === 'hobbyist_success') {
+                    plan = 'hobbyist';
                 }
 
                 // Fallback: Update plan immediately via backend if webhook didn't work
