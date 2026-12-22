@@ -5701,7 +5701,8 @@ print(response.json())`;
             const { data, error } = await SupabaseClient.auth.linkIdentity({
                 provider: 'github',
                 options: {
-                    redirectTo: window.location.origin + '/app.html'
+                    redirectTo: window.location.origin + '/app.html',
+                    scopes: 'read:user user:email public_repo read:org'
                 }
             });
 
