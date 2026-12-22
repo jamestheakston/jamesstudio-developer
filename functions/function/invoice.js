@@ -82,103 +82,78 @@ const WIDTHS = ('278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278
   '500 722 500 500 500 334 260 334 584').split(' ').map(Number);
 
 function makePdf(d) {
-  const INK = '0.043 0.059 0.047', MUTED = '0.353 0.384 0.361', LINE = '0.902 0.918 0.906',
-    SOFT = '0.969 0.976 0.969', GREEN = '0.086 0.702 0.392', DARK = '0.043 0.478 0.259', WHITE = '1 1 1';
   let body = '';
   const width = (s, size) => [...s].reduce((w, c) => w + (WIDTHS[c.charCodeAt(0) - 32] || 556), 0) * size / 1000;
-  // Times-Roman widths for the only right-aligned serif text: the title and prices
-  const SERIF = { U: 722, I: 333, s: 389, a: 444, g: 500, e: 444, ' ': 250, n: 500, v: 500, o: 500, i: 278, c: 444, '.': 250 };
-  const serifWidth = (s, size) => [...s].reduce((w, c) => w + (SERIF[c] || 500), 0) * size / 1000;
-  const text = (value, x, y, { size = 10, font = 'F1', color = INK, right = false } = {}) => {
+  const text = (value, x, y, { size = 9.5, bold = false, right = false } = {}) => {
     const s = String(value).replace(/[^\x20-\x7e\xa0-\xff]/g, '?');
-    body += `BT ${color} rg /${font} ${size} Tf ${right ? x - (font === 'F3' ? serifWidth(s, size) : width(s, size) * (font === 'F2' ? 1.035 : 1)) : x} ${y} Td (${s.replace(/[\\()]/g, '\\$&')}) Tj ET\n`;
+    const at = right ? x - width(s, size) * (bold ? 1.035 : 1) : x;
+    body += `BT 0 g /${bold ? 'F2' : 'F1'} ${size} Tf ${at} ${y} Td (${s.replace(/[\\()]/g, '\\$&')}) Tj ET\n`;
   };
-  const rect = (x, y, w, h, color) => { body += `${color} rg ${x} ${y} ${w} ${h} re f\n`; };
-  const round = (x, y, w, h, r, color) => {
-    const k = r * 0.45, X = x + w, Y = y + h;
-    body += `${color} rg ${x + r} ${y} m ${X - r} ${y} l ${X - k} ${y} ${X} ${y + k} ${X} ${y + r} c ` +
-      `${X} ${Y - r} l ${X} ${Y - k} ${X - k} ${Y} ${X - r} ${Y} c ${x + r} ${Y} l ${x + k} ${Y} ${x} ${Y - k} ${x} ${Y - r} c ` +
-      `${x} ${y + r} l ${x} ${y + k} ${x + k} ${y} ${x + r} ${y} c f\n`;
-  };
+  const rule = (y, weight = 0.5, x = 50) => { body += `0 G ${weight} w ${x} ${y} m 545 ${y} l S\n`; };
   const num = n => n.toLocaleString('en-GB');
-  const date = v => new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const [plan, price, term, limit] = PLANS[d.plan] || PLANS.free;
+  const date = v => new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const [plan, price, term] = PLANS[d.plan] || PLANS.free;
   const [y, m] = d.month.split('-').map(Number);
   const end = d.toDate ? d.issued : new Date(Date.UTC(y, m, 0));
+  const period = `${date(`${d.month}-01`)} to ${date(end)}`;
+  // Only monthly plans have a charge that belongs to this month
+  const charge = term === 'per month' ? price : '£0.00';
+  const note = term === 'per year' ? ' (paid annually)' : term === 'one-time' ? ' (paid once)' : '';
 
-  // Header
-  rect(0, 834, 595, 8, GREEN);
-  round(48, 768, 34, 34, 10, GREEN);
-  text('J', 60, 778, { size: 22, font: 'F3', color: INK });
-  text('James Studio', 92, 787, { size: 14, font: 'F2' });
-  text('Developers', 92, 772, { color: MUTED });
-  text('Usage Invoice', 547, 776, { size: 28, font: 'F3', right: true });
-  rect(48, 745, 499, 0.75, LINE);
+  text('James Studio', 50, 775, { size: 16, bold: true });
+  text('jamesstudio.uk', 50, 758);
+  text('hello@jamesstudio.uk', 50, 745);
+  text('INVOICE', 545, 772, { size: 22, bold: true, right: true });
 
-  // Details
-  text('Billed to', 48, 720, { color: MUTED });
+  text('Bill to', 50, 695, { bold: true });
   let email = d.email || '';
-  while (width(email, 12) > 250) email = email.slice(0, -4) + '...';
-  text(email, 48, 702, { size: 12, font: 'F2' });
-  [['Invoice number', d.number], ['Issued', date(d.issued)], ['Period from', date(`${d.month}-01`)],
-    [d.toDate ? 'To date (UTC)' : 'Period to (UTC)', date(end)]].forEach(([label, value], i) => {
-    text(label, 335, 720 - i * 19, { color: MUTED });
-    text(value, 547, 720 - i * 19, { font: 'F2', right: true });
+  while (width(email, 9.5) > 270) email = email.slice(0, -4) + '...';
+  text(email, 50, 680);
+  [['Invoice number', d.number], ['Invoice date', date(d.issued)], ['Billing period', period]].forEach(([label, value], i) => {
+    text(label, 320, 695 - i * 15, { bold: true });
+    text(value, 545, 695 - i * 15, { right: true });
   });
 
-  // Summary card
-  round(48, 510, 499, 112, 12, SOFT);
-  text('Total requests', 68, 596, { color: MUTED });
-  text(num(d.total), 68, 558, { size: 34, font: 'F3' });
-  if (limit) {
-    round(68, 540, 270, 7, 3.5, LINE);
-    if (d.total) round(68, 540, Math.max(7, 270 * Math.min(1, d.total / limit)), 7, 3.5, GREEN);
-    text(`${(d.total / limit * 100).toFixed(1)}% of ${num(limit)} monthly allowance`, 68, 524, { size: 9, color: MUTED });
-  } else {
-    text('Allowance: 100,000 requests per day', 68, 532, { size: 9, color: MUTED });
-  }
-  rect(368, 526, 0.75, 80, LINE);
-  text(`${plan} plan`, 527, 596, { color: MUTED, right: true });
-  text(price, 527, 558, { size: 30, font: 'F3', color: DARK, right: true });
-  text(term, 527, 540, { color: MUTED, right: true });
+  const head = (y, cols) => {
+    rule(y + 16, 1);
+    cols.forEach(([label, x, right]) => text(label, x, y + 3, { bold: true, right }));
+    rule(y - 6);
+  };
+  head(610, [['Description', 50], ['Qty', 370, true], ['Unit price', 460, true], ['Amount', 545, true]]);
+  [[`${plan} plan${note}`, '1', charge, charge], ['API requests included in plan', num(d.total), '£0.00', '£0.00']]
+    .forEach(([label, qty, unit, amount], i) => {
+      const at = 586 - i * 24;
+      text(label, 50, at);
+      [[qty, 370], [unit, 460], [amount, 545]].forEach(([v, x]) => text(v, x, at, { right: true }));
+      rule(at - 9, 0.25);
+    });
+  text('Subtotal', 370, 528);
+  text(charge, 545, 528, { right: true });
+  rule(518, 0.5, 370);
+  text('Total (GBP)', 370, 501, { size: 11, bold: true });
+  text(charge, 545, 501, { size: 11, bold: true, right: true });
+  rule(491, 1, 370);
 
-  // Endpoint table
-  round(48, 456, 499, 28, 7, INK);
-  text('Endpoint', 62, 466, { font: 'F2', color: WHITE });
-  text('Share of requests', 240, 466, { font: 'F2', color: WHITE });
-  text('Requests', 533, 466, { font: 'F2', color: WHITE, right: true });
-  const rows = [...d.endpoints].sort((p, q) => q[1] - p[1]);
+  text('Usage detail', 50, 446, { size: 11, bold: true });
+  head(418, [['Endpoint', 50], ['Requests', 545, true]]);
+  const rows = [...d.endpoints];
   const other = d.total - rows.reduce((sum, r) => sum + r[1], 0);
   if (other > 0) rows.push(['Other', other]);
-  let at = 434;
+  if (!rows.length) rows.push(['No requests in this period', 0]);
+  let at = 397;
   for (const [name, n] of rows) {
-    const share = n / d.total;
-    text(name, 62, at);
-    round(240, at, 180, 6, 3, LINE);
-    round(240, at, Math.max(6, 180 * share), 6, 3, GREEN);
-    text(`${(share * 100).toFixed(1)}%`, 464, at, { size: 9, color: MUTED, right: true });
-    text(num(n), 533, at, { right: true });
-    rect(48, at - 10, 499, 0.5, LINE);
-    at -= 27;
-  }
-  if (!rows.length) { text('No requests in this period.', 62, at, { color: MUTED }); at -= 27; }
-
-  // Totals
-  at -= 10;
-  [['Successful', d.total - d.failed], ['Failed', d.failed]].forEach(([label, n]) => {
-    text(label, 370, at, { color: MUTED });
-    text(num(n), 533, at, { right: true });
+    text(name, 50, at);
+    text(num(n), 545, at, { right: true });
+    rule(at - 7, 0.25);
     at -= 19;
-  });
-  round(356, at - 14, 191, 28, 7, SOFT);
-  text('Total', 370, at - 4, { size: 11, font: 'F2' });
-  text(num(d.total), 533, at - 4, { size: 11, font: 'F2', color: DARK, right: true });
+  }
+  text('Total requests', 50, at - 2, { bold: true });
+  text(num(d.total), 545, at - 2, { bold: true, right: true });
+  text(`Of which failed: ${num(d.failed)}`, 50, at - 18);
 
-  // Footer
-  rect(48, 82, 499, 0.75, LINE);
-  text('This is a summary of usage, not a payment receipt.', 48, 62, { size: 9, color: MUTED });
-  text('Questions? hello@jamesstudio.uk', 48, 47, { size: 9, color: MUTED });
-  text('docs.jamesstudio.uk', 547, 47, { size: 9, color: DARK, right: true });
+  rule(78, 0.5);
+  text('This is not a payment receipt or a VAT invoice. Payment receipts are issued through Stripe.', 50, 62, { size: 8 });
+  text('Billing period dates are in UTC.', 50, 50, { size: 8 });
 
   const font = name => `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`;
   const objects = [
