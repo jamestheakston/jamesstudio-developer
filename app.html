@@ -5741,9 +5741,11 @@ print(response.json())`;
                 window.location.href = data.url;
             } catch (error) {
                 console.error('Checkout session creation error:', error);
-                // Hide modal and show error
-                hideLifetimeUpgradeModal();
-                showToast('Error', error.message, 'alert-circle');
+                // Hide loading and show failure modal
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
+                showModal('Error', error.message || 'Failed to create checkout session. Please try again.');
             }
         }
 
@@ -5865,9 +5867,11 @@ print(response.json())`;
                 window.location.href = data.url;
             } catch (error) {
                 console.error('Checkout session creation error:', error);
-                // Hide modal and show error
-                hideEnterpriseUpgradeModal();
-                showToast('Error', error.message, 'alert-circle');
+                // Hide loading and show failure modal
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
+                showModal('Error', error.message || 'Failed to create checkout session. Please try again.');
             }
         }
 
@@ -6050,8 +6054,8 @@ print(response.json())`;
                 hideLifetimeUpgradeModal();
                 hideEnterpriseUpgradeModal();
                 
-                // Show success modal
-                showModal('Payment Successful', 'Your payment was successful! Your plan is being upgraded. You will receive a confirmation email shortly.');
+                // Show success toast
+                showToast('Payment Successful', 'Your payment was successful! Your plan is being upgraded. You will receive a confirmation email shortly.', 'check-circle');
                 
                 // Clean URL
                 window.history.replaceState({}, '', '/app');
@@ -6110,9 +6114,11 @@ print(response.json())`;
                 window.location.href = data.url;
             } catch (error) {
                 console.error('Checkout error:', error);
-                // Hide modal and reset button state
-                hideUpgradeModal();
-                showToast('Error', error.message || 'Failed to create checkout session. Please try again.', 'alert-circle');
+                // Hide loading and show failure modal
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
+                showModal('Error', error.message || 'Failed to create checkout session. Please try again.');
             }
         }
 
