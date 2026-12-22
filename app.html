@@ -3685,33 +3685,33 @@
 
             <!-- Step 1: Plan Details -->
             <div class="step-content active" data-step="1">
-                <div class="modal-title" id="upgradeStep1Title">Upgrade to Pro Plan</div>
-                <div class="modal-message" id="upgradeStep1Message">Get 50,000 requests per month with 5,000 layover requests for £3.99/month.</div>
+                <div class="modal-title">Upgrade to Pro Plan</div>
+                <div class="modal-message">Get 50,000 requests per month with 5,000 layover requests.</div>
 
                 <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 12px; margin-bottom: 16px; text-align: center;">
-                    <span id="upgradeStep1Banner" style="font-size: 14px; color: var(--accent-ink); font-weight: 600;">🎉 Long Distance Sale: £0.99/month until May 2027</span>
+                    <span style="font-size: 14px; color: var(--accent-ink); font-weight: 600;">🎉 Long Distance Sale: £0.99/month until May 2027</span>
                 </div>
 
                 <div class="upgrade-summary">
                     <div class="summary-row">
                         <span class="summary-label">Plan:</span>
-                        <span class="summary-value" id="upgradeStep1Plan">Pro</span>
+                        <span class="summary-value">Pro</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Price:</span>
-                        <span class="summary-value" id="upgradeStep1Price">£0.99/month <span style="font-size: 11px; color: var(--muted);">(until May 2027)</span></span>
+                        <span class="summary-value">£0.99/month <span style="font-size: 11px; color: var(--muted);">(until May 2027)</span></span>
                     </div>
-                    <div class="summary-row" id="upgradeStep1RegularPriceRow">
+                    <div class="summary-row">
                         <span class="summary-label">Regular Price:</span>
-                        <span class="summary-value" id="upgradeStep1RegularPrice" style="text-decoration: line-through; color: var(--muted);">£3.99/month</span>
+                        <span class="summary-value" style="text-decoration: line-through; color: var(--muted);">£3.99/month</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Requests:</span>
-                        <span class="summary-value" id="upgradeStep1Requests">50,000/month</span>
+                        <span class="summary-value">50,000/month</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Layover:</span>
-                        <span class="summary-value" id="upgradeStep1Layover">5,000</span>
+                        <span class="summary-value">5,000</span>
                     </div>
                 </div>
 
@@ -3728,7 +3728,7 @@
 
                 <div class="upgrade-terms-content">
                     <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment & Subscription Terms</h4>
-                    <ul id="upgradeStep2Terms" style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
+                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
                         <li style="margin-bottom: 8px;">Your subscription will be charged £0.99/month starting immediately (Long Distance Sale until May 2027)</li>
                         <li style="margin-bottom: 8px;">After May 2027, the price will revert to £3.99/month</li>
                         <li style="margin-bottom: 8px;">Payments are processed securely through Stripe</li>
@@ -3758,68 +3758,283 @@
 
             <!-- Step 3: Confirm -->
             <div class="step-content" data-step="3">
-                <div class="modal-title" id="upgradeStep3Title">Confirm Upgrade</div>
+                <div class="modal-title">Confirm Upgrade</div>
                 <div class="modal-message">Complete your payment securely through Stripe.</div>
 
                 <div class="upgrade-summary">
                     <div class="summary-row">
                         <span class="summary-label">Plan:</span>
-                        <span class="summary-value" id="upgradeStep3Plan">Pro</span>
+                        <span class="summary-value">Pro</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Price:</span>
-                        <span class="summary-value" id="upgradeStep3Price">£0.99/month <span style="font-size: 11px; color: var(--muted);">(until May 2027)</span></span>
+                        <span class="summary-value">£0.99/month <span style="font-size: 11px; color: var(--muted);">(until May 2027)</span></span>
                     </div>
-                    <div class="summary-row" id="upgradeStep3RegularPriceRow">
+                    <div class="summary-row">
                         <span class="summary-label">Regular Price:</span>
-                        <span class="summary-value" id="upgradeStep3RegularPrice" style="text-decoration: line-through; color: var(--muted);">£3.99/month</span>
+                        <span class="summary-value" style="text-decoration: line-through; color: var(--muted);">£3.99/month</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Requests:</span>
-                        <span class="summary-value" id="upgradeStep3Requests">50,000/month</span>
+                        <span class="summary-value">50,000/month</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Layover:</span>
-                        <span class="summary-value" id="upgradeStep3Layover">5,000</span>
+                        <span class="summary-value">5,000</span>
                     </div>
-                </div>
-
-                <div style="background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
-                    <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">What's Included</h4>
-                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
-                        <li style="margin-bottom: 8px;">50,000 API requests per month</li>
-                        <li style="margin-bottom: 8px;">5,000 layover requests when you exceed your limit</li>
-                        <li style="margin-bottom: 8px;">Full access to all API endpoints</li>
-                        <li style="margin-bottom: 8px;">Real-time request monitoring via Logs</li>
-                        <li style="margin-bottom: 8px;">Analytics and usage tracking</li>
-                        <li style="margin-bottom: 8px;">API key management with rename and deactivate</li>
-                        <li style="margin-bottom: 8px;">Unlimited API keys</li>
-                        <li style="margin-bottom: 0;">Developer dashboard access</li>
-                    </ul>
-                </div>
-
-                <div style="background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
-                    <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment Details</h4>
-                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
-                        <li style="margin-bottom: 8px;">Secure payment via Stripe</li>
-                        <li style="margin-bottom: 8px;">Monthly recurring billing</li>
-                        <li style="margin-bottom: 8px;">Cancel anytime from Account settings</li>
-                        <li style="margin-bottom: 8px;">Pro benefits end immediately upon cancellation</li>
-                        <li style="margin-bottom: 8px;">No refunds for partial months</li>
-                        <li style="margin-bottom: 0;">Email receipts for each payment</li>
-                    </ul>
-                </div>
-
-                <div class="upgrade-note">
-                    <i data-lucide="info" style="width: 16px; height: 16px;"></i>
-                    <span>Secure payment powered by Stripe. You will be redirected to a secure checkout to continue your payment.</span>
                 </div>
 
                 <div class="modal-actions">
                     <button class="modal-btn" onclick="nextUpgradeStep(2)">Back</button>
                     <button class="modal-btn modal-btn-primary" id="stripeSubmitBtn" onclick="confirmUpgrade()">
                         <span id="stripeSubmitText">Continue to Stripe Checkout</span>
-                        <div id="stripeSubmitSpinner" class="btn-spinner" style="display: none;"></div>
+                        <span id="stripeSubmitSpinner" style="display: none;"><i data-lucide="loader-2" class="spinner"></i></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="lifetimeUpgradeModal">
+        <div class="modal auto-purchase-modal">
+            <div class="step-indicator">
+                <div class="step-indicator-item active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-label">Plan</div>
+                </div>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-label">Terms</div>
+                </div>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-label">Confirm</div>
+                </div>
+            </div>
+
+            <!-- Step 1: Plan Details -->
+            <div class="step-content active" data-step="1">
+                <div class="modal-title">Pro Plan - Lifetime</div>
+                <div class="modal-message">Get 50,000 requests per month with 5,000 layover requests. Pay once, own forever.</div>
+
+                <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 12px; margin-bottom: 16px; text-align: center;">
+                    <span style="font-size: 14px; color: var(--accent-ink); font-weight: 600;">Limited Time Offer</span>
+                </div>
+
+                <div class="upgrade-summary">
+                    <div class="summary-row">
+                        <span class="summary-label">Plan:</span>
+                        <span class="summary-value">Pro - Lifetime</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Price:</span>
+                        <span class="summary-value">£49.99 one-time</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Requests:</span>
+                        <span class="summary-value">50,000/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Layover:</span>
+                        <span class="summary-value">5,000</span>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="hideLifetimeUpgradeModal()">Cancel</button>
+                    <button class="modal-btn modal-btn-primary" onclick="nextLifetimeUpgradeStep(2)">Continue</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Terms -->
+            <div class="step-content" data-step="2">
+                <div class="modal-title">Terms & Conditions</div>
+                <div class="modal-message">Please review and accept the terms to continue.</div>
+
+                <div class="upgrade-terms-content">
+                    <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment Terms</h4>
+                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
+                        <li style="margin-bottom: 8px;">One-time payment of £49.99 for lifetime access</li>
+                        <li style="margin-bottom: 8px;">No monthly fees or recurring charges</li>
+                        <li style="margin-bottom: 8px;">You get 50,000 requests per month with 5,000 layover requests</li>
+                        <li style="margin-bottom: 8px;">Payments are processed securely through Stripe</li>
+                        <li style="margin-bottom: 8px;">Your access never expires - pay once, own forever</li>
+                        <li style="margin-bottom: 8px;">No refunds for lifetime purchases</li>
+                        <li style="margin-bottom: 8px;">Your payment details are stored securely by Stripe, not by James Studio</li>
+                        <li style="margin-bottom: 0;">You will receive a receipt for your purchase</li>
+                    </ul>
+                </div>
+
+                <div id="lifetimeUpgradeModalError" class="upgrade-modal-error" style="display: none;"></div>
+
+                <div class="upgrade-terms">
+                    <label class="terms-checkbox">
+                        <input type="checkbox" id="lifetimeTermsCheckbox">
+                        <span>I have read and agree to the payment terms above and the <a href="https://jamesstudio.uk/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://jamesstudio.uk/privacy" target="_blank" rel="noopener">Privacy Policy</a></span>
+                    </label>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="nextLifetimeUpgradeStep(1)">Back</button>
+                    <button class="modal-btn modal-btn-primary" id="lifetimeStep2ContinueBtn" onclick="nextLifetimeUpgradeStep(3)" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Confirm -->
+            <div class="step-content" data-step="3">
+                <div class="modal-title">Confirm Purchase</div>
+                <div class="modal-message">Complete your payment securely through Stripe.</div>
+
+                <div class="upgrade-summary">
+                    <div class="summary-row">
+                        <span class="summary-label">Plan:</span>
+                        <span class="summary-value">Pro - Lifetime</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Price:</span>
+                        <span class="summary-value">£49.99 one-time</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Requests:</span>
+                        <span class="summary-value">50,000/month</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Layover:</span>
+                        <span class="summary-value">5,000</span>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="nextLifetimeUpgradeStep(2)">Back</button>
+                    <button class="modal-btn modal-btn-primary" id="lifetimeStripeSubmitBtn" onclick="confirmLifetimeUpgrade()">
+                        <span id="lifetimeStripeSubmitText">Continue to Stripe Checkout</span>
+                        <span id="lifetimeStripeSubmitSpinner" style="display: none;"><i data-lucide="loader-2" class="spinner"></i></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="enterpriseUpgradeModal">
+        <div class="modal auto-purchase-modal">
+            <div class="step-indicator">
+                <div class="step-indicator-item active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-label">Plan</div>
+                </div>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-label">Terms</div>
+                </div>
+                <div class="step-indicator-line"></div>
+                <div class="step-indicator-item" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-label">Confirm</div>
+                </div>
+            </div>
+
+            <!-- Step 1: Plan Details -->
+            <div class="step-content active" data-step="1">
+                <div class="modal-title">Upgrade to Enterprise Plan</div>
+                <div class="modal-message">Get unlimited requests with priority support.</div>
+
+                <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 12px; margin-bottom: 16px; text-align: center;">
+                    <span style="font-size: 14px; color: var(--accent-ink); font-weight: 600;">Save over 75% vs monthly</span>
+                </div>
+
+                <div class="upgrade-summary">
+                    <div class="summary-row">
+                        <span class="summary-label">Plan:</span>
+                        <span class="summary-value">Enterprise</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Price:</span>
+                        <span class="summary-value">£115.99/year</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Requests:</span>
+                        <span class="summary-value">Unlimited</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Layover:</span>
+                        <span class="summary-value">Unlimited</span>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="hideEnterpriseUpgradeModal()">Cancel</button>
+                    <button class="modal-btn modal-btn-primary" onclick="nextEnterpriseUpgradeStep(2)">Continue</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Terms -->
+            <div class="step-content" data-step="2">
+                <div class="modal-title">Terms & Conditions</div>
+                <div class="modal-message">Please review and accept the terms to continue.</div>
+
+                <div class="upgrade-terms-content">
+                    <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment & Subscription Terms</h4>
+                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
+                        <li style="margin-bottom: 8px;">Your subscription will be charged £115.99/year starting immediately</li>
+                        <li style="margin-bottom: 8px;">Save over 75% compared to monthly Pro pricing</li>
+                        <li style="margin-bottom: 8px;">Payments are processed securely through Stripe</li>
+                        <li style="margin-bottom: 8px;">Your card will be charged automatically each year on the same date</li>
+                        <li style="margin-bottom: 8px;">You get unlimited API requests with priority support</li>
+                        <li style="margin-bottom: 8px;">You can cancel your subscription anytime from your Account settings</li>
+                        <li style="margin-bottom: 8px;">Upon cancellation, you will lose Enterprise benefits immediately.</li>
+                        <li style="margin-bottom: 8px;">No refunds for partial years - you pay for the full billing period</li>
+                        <li style="margin-bottom: 8px;">Your payment details are stored securely by Stripe, not by James Studio</li>
+                        <li style="margin-bottom: 0;">You will receive email receipts for each successful payment</li>
+                    </ul>
+                </div>
+
+                <div id="enterpriseUpgradeModalError" class="upgrade-modal-error" style="display: none;"></div>
+
+                <div class="upgrade-terms">
+                    <label class="terms-checkbox">
+                        <input type="checkbox" id="enterpriseTermsCheckbox">
+                        <span>I have read and agree to the payment terms above and the <a href="https://jamesstudio.uk/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://jamesstudio.uk/privacy" target="_blank" rel="noopener">Privacy Policy</a></span>
+                    </label>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="nextEnterpriseUpgradeStep(1)">Back</button>
+                    <button class="modal-btn modal-btn-primary" id="enterpriseStep2ContinueBtn" onclick="nextEnterpriseUpgradeStep(3)" disabled>Continue</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Confirm -->
+            <div class="step-content" data-step="3">
+                <div class="modal-title">Confirm Upgrade</div>
+                <div class="modal-message">Complete your payment securely through Stripe.</div>
+
+                <div class="upgrade-summary">
+                    <div class="summary-row">
+                        <span class="summary-label">Plan:</span>
+                        <span class="summary-value">Enterprise</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Price:</span>
+                        <span class="summary-value">£115.99/year</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Requests:</span>
+                        <span class="summary-value">Unlimited</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Layover:</span>
+                        <span class="summary-value">Unlimited</span>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="modal-btn" onclick="nextEnterpriseUpgradeStep(2)">Back</button>
+                    <button class="modal-btn modal-btn-primary" id="enterpriseStripeSubmitBtn" onclick="confirmEnterpriseUpgrade()">
+                        <span id="enterpriseStripeSubmitText">Continue to Stripe Checkout</span>
+                        <span id="enterpriseStripeSubmitSpinner" style="display: none;"><i data-lucide="loader-2" class="spinner"></i></span>
                     </button>
                 </div>
             </div>
@@ -5365,13 +5580,11 @@ print(response.json())`;
             }
         });
 
-        // Upgrade modal functions
+        // Upgrade modal functions (Monthly Pro)
         let upgradeCurrentStep = 1;
-        let currentPlanType = 'monthly';
 
         function showUpgradeModal() {
             upgradeCurrentStep = 1;
-            currentPlanType = 'monthly';
             document.getElementById('upgradeModal').classList.add('active');
             document.getElementById('upgradeModalError').style.display = 'none';
             document.getElementById('termsCheckbox').checked = false;
@@ -5380,127 +5593,210 @@ print(response.json())`;
                 continueBtn.disabled = true;
             }
             updateUpgradeSteps();
-            updateUpgradeModalContent();
             lucide.createIcons();
         }
 
         function hideUpgradeModal() {
             document.getElementById('upgradeModal').classList.remove('active');
             upgradeCurrentStep = 1;
-            currentPlanType = 'monthly';
         }
+
+        // Lifetime upgrade modal functions
+        let lifetimeUpgradeCurrentStep = 1;
 
         function showLifetimeUpgradeModal() {
-            currentPlanType = 'lifetime';
-            showUpgradeModal();
+            lifetimeUpgradeCurrentStep = 1;
+            document.getElementById('lifetimeUpgradeModal').classList.add('active');
+            document.getElementById('lifetimeUpgradeModalError').style.display = 'none';
+            document.getElementById('lifetimeTermsCheckbox').checked = false;
+            const continueBtn = document.getElementById('lifetimeStep2ContinueBtn');
+            if (continueBtn) {
+                continueBtn.disabled = true;
+            }
+            updateLifetimeUpgradeSteps();
+            lucide.createIcons();
         }
+
+        function hideLifetimeUpgradeModal() {
+            document.getElementById('lifetimeUpgradeModal').classList.remove('active');
+            lifetimeUpgradeCurrentStep = 1;
+        }
+
+        function updateLifetimeUpgradeSteps() {
+            const steps = document.querySelectorAll('#lifetimeUpgradeModal .step-indicator-item');
+            steps.forEach((step, index) => {
+                const stepNum = index + 1;
+                step.classList.remove('active', 'completed');
+                if (stepNum < lifetimeUpgradeCurrentStep) {
+                    step.classList.add('completed');
+                } else if (stepNum === lifetimeUpgradeCurrentStep) {
+                    step.classList.add('active');
+                }
+            });
+
+            const contents = document.querySelectorAll('#lifetimeUpgradeModal .step-content');
+            contents.forEach((content, index) => {
+                const stepNum = index + 1;
+                if (stepNum === lifetimeUpgradeCurrentStep) {
+                    content.classList.add('active');
+                } else {
+                    content.classList.remove('active');
+                }
+            });
+        }
+
+        function nextLifetimeUpgradeStep(step) {
+            if (lifetimeUpgradeCurrentStep === 2 && step === 3) {
+                const termsCheckbox = document.getElementById('lifetimeTermsCheckbox');
+                const errorDiv = document.getElementById('lifetimeUpgradeModalError');
+
+                if (!termsCheckbox.checked) {
+                    errorDiv.innerHTML = '<i data-lucide="alert-circle"></i> Please accept the payment terms, Terms of Service, and Privacy Policy.';
+                    errorDiv.style.display = 'flex';
+                    lucide.createIcons();
+                    return;
+                }
+                errorDiv.style.display = 'none';
+            }
+            lifetimeUpgradeCurrentStep = step;
+            updateLifetimeUpgradeSteps();
+        }
+
+        async function confirmLifetimeUpgrade() {
+            const submitBtn = document.getElementById('lifetimeStripeSubmitBtn');
+            const submitText = document.getElementById('lifetimeStripeSubmitText');
+            const submitSpinner = document.getElementById('lifetimeStripeSubmitSpinner');
+
+            try {
+                submitBtn.disabled = true;
+                submitText.style.display = 'none';
+                submitSpinner.style.display = 'inline-block';
+
+                const response = await fetch('/function/create-checkout-session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: cachedUser.id,
+                        email: cachedUser.email,
+                        plan_type: 'lifetime'
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to create checkout session');
+                }
+
+                const data = await response.json();
+                window.location.href = data.url;
+            } catch (error) {
+                console.error('Checkout session creation error:', error);
+                showToast('Error', error.message, 'alert-circle');
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
+            }
+        }
+
+        // Enterprise upgrade modal functions
+        let enterpriseUpgradeCurrentStep = 1;
 
         function showEnterpriseUpgradeModal() {
-            currentPlanType = 'enterprise';
-            showUpgradeModal();
+            enterpriseUpgradeCurrentStep = 1;
+            document.getElementById('enterpriseUpgradeModal').classList.add('active');
+            document.getElementById('enterpriseUpgradeModalError').style.display = 'none';
+            document.getElementById('enterpriseTermsCheckbox').checked = false;
+            const continueBtn = document.getElementById('enterpriseStep2ContinueBtn');
+            if (continueBtn) {
+                continueBtn.disabled = true;
+            }
+            updateEnterpriseUpgradeSteps();
+            lucide.createIcons();
         }
 
-        function updateUpgradeModalContent() {
-            const planDetails = {
-                monthly: {
-                    title: 'Upgrade to Pro Plan',
-                    message: 'Get 50,000 requests per month with 5,000 layover requests.',
-                    banner: '🎉 Long Distance Sale: £0.99/month until May 2027',
-                    price: '£0.99/month (until May 2027)',
-                    regularPrice: '£3.99/month',
-                    requests: '50,000/month',
-                    layover: '5,000',
-                    terms: [
-                        'Your subscription will be charged £0.99/month starting immediately (Long Distance Sale until May 2027)',
-                        'After May 2027, the price will revert to £3.99/month',
-                        'Payments are processed securely through Stripe',
-                        'Your card will be charged automatically each month on the same date',
-                        'You can cancel your subscription anytime from your Account settings',
-                        'Upon cancellation, you will lose Pro benefits immediately.',
-                        'No refunds for partial months - you pay for the full billing period',
-                        'Your payment details are stored securely by Stripe, not by James Studio',
-                        'You will receive email receipts for each successful payment'
-                    ]
-                },
-                lifetime: {
-                    title: 'Pro Plan - Lifetime',
-                    message: 'Get 50,000 requests per month with 5,000 layover requests. Pay once, own forever.',
-                    banner: 'Limited Time Offer',
-                    price: '£49.99 one-time',
-                    regularPrice: null,
-                    requests: '50,000/month',
-                    layover: '5,000',
-                    terms: [
-                        'One-time payment of £49.99 for lifetime access',
-                        'No monthly fees or recurring charges',
-                        'You get 50,000 requests per month with 5,000 layover requests',
-                        'Payments are processed securely through Stripe',
-                        'Your access never expires - pay once, own forever',
-                        'No refunds for lifetime purchases',
-                        'Your payment details are stored securely by Stripe, not by James Studio',
-                        'You will receive a receipt for your purchase'
-                    ]
-                },
-                enterprise: {
-                    title: 'Upgrade to Enterprise Plan',
-                    message: 'Get unlimited requests with priority support.',
-                    banner: 'Save over 75% vs monthly',
-                    price: '£115.99/year',
-                    regularPrice: null,
-                    requests: 'Unlimited',
-                    layover: 'Unlimited',
-                    terms: [
-                        'Your subscription will be charged £115.99/year starting immediately',
-                        'Save over 75% compared to monthly Pro pricing',
-                        'Payments are processed securely through Stripe',
-                        'Your card will be charged automatically each year on the same date',
-                        'You get unlimited API requests with priority support',
-                        'You can cancel your subscription anytime from your Account settings',
-                        'Upon cancellation, you will lose Enterprise benefits immediately.',
-                        'No refunds for partial years - you pay for the full billing period',
-                        'Your payment details are stored securely by Stripe, not by James Studio',
-                        'You will receive email receipts for each successful payment'
-                    ]
+        function hideEnterpriseUpgradeModal() {
+            document.getElementById('enterpriseUpgradeModal').classList.remove('active');
+            enterpriseUpgradeCurrentStep = 1;
+        }
+
+        function updateEnterpriseUpgradeSteps() {
+            const steps = document.querySelectorAll('#enterpriseUpgradeModal .step-indicator-item');
+            steps.forEach((step, index) => {
+                const stepNum = index + 1;
+                step.classList.remove('active', 'completed');
+                if (stepNum < enterpriseUpgradeCurrentStep) {
+                    step.classList.add('completed');
+                } else if (stepNum === enterpriseUpgradeCurrentStep) {
+                    step.classList.add('active');
                 }
-            };
+            });
 
-            const plan = planDetails[currentPlanType];
+            const contents = document.querySelectorAll('#enterpriseUpgradeModal .step-content');
+            contents.forEach((content, index) => {
+                const stepNum = index + 1;
+                if (stepNum === enterpriseUpgradeCurrentStep) {
+                    content.classList.add('active');
+                } else {
+                    content.classList.remove('active');
+                }
+            });
+        }
 
-            // Update Step 1
-            document.getElementById('upgradeStep1Title').textContent = plan.title;
-            document.getElementById('upgradeStep1Message').textContent = plan.message;
-            document.getElementById('upgradeStep1Banner').textContent = plan.banner;
-            document.getElementById('upgradeStep1Plan').textContent = currentPlanType === 'lifetime' ? 'Pro - Lifetime' : currentPlanType === 'enterprise' ? 'Enterprise' : 'Pro';
-            document.getElementById('upgradeStep1Price').innerHTML = plan.price;
-            
-            if (plan.regularPrice) {
-                document.getElementById('upgradeStep1RegularPriceRow').style.display = 'flex';
-                document.getElementById('upgradeStep1RegularPrice').textContent = plan.regularPrice;
-            } else {
-                document.getElementById('upgradeStep1RegularPriceRow').style.display = 'none';
+        function nextEnterpriseUpgradeStep(step) {
+            if (enterpriseUpgradeCurrentStep === 2 && step === 3) {
+                const termsCheckbox = document.getElementById('enterpriseTermsCheckbox');
+                const errorDiv = document.getElementById('enterpriseUpgradeModalError');
+
+                if (!termsCheckbox.checked) {
+                    errorDiv.innerHTML = '<i data-lucide="alert-circle"></i> Please accept the payment terms, Terms of Service, and Privacy Policy.';
+                    errorDiv.style.display = 'flex';
+                    lucide.createIcons();
+                    return;
+                }
+                errorDiv.style.display = 'none';
             }
-            
-            document.getElementById('upgradeStep1Requests').textContent = plan.requests;
-            document.getElementById('upgradeStep1Layover').textContent = plan.layover;
+            enterpriseUpgradeCurrentStep = step;
+            updateEnterpriseUpgradeSteps();
+        }
 
-            // Update Step 2 Terms
-            const termsList = document.getElementById('upgradeStep2Terms');
-            termsList.innerHTML = plan.terms.map(term => `<li style="margin-bottom: 8px;">${term}</li>`).join('');
+        async function confirmEnterpriseUpgrade() {
+            const submitBtn = document.getElementById('enterpriseStripeSubmitBtn');
+            const submitText = document.getElementById('enterpriseStripeSubmitText');
+            const submitSpinner = document.getElementById('enterpriseStripeSubmitSpinner');
 
-            // Update Step 3
-            document.getElementById('upgradeStep3Title').textContent = `Confirm ${currentPlanType === 'lifetime' ? 'Purchase' : 'Upgrade'}`;
-            document.getElementById('upgradeStep3Plan').textContent = currentPlanType === 'lifetime' ? 'Pro - Lifetime' : currentPlanType === 'enterprise' ? 'Enterprise' : 'Pro';
-            document.getElementById('upgradeStep3Price').innerHTML = plan.price;
-            
-            if (plan.regularPrice) {
-                document.getElementById('upgradeStep3RegularPriceRow').style.display = 'flex';
-                document.getElementById('upgradeStep3RegularPrice').textContent = plan.regularPrice;
-            } else {
-                document.getElementById('upgradeStep3RegularPriceRow').style.display = 'none';
+            try {
+                submitBtn.disabled = true;
+                submitText.style.display = 'none';
+                submitSpinner.style.display = 'inline-block';
+
+                const response = await fetch('/function/create-checkout-session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: cachedUser.id,
+                        email: cachedUser.email,
+                        plan_type: 'enterprise'
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to create checkout session');
+                }
+
+                const data = await response.json();
+                window.location.href = data.url;
+            } catch (error) {
+                console.error('Checkout session creation error:', error);
+                showToast('Error', error.message, 'alert-circle');
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline-block';
+                submitSpinner.style.display = 'none';
             }
-            
-            document.getElementById('upgradeStep3Requests').textContent = plan.requests;
-            document.getElementById('upgradeStep3Layover').textContent = plan.layover;
         }
 
         function switchBillingTab(tab) {
@@ -5545,6 +5841,22 @@ print(response.json())`;
         // Terms checkbox change handler
         document.getElementById('termsCheckbox').addEventListener('change', (e) => {
             const continueBtn = document.getElementById('step2ContinueBtn');
+            if (continueBtn) {
+                continueBtn.disabled = !e.target.checked;
+            }
+        });
+
+        // Lifetime terms checkbox change handler
+        document.getElementById('lifetimeTermsCheckbox').addEventListener('change', (e) => {
+            const continueBtn = document.getElementById('lifetimeStep2ContinueBtn');
+            if (continueBtn) {
+                continueBtn.disabled = !e.target.checked;
+            }
+        });
+
+        // Enterprise terms checkbox change handler
+        document.getElementById('enterpriseTermsCheckbox').addEventListener('change', (e) => {
+            const continueBtn = document.getElementById('enterpriseStep2ContinueBtn');
             if (continueBtn) {
                 continueBtn.disabled = !e.target.checked;
             }
@@ -5698,7 +6010,7 @@ print(response.json())`;
                     body: JSON.stringify({
                         user_id: cachedUser.id,
                         email: cachedUser.email,
-                        plan_type: currentPlanType
+                        plan_type: 'monthly'
                     })
                 });
 
