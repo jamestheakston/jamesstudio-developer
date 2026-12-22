@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="James Studio Developer Dashboard - Manage API keys, view usage, and access the James Studio API.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="JS Developer">
     <title>Dashboard | James Studio Developer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3004,7 +3009,23 @@
             .toast { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-width: 0; }
             input:not([type="checkbox"]), select, textarea { font-size: 16px !important; }
         }
-    </style>
+    
+        /* Current page in the sidebar */
+        .sidebar-item { position: relative; transition: background .2s, color .2s, padding .2s; }
+        .sidebar-item::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 60%; border-radius: 3px; background: var(--accent); transform: translateY(-50%) scaleY(0); transition: transform .2s; }
+        .sidebar-item.active { background: var(--accent-tint); color: var(--accent-ink); font-weight: 600; padding-left: 18px; }
+        .sidebar-item.active::before { transform: translateY(-50%) scaleY(1); }
+        .sidebar-item:active { transform: scale(.98); }
+        @media (prefers-reduced-motion: reduce) { .sidebar-item, .sidebar-item::before { transition: none; } }
+
+        /* Loading skeletons */
+        .skel { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--line) 25%, var(--bg-soft) 50%, var(--line) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+        .skel-value { display: inline-block; width: 72px; height: .8em; }
+        .skel-card { padding: 18px 20px; border-bottom: 1px solid var(--line); display: grid; gap: 12px; }
+        .skel-card:last-child { border-bottom: none; }
+        @keyframes shimmer { to { background-position: -200% 0; } }
+        @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+</style>
 </head>
 <body>
     <div id="loadingScreen">
@@ -3652,9 +3673,8 @@
                     <p style="color: var(--muted); margin-bottom: 24px;">View recent commits from the jamesstudio-developer repository.</p>
 
                     <div class="versions-section">
-                        <div id="versionsLoading" class="loading-container">
-                            <div class="loading-spinner"></div>
-                            <p style="margin-top: 16px; color: var(--muted);">Loading commits...</p>
+                        <div id="versionsLoading" role="status" aria-label="Loading">
+                            <div class="skel-card"><span class="skel" style="width:70%"></span><span class="skel" style="width:40%"></span></div><div class="skel-card"><span class="skel" style="width:70%"></span><span class="skel" style="width:40%"></span></div><div class="skel-card"><span class="skel" style="width:70%"></span><span class="skel" style="width:40%"></span></div><div class="skel-card"><span class="skel" style="width:70%"></span><span class="skel" style="width:40%"></span></div>
                         </div>
                         <div id="versionsList" class="commit-list" style="display: none;"></div>
                         <div id="versionsError" style="display: none; color: #ef4444; text-align: center; padding: 24px;">
@@ -4671,14 +4691,18 @@
             }
         }
 
+        const skeletonValue = '<span class="skel skel-value" role="status" aria-label="Loading"></span>';
+        const skeleton = (rows = 3) => '<div role="status" aria-label="Loading">' +
+            '<div class="skel-card"><span class="skel" style="width:60%"></span><span class="skel" style="width:35%"></span></div>'.repeat(rows) + '</div>';
+
         // Load API keys from Supabase
         let activeKeysTab = 'getting-started';
 
         async function loadApiKeys() {
             const keysList = document.getElementById('keysList');
             const deactivatedKeysList = document.getElementById('deactivatedKeysList');
-            keysList.innerHTML = '<div class="loading-container"><div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 16px;">Loading...</p></div>';
-            deactivatedKeysList.innerHTML = '<div class="loading-container"><div class="loading-spinner"></div><p style="color: var(--muted); margin-top: 16px;">Loading...</p></div>';
+            keysList.innerHTML = skeleton(2);
+            deactivatedKeysList.innerHTML = skeleton(2);
 
             try {
                 const { data: keys, error } = await SupabaseClient
@@ -4895,8 +4919,8 @@
 
                 // Show loading state
                 if (!quiet) {
-                    document.getElementById('usageCount').textContent = 'Loading...';
-                    document.getElementById('usageCountLimit').textContent = 'Loading...';
+                    document.getElementById('usageCount').innerHTML = skeletonValue;
+                    document.getElementById('usageCountLimit').innerHTML = skeletonValue;
                 }
 
                 // Get start of current month
@@ -5017,6 +5041,10 @@
                 checkUsageAlerts();
             } catch (error) {
                 console.error('Error loading usage from table:', error);
+                ['usageCount', 'usageCountLimit'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el.querySelector('.skel')) el.textContent = '–';
+                });
                 if (isNetworkError(error)) {
                     showDatabaseMaintenanceModal();
                 }
@@ -5441,7 +5469,7 @@
             btn.disabled = true;
             btn.textContent = 'Sending...';
             responseDiv.style.display = 'block';
-            responseDiv.textContent = 'Loading...';
+            responseDiv.innerHTML = skeleton(1);
             responseDiv.className = 'tester-response';
 
             try {
@@ -5596,7 +5624,8 @@ print(response.json())`;
         async function loadNotifications() {
             const notificationsList = document.getElementById('notificationsList');
             const noNotifications = document.getElementById('noNotifications');
-            notificationsList.innerHTML = '';
+            notificationsList.innerHTML = skeleton(2);
+            noNotifications.style.display = 'none';
             
             const notifications = [];
 
@@ -5759,6 +5788,7 @@ print(response.json())`;
             }
 
             // Render notifications
+            notificationsList.innerHTML = '';
             if (notifications.length === 0) {
                 noNotifications.style.display = 'block';
             } else {
@@ -8218,7 +8248,7 @@ print(response.json())`;
         async function loadLogs({ quiet = false, attempt = 1 } = {}) {
             const requestId = ++logsRequestId;
             const tableBody = document.getElementById('logsTableBody');
-            if (!quiet) tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--muted);">Loading...</td></tr>';
+            if (!quiet) tableBody.innerHTML = ('<tr role="status" aria-label="Loading">' + '<td><span class="skel"></span></td>'.repeat(6) + '</tr>').repeat(6);
 
             try {
                 // The tab can be tapped before the page has finished signing in
@@ -8491,6 +8521,8 @@ print(response.json())`;
                 }
 
                 const startDateISO = startDate.toISOString();
+                ['analyticsTotalRequests', 'analyticsAvgResponseTime', 'analyticsErrorRate', 'analyticsSuccessRate'].forEach(id => document.getElementById(id).innerHTML = skeletonValue);
+                ['endpointsList', 'peakTimesList', 'errorBreakdown', 'usagePerKey'].forEach(id => document.getElementById(id).innerHTML = skeleton(2));
 
                 // Update range label
                 const rangeLabel = analyticsDateRange === 'month' ? 'This month' : `Last ${analyticsDateRange} days`;
@@ -8514,6 +8546,8 @@ print(response.json())`;
                 generateUsagePerKey(analyticsCurrentData);
             } catch (error) {
                 console.error('Error loading analytics:', error);
+                ['analyticsTotalRequests', 'analyticsAvgResponseTime', 'analyticsErrorRate', 'analyticsSuccessRate'].forEach(id => document.getElementById(id).textContent = '–');
+                ['endpointsList', 'peakTimesList', 'errorBreakdown', 'usagePerKey'].forEach(id => document.getElementById(id).textContent = 'Could not load.');
                 if (isNetworkError(error)) {
                     showDatabaseMaintenanceModal();
                 }
@@ -9526,6 +9560,7 @@ window.navigateToSection = id => {
 
         async function loadInvoices() {
             const list = document.getElementById('invoiceList');
+            if (!list.children.length) list.innerHTML = skeleton(3);
             const user = await getUser();
             if (!user) return;
             const now = new Date();
@@ -9614,6 +9649,84 @@ window.navigateToSection = id => {
             }
         };
 })();
+    </script>
+    <script>
+    // Page links (#billing, #logs, ...) and current-page highlight
+    (() => {
+        const pages = ['api-keys', 'test', 'analytics', 'logs', 'notifications', 'changelog', 'account', 'billing', 'invoices', 'versions'];
+        const pageOf = item => item.dataset.section
+            || item.getAttribute('onclick')?.match(/navigateToSection\('([\w-]+)'\)/)?.[1]
+            || { 'Usage Invoice': 'invoices', 'Older Versions': 'versions' }[item.textContent.trim()];
+        const current = () => document.querySelector('.section.active')?.id.replace('section-', '');
+
+        function mark(id) {
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                const on = pageOf(item) === id;
+                item.classList.toggle('active', on);
+                if (on) item.setAttribute('aria-current', 'page');
+                else item.removeAttribute('aria-current');
+            });
+        }
+        function remember(id) {
+            mark(id);
+            if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+        }
+
+        const navigate = navigateToSection;
+        window.navigateToSection = id => { navigate(id); remember(id); window.scrollTo(0, 0); };
+        const openVersions = loadOlderVersions;
+        window.loadOlderVersions = () => { remember('versions'); return openVersions(); };
+
+        function showFromHash() {
+            const id = location.hash.slice(1) || 'api-keys';
+            if (!pages.includes(id) || id === current()) return mark(current());
+            // Older Versions keeps its warning, even from a link
+            if (id === 'versions') return document.getElementById('versionsModal').classList.add('active');
+            navigate(id);
+            mark(id);
+        }
+        window.addEventListener('popstate', showFromHash);
+        window.addEventListener('hashchange', showFromHash);
+        document.addEventListener('DOMContentLoaded', async () => {
+            const { data: { session } } = await SupabaseClient.auth.getSession();
+            if (!session) return;
+            cachedUser = session.user;
+            showFromHash();
+        });
+    })();
+    </script>
+    <script>
+    // Add to Home Screen: menu item with instructions for the person's device
+    (() => {
+        if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) return; // already installed
+        let installPrompt = null;
+        window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+
+        function showInstallHelp() {
+            const ua = navigator.userAgent;
+            const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+            const steps = ios
+                ? '1. Open this page in Safari.\n2. Tap the Share button. If you can’t see it, tap ••• first.\n3. Scroll down and tap “Add to Home Screen”.\n4. Tap “Add”.\n\nYou may need to sign in again the first time you open it.'
+                : /Android/.test(ua)
+                ? '1. Open this page in Chrome.\n2. Tap the ⋮ menu.\n3. Tap “Add to Home screen” or “Install app”.\n4. Confirm.'
+                : 'On your phone, open developer.jamesstudio.uk and choose this menu item again for the steps.\n\nOn a computer, use the install icon in Chrome or Edge’s address bar, if shown.';
+            showModal('Add to Home Screen', steps, installPrompt ? [
+                { label: 'Close' },
+                { label: 'Install', primary: true, onClick: () => { installPrompt.prompt(); installPrompt = null; } }
+            ] : []);
+        }
+
+        document.querySelectorAll('.docs-link').forEach(link => {
+            const item = document.createElement('div');
+            item.className = 'sidebar-item';
+            item.textContent = 'Add to Home Screen';
+            item.setAttribute('role', 'button');
+            item.tabIndex = 0;
+            item.onclick = () => { closeMobileSidebar(); showInstallHelp(); };
+            item.onkeydown = e => { if (e.key === 'Enter') item.click(); };
+            link.before(item);
+        });
+    })();
     </script>
 </body>
 </html>
