@@ -3685,33 +3685,33 @@
 
             <!-- Step 1: Plan Details -->
             <div class="step-content active" data-step="1">
-                <div class="modal-title">Upgrade to Pro Plan</div>
-                <div class="modal-message">Get 50,000 requests per month with 5,000 layover requests for £3.99/month.</div>
+                <div class="modal-title" id="upgradeStep1Title">Upgrade to Pro Plan</div>
+                <div class="modal-message" id="upgradeStep1Message">Get 50,000 requests per month with 5,000 layover requests for £3.99/month.</div>
 
                 <div style="background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 8px; padding: 12px; margin-bottom: 16px; text-align: center;">
-                    <span style="font-size: 14px; color: var(--accent-ink); font-weight: 600;">🎉 Long Distance Sale: £0.99/month until May 2027</span>
+                    <span id="upgradeStep1Banner" style="font-size: 14px; color: var(--accent-ink); font-weight: 600;">🎉 Long Distance Sale: £0.99/month until May 2027</span>
                 </div>
 
                 <div class="upgrade-summary">
                     <div class="summary-row">
                         <span class="summary-label">Plan:</span>
-                        <span class="summary-value">Pro</span>
+                        <span class="summary-value" id="upgradeStep1Plan">Pro</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Price:</span>
-                        <span class="summary-value">£0.99/month <span style="font-size: 11px; color: var(--muted);">(until May 2027)</span></span>
+                        <span class="summary-value" id="upgradeStep1Price">£0.99/month <span style="font-size: 11px; color: var(--muted);">(until May 2027)</span></span>
                     </div>
-                    <div class="summary-row">
+                    <div class="summary-row" id="upgradeStep1RegularPriceRow">
                         <span class="summary-label">Regular Price:</span>
-                        <span class="summary-value" style="text-decoration: line-through; color: var(--muted);">£3.99/month</span>
+                        <span class="summary-value" id="upgradeStep1RegularPrice" style="text-decoration: line-through; color: var(--muted);">£3.99/month</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Requests:</span>
-                        <span class="summary-value">50,000/month</span>
+                        <span class="summary-value" id="upgradeStep1Requests">50,000/month</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Layover:</span>
-                        <span class="summary-value">5,000</span>
+                        <span class="summary-value" id="upgradeStep1Layover">5,000</span>
                     </div>
                 </div>
 
@@ -3728,7 +3728,7 @@
 
                 <div class="upgrade-terms-content">
                     <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--fg);">Payment & Subscription Terms</h4>
-                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
+                    <ul id="upgradeStep2Terms" style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
                         <li style="margin-bottom: 8px;">Your subscription will be charged £0.99/month starting immediately (Long Distance Sale until May 2027)</li>
                         <li style="margin-bottom: 8px;">After May 2027, the price will revert to £3.99/month</li>
                         <li style="margin-bottom: 8px;">Payments are processed securely through Stripe</li>
@@ -3758,29 +3758,29 @@
 
             <!-- Step 3: Confirm -->
             <div class="step-content" data-step="3">
-                <div class="modal-title">Confirm Upgrade</div>
+                <div class="modal-title" id="upgradeStep3Title">Confirm Upgrade</div>
                 <div class="modal-message">Complete your payment securely through Stripe.</div>
 
                 <div class="upgrade-summary">
                     <div class="summary-row">
                         <span class="summary-label">Plan:</span>
-                        <span class="summary-value">Pro</span>
+                        <span class="summary-value" id="upgradeStep3Plan">Pro</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Price:</span>
-                        <span class="summary-value">£0.99/month <span style="font-size: 11px; color: var(--muted);">(until May 2027)</span></span>
+                        <span class="summary-value" id="upgradeStep3Price">£0.99/month <span style="font-size: 11px; color: var(--muted);">(until May 2027)</span></span>
                     </div>
-                    <div class="summary-row">
+                    <div class="summary-row" id="upgradeStep3RegularPriceRow">
                         <span class="summary-label">Regular Price:</span>
-                        <span class="summary-value" style="text-decoration: line-through; color: var(--muted);">£3.99/month</span>
+                        <span class="summary-value" id="upgradeStep3RegularPrice" style="text-decoration: line-through; color: var(--muted);">£3.99/month</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Requests:</span>
-                        <span class="summary-value">50,000/month</span>
+                        <span class="summary-value" id="upgradeStep3Requests">50,000/month</span>
                     </div>
                     <div class="summary-row">
                         <span class="summary-label">Layover:</span>
-                        <span class="summary-value">5,000</span>
+                        <span class="summary-value" id="upgradeStep3Layover">5,000</span>
                     </div>
                 </div>
 
@@ -5467,45 +5467,40 @@ print(response.json())`;
             const plan = planDetails[currentPlanType];
 
             // Update Step 1
-            document.querySelector('[data-step="1"] .modal-title').textContent = plan.title;
-            document.querySelector('[data-step="1"] .modal-message').textContent = plan.message;
-            document.querySelector('[data-step="1"] .modal-message + div span').textContent = plan.banner;
-
-            const summaryRows = document.querySelectorAll('[data-step="1"] .summary-row');
-            summaryRows[0].querySelector('.summary-value').textContent = currentPlanType === 'lifetime' ? 'Pro - Lifetime' : currentPlanType === 'enterprise' ? 'Enterprise' : 'Pro';
-            summaryRows[1].querySelector('.summary-value').innerHTML = plan.price;
+            document.getElementById('upgradeStep1Title').textContent = plan.title;
+            document.getElementById('upgradeStep1Message').textContent = plan.message;
+            document.getElementById('upgradeStep1Banner').textContent = plan.banner;
+            document.getElementById('upgradeStep1Plan').textContent = currentPlanType === 'lifetime' ? 'Pro - Lifetime' : currentPlanType === 'enterprise' ? 'Enterprise' : 'Pro';
+            document.getElementById('upgradeStep1Price').innerHTML = plan.price;
             
             if (plan.regularPrice) {
-                summaryRows[2].style.display = 'flex';
-                summaryRows[2].querySelector('.summary-value').textContent = plan.regularPrice;
+                document.getElementById('upgradeStep1RegularPriceRow').style.display = 'flex';
+                document.getElementById('upgradeStep1RegularPrice').textContent = plan.regularPrice;
             } else {
-                summaryRows[2].style.display = 'none';
+                document.getElementById('upgradeStep1RegularPriceRow').style.display = 'none';
             }
             
-            summaryRows[3].querySelector('.summary-value').textContent = plan.requests;
-            summaryRows[4].querySelector('.summary-value').textContent = plan.layover;
+            document.getElementById('upgradeStep1Requests').textContent = plan.requests;
+            document.getElementById('upgradeStep1Layover').textContent = plan.layover;
 
             // Update Step 2 Terms
-            const termsList = document.querySelector('[data-step="2"] ul');
+            const termsList = document.getElementById('upgradeStep2Terms');
             termsList.innerHTML = plan.terms.map(term => `<li style="margin-bottom: 8px;">${term}</li>`).join('');
 
             // Update Step 3
-            document.querySelector('[data-step="3"] .modal-title').textContent = `Confirm ${currentPlanType === 'lifetime' ? 'Purchase' : 'Upgrade'}`;
-            document.querySelector('[data-step="3"] .modal-message').textContent = `Complete your payment securely through Stripe.`;
-
-            const confirmRows = document.querySelectorAll('[data-step="3"] .summary-row');
-            confirmRows[0].querySelector('.summary-value').textContent = currentPlanType === 'lifetime' ? 'Pro - Lifetime' : currentPlanType === 'enterprise' ? 'Enterprise' : 'Pro';
-            confirmRows[1].querySelector('.summary-value').innerHTML = plan.price;
+            document.getElementById('upgradeStep3Title').textContent = `Confirm ${currentPlanType === 'lifetime' ? 'Purchase' : 'Upgrade'}`;
+            document.getElementById('upgradeStep3Plan').textContent = currentPlanType === 'lifetime' ? 'Pro - Lifetime' : currentPlanType === 'enterprise' ? 'Enterprise' : 'Pro';
+            document.getElementById('upgradeStep3Price').innerHTML = plan.price;
             
             if (plan.regularPrice) {
-                confirmRows[2].style.display = 'flex';
-                confirmRows[2].querySelector('.summary-value').textContent = plan.regularPrice;
+                document.getElementById('upgradeStep3RegularPriceRow').style.display = 'flex';
+                document.getElementById('upgradeStep3RegularPrice').textContent = plan.regularPrice;
             } else {
-                confirmRows[2].style.display = 'none';
+                document.getElementById('upgradeStep3RegularPriceRow').style.display = 'none';
             }
             
-            confirmRows[3].querySelector('.summary-value').textContent = plan.requests;
-            confirmRows[4].querySelector('.summary-value').textContent = plan.layover;
+            document.getElementById('upgradeStep3Requests').textContent = plan.requests;
+            document.getElementById('upgradeStep3Layover').textContent = plan.layover;
         }
 
         function switchBillingTab(tab) {
