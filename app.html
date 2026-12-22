@@ -4593,7 +4593,18 @@
                     .single();
 
                 const plan = prefs?.plan || 'free';
-                const limit = plan === 'pro' ? 50000 : 10000;
+                let limit, layoverLimit;
+
+                if (plan === 'pro' || plan === 'lifetime') {
+                    limit = 50000;
+                    layoverLimit = 5000;
+                } else if (plan === 'enterprise') {
+                    limit = Infinity; // Unlimited
+                    layoverLimit = Infinity;
+                } else {
+                    limit = 10000;
+                    layoverLimit = 0;
+                }
 
                 // Use count to get total without limit, filtered by current month
                 const { count, error } = await SupabaseClient
@@ -4606,21 +4617,30 @@
 
                 const totalRequests = count || 0;
 
-                // Calculate base usage (capped at limit) and layover usage (excess over limit, capped at 5,000)
-                const baseUsage = Math.min(totalRequests, limit);
-                const layoverUsage = totalRequests > limit ? Math.min(totalRequests - limit, 5000) : 0;
+                // Calculate base usage and layover usage
+                let baseUsage, layoverUsage;
+                if (limit === Infinity) {
+                    // Enterprise unlimited
+                    baseUsage = totalRequests;
+                    layoverUsage = 0;
+                } else {
+                    baseUsage = Math.min(totalRequests, limit);
+                    layoverUsage = totalRequests > limit ? Math.min(totalRequests - limit, layoverLimit) : 0;
+                }
 
                 // Display base usage count
                 document.getElementById('usageCount').textContent = baseUsage.toLocaleString();
-                document.getElementById('usageTotal').textContent = `/ ${limit.toLocaleString()} requests`;
+                document.getElementById('usageTotal').textContent = limit === Infinity ? '/ Unlimited requests' : `/ ${limit.toLocaleString()} requests`;
 
                 // First bar: limit based on plan
-                const percentage1 = (baseUsage / limit) * 100;
+                const percentage1 = limit === Infinity ? 0 : (baseUsage / limit) * 100;
                 const usageFill = document.getElementById('usageFill');
                 usageFill.style.width = percentage1 + '%';
 
                 // Set base bar color based on capacity
-                if (percentage1 >= 90) {
+                if (limit === Infinity) {
+                    usageFill.style.background = '#16b364'; // Green for unlimited
+                } else if (percentage1 >= 90) {
                     usageFill.style.background = '#ef4444';
                 } else if (percentage1 >= 70) {
                     usageFill.style.background = '#f59e0b';
@@ -4630,20 +4650,22 @@
 
                 // Show/Hide layover section
                 const layoverSection = document.getElementById('layoverSection');
-                if (totalRequests >= limit) {
+                if (limit !== Infinity && totalRequests >= limit) {
                     layoverSection.style.display = 'block';
                     document.getElementById('usageCountLimit').textContent = layoverUsage.toLocaleString();
                 } else {
                     layoverSection.style.display = 'none';
                 }
 
-                // Layover bar: 5,000 limit
-                const percentage2 = (layoverUsage / 5000) * 100;
+                // Layover bar: 5,000 limit (or unlimited for enterprise)
+                const percentage2 = limit === Infinity ? 0 : (layoverUsage / 5000) * 100;
                 const usageFillLimit = document.getElementById('usageFillLimit');
                 usageFillLimit.style.width = percentage2 + '%';
 
                 // Set layover bar color based on capacity
-                if (percentage2 >= 90) {
+                if (limit === Infinity) {
+                    usageFillLimit.style.background = '#16b364';
+                } else if (percentage2 >= 90) {
                     usageFillLimit.style.background = '#ef4444';
                 } else if (percentage2 >= 70) {
                     usageFillLimit.style.background = '#f59e0b';
@@ -4651,9 +4673,9 @@
                     usageFillLimit.style.background = 'var(--accent)';
                 }
 
-                // Show warning if over limit + 5,000
+                // Show warning if over limit + 5,000 (not for enterprise)
                 const warningEl = document.getElementById('usageWarning');
-                if (totalRequests >= limit + 5000) {
+                if (limit !== Infinity && totalRequests >= limit + 5000) {
                     warningEl.style.display = 'block';
                 } else {
                     warningEl.style.display = 'none';
@@ -5531,8 +5553,8 @@ print(response.json())`;
                         const upgradeCard = document.getElementById('upgradeCard');
                         const downgradeCard = document.getElementById('downgradeCard');
 
-                        if (plan === 'pro') {
-                            accountPlan.innerHTML = '<span class="status-badge" style="background: var(--accent-tint); color: var(--accent-ink);">Pro</span>';
+                        if (plan === 'pro' || plan === 'lifetime' || plan === 'enterprise') {
+                            accountPlan.innerHTML = `<span class="status-badge" style="background: var(--accent-tint); color: var(--accent-ink);">${plan.charAt(0).toUpperCase() + plan.slice(1)}</span>`;
                             upgradeCard.style.display = 'none';
                             downgradeCard.style.display = 'block';
                         } else {
@@ -5540,6 +5562,9 @@ print(response.json())`;
                             upgradeCard.style.display = 'flex';
                             downgradeCard.style.display = 'none';
                         }
+
+                        // Reload usage to update limits based on new plan
+                        await loadUsageFromTable();
                     } else if (error && error.code !== 'PGRST116') {
                         // PGRST116 = no rows returned, which is fine for new users
                         console.error('Error loading preferences:', error);
