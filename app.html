@@ -3106,12 +3106,14 @@
                                 <p style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">Layover Usage</p>
                                 <div class="usage-value">
                                     <span class="usage-number" id="usageCountLimit">0</span>
-                                    <span class="usage-total">/ 5,000 requests</span>
+                                    <span class="usage-total" id="layoverTotal">/ 5,000 requests</span>
                                 </div>
                                 <div class="usage-bar">
                                     <div class="usage-fill" id="usageFillLimit"></div>
                                 </div>
                             </div>
+                            <p id="usageForecast" style="font-size: 13px; color: var(--muted); margin-top: 12px;"></p>
+                            <p id="usageReset" style="font-size: 13px; color: var(--muted); margin-top: 4px;"></p>
                             <div class="usage-warning" id="usageWarning" style="display: none;">
                                 You've reached your limit. API requests will be blocked at 15,000 requests.
                             </div>
@@ -4250,7 +4252,7 @@
                         <div style="font-weight: 600; font-size: 16px;">Free Plan</div>
                         <span style="font-size: 14px; color: var(--muted);">Free</span>
                     </div>
-                    <div style="font-size: 13px; color: var(--muted); margin-bottom: 8px;">10,000 requests/month, no layover</div>
+                    <div style="font-size: 13px; color: var(--muted); margin-bottom: 8px;">10,000 requests/month, 5,000 layover</div>
                     <button class="modal-btn modal-btn-primary" style="width: 100%;" onclick="hideBrowsePlansModal(); showDowngradeModal();">Switch to Free</button>
                 </div>
 
@@ -4318,6 +4320,10 @@
                 <div class="summary-row">
                     <span class="summary-label">Requests</span>
                     <span class="summary-value">10,000/month</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Layover:</span>
+                    <span class="summary-value">5,000</span>
                 </div>
             </div>
 
@@ -4845,13 +4851,15 @@
         }
 
         // Load usage from api_usage table (for when keys are deleted)
-        async function loadUsageFromTable() {
+        async function loadUsageFromTable({ quiet = false } = {}) {
             try {
                 if (!cachedUser) return;
 
                 // Show loading state
-                document.getElementById('usageCount').textContent = 'Loading...';
-                document.getElementById('usageCountLimit').textContent = 'Loading...';
+                if (!quiet) {
+                    document.getElementById('usageCount').textContent = 'Loading...';
+                    document.getElementById('usageCountLimit').textContent = 'Loading...';
+                }
 
                 // Get start of current month
                 const now = new Date();
@@ -4879,7 +4887,7 @@
                     layoverLimit = Infinity;
                 } else {
                     limit = 10000;
-                    layoverLimit = 0;
+                    layoverLimit = 5000;
                 }
 
                 // Use count to get total without limit, filtered by current month
@@ -4926,15 +4934,16 @@
 
                 // Show/Hide layover section
                 const layoverSection = document.getElementById('layoverSection');
-                if (limit !== Infinity && totalRequests >= limit) {
+                if (layoverLimit > 0 && limit !== Infinity && totalRequests >= limit) {
                     layoverSection.style.display = 'block';
                     document.getElementById('usageCountLimit').textContent = layoverUsage.toLocaleString();
+                    document.getElementById('layoverTotal').textContent = `/ ${layoverLimit.toLocaleString()} requests`;
                 } else {
                     layoverSection.style.display = 'none';
                 }
 
-                // Layover bar: 5,000 limit (or unlimited for enterprise)
-                const percentage2 = limit === Infinity ? 0 : (layoverUsage / 5000) * 100;
+                // Layover bar: limit based on plan (or unlimited for enterprise)
+                const percentage2 = limit === Infinity ? 0 : (layoverLimit > 0 ? layoverUsage / layoverLimit : 0) * 100;
                 const usageFillLimit = document.getElementById('usageFillLimit');
                 usageFillLimit.style.width = percentage2 + '%';
 
@@ -4951,17 +4960,20 @@
 
                 // Show warning if over limit + 5,000 (not for enterprise)
                 const warningEl = document.getElementById('usageWarning');
-                if (limit !== Infinity && totalRequests >= limit + 5000) {
+                if (limit !== Infinity && totalRequests >= limit + layoverLimit) {
+                    warningEl.textContent = `You've reached your limit. API requests will be blocked at ${(limit + layoverLimit).toLocaleString()} requests.`;
                     warningEl.style.display = 'block';
                 } else {
                     warningEl.style.display = 'none';
                 }
 
+                updateUsageForecast(totalRequests, limit);
+
                 // Check for unknown origins
                 checkUnknownOrigins();
 
                 // Check for high request volume
-                checkHighRequestVolume();
+                checkHighRequestVolume(limit);
 
                 // Check usage alerts
                 checkUsageAlerts();
@@ -4970,6 +4982,29 @@
                 if (isNetworkError(error)) {
                     showDatabaseMaintenanceModal();
                 }
+            }
+        }
+
+        // Forecast when the limit will be hit, and show the reset date
+        function updateUsageForecast(total, limit) {
+            const now = new Date();
+            const start = new Date(now.getFullYear(), now.getMonth(), 1);
+            const reset = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+            const day = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+            const forecast = document.getElementById('usageForecast');
+
+            document.getElementById('usageReset').textContent = `Resets on ${day(reset)}.`;
+
+            // Use at least one day so early-month bursts don't skew the rate
+            const perMs = total / Math.max(now - start, 86400000);
+            const hit = new Date(now.getTime() + (limit - total) / perMs);
+
+            if (limit === Infinity || total === 0 || total >= limit) {
+                forecast.textContent = '';
+            } else if (hit < reset) {
+                forecast.textContent = `At this rate you'll hit your limit on ${day(hit)}.`;
+            } else {
+                forecast.textContent = `On track for about ${Math.round(perMs * (reset - start)).toLocaleString()} requests this month.`;
             }
         }
 
@@ -5018,7 +5053,7 @@
         }
 
         // Check for high request volume (possible DDOS)
-        async function checkHighRequestVolume() {
+        async function checkHighRequestVolume(limit) {
             try {
                 // Get start of current month
                 const now = new Date();
@@ -5041,8 +5076,8 @@
 
                 const totalRequests = count || 0;
 
-                // Show warning if more than 1000 requests this month
-                if (totalRequests > 1000) {
+                // Show warning at 80% of the plan's monthly limit
+                if (totalRequests >= limit * 0.8) {
                     warningCard.style.display = 'block';
                 } else {
                     warningCard.style.display = 'none';
@@ -5564,7 +5599,7 @@ print(response.json())`;
                                     icon: 'arrow-down-circle',
                                     iconColor: '#f59e0b',
                                     title: 'Plan Downgraded',
-                                    message: 'You have been downgraded to the Free plan with 10,000 requests per month.',
+                                    message: 'You have been downgraded to the Free plan with 10,000 requests per month and 5,000 layover requests.',
                                     time: timeAgo
                                 });
                             }
@@ -5666,7 +5701,7 @@ print(response.json())`;
                     .gte('request_timestamp', startOfMonthISO);
 
                 // Only add notification if the warning card is visible on API Keys screen
-                if (!error && count && count > 5000 && document.getElementById('ddosWarningCard').style.display !== 'none') {
+                if (!error && count && document.getElementById('ddosWarningCard').style.display !== 'none') {
                     const timeAgo = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
                     notifications.push({
                         type: 'security',
@@ -5786,8 +5821,9 @@ print(response.json())`;
                         nameRow.className = 'account-row';
                         nameRow.innerHTML = `
                             <div class="account-label">Name</div>
-                            <div class="account-value" id="accountName">${fullName}</div>
+                            <div class="account-value" id="accountName"></div>
                         `;
+                        nameRow.querySelector('#accountName').textContent = fullName;
                         accountEmailRow.parentNode.insertBefore(nameRow, accountEmailRow);
                     } else if (document.getElementById('accountName')) {
                         document.getElementById('accountName').textContent = fullName;
@@ -5828,7 +5864,7 @@ print(response.json())`;
                         // Update auto-block label and description based on plan
                         if (plan === 'free') {
                             autoBlockLabel.textContent = 'Auto-block at 10,000';
-                            autoBlockDesc.textContent = 'Block API requests at 10,000 (no layover available)';
+                            autoBlockDesc.textContent = 'Block API requests at 10,000 instead of allowing layover usage';
                             autoBlockRow.style.display = 'flex';
                             autoBlockToggle.checked = prefs.auto_block_at_limit || false;
                             autoBlockToggle.disabled = false;
@@ -5901,7 +5937,7 @@ print(response.json())`;
                             } else if (plan === 'enterprise') {
                                 planName.textContent = 'Enterprise Plan';
                                 planRequests.textContent = '100,000/day';
-                                planLayover.textContent = '0';
+                                planLayover.textContent = '5,000';
                                 planPrice.textContent = '£115.99/year';
                                 planDescription.textContent = 'You are on the Enterprise plan with 100,000 requests per day and priority support.';
                             }
@@ -7562,6 +7598,16 @@ print(response.json())`;
             }
         });
 
+        // Auto-refresh usage and logs while the page is visible
+        function autoRefresh() {
+            if (document.hidden || !cachedUser) return;
+            const active = document.querySelector('.section.active')?.id;
+            if (active === 'section-api-keys') loadUsageFromTable({ quiet: true });
+            if (active === 'section-logs' && logsPage === 1) loadLogs({ quiet: true });
+        }
+        setInterval(autoRefresh, 60000);
+        document.addEventListener('visibilitychange', autoRefresh);
+
         // Refresh usage button
         document.getElementById('refreshUsageBtn').addEventListener('click', async () => {
             await loadUsageFromTable();
@@ -8047,7 +8093,7 @@ print(response.json())`;
                 console.error('Error loading preferences for alerts:', error);
             }
 
-            const limit = plan === 'pro' ? 50000 : 10000;
+            const limit = { hobbyist: 25000, pro: 50000, lifetime: 50000, enterprise: Infinity }[plan] || 10000;
 
             const banner = document.getElementById('usageAlertBanner');
             const title = document.getElementById('usageAlertTitle');
@@ -8112,11 +8158,21 @@ print(response.json())`;
         let logsFilterOrigins = []; // Array of selected origins
         let logsCurrentData = [];
 
-        async function loadLogs() {
+        let logsRequestId = 0;
+
+        async function loadLogs({ quiet = false, attempt = 1 } = {}) {
+            const requestId = ++logsRequestId;
             const tableBody = document.getElementById('logsTableBody');
-            tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--muted);">Loading...</td></tr>';
+            if (!quiet) tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--muted);">Loading...</td></tr>';
 
             try {
+                // The tab can be tapped before the page has finished signing in
+                if (!cachedUser) {
+                    const { data: { session } } = await SupabaseClient.auth.getSession();
+                    if (!session) throw new Error('Not signed in');
+                    cachedUser = session.user;
+                }
+
                 let query = SupabaseClient
                     .from('api_usage')
                     .select('*', { count: 'exact' })
@@ -8139,7 +8195,11 @@ print(response.json())`;
                 }
 
                 // Fetch all data (no pagination yet, since we need to filter client-side)
-                const { data, error, count } = await query;
+                // Give up after 10 seconds so a stalled request gets retried
+                const { data, error } = await query.abortSignal(AbortSignal.timeout(10000));
+
+                // A newer load has started, so drop this result
+                if (requestId !== logsRequestId) return;
 
                 if (error) throw error;
 
@@ -8209,7 +8269,10 @@ print(response.json())`;
 
                 lucide.createIcons();
             } catch (error) {
+                if (requestId !== logsRequestId) return;
                 console.error('Error loading logs:', error);
+                if (attempt < 2) return loadLogs({ quiet, attempt: attempt + 1 });
+                if (quiet) return; // keep what's on screen
                 if (isNetworkError(error)) {
                     showDatabaseMaintenanceModal();
                 } else {
