@@ -15,12 +15,14 @@ export async function onRequestPost(context) {
     }
 
     // Verify the code
-    const { data: codeData } = await fetch(`${env.SUPABASE_URL}/rest/v1/downgrade_codes?user_id=eq.${user_id}&code=eq.${code}&select=*`, {
+    const codeResponse = await fetch(`${env.SUPABASE_URL}/rest/v1/downgrade_codes?user_id=eq.${user_id}&code=eq.${code}&select=*`, {
       headers: {
         'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
         'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
       }
-    }).then(r => r.json());
+    });
+
+    const codeData = await codeResponse.json();
 
     if (!codeData || codeData.length === 0) {
       return new Response(
@@ -61,13 +63,14 @@ export async function onRequestPost(context) {
     });
 
     // Get user's current preferences to check for subscription
-    const { data: prefs } = await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${user_id}&select=stripe_subscription_id`, {
+    const prefsResponse = await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${user_id}&select=stripe_subscription_id`, {
       headers: {
         'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
         'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
       }
-    }).then(r => r.json());
+    });
 
+    const prefs = await prefsResponse.json();
     const subscriptionId = prefs?.[0]?.stripe_subscription_id;
 
     // Cancel Stripe subscription if exists
