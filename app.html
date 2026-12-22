@@ -4378,6 +4378,11 @@
                     window.history.replaceState({}, '', '/app');
                 }
 
+                // Clear OAuth success parameters from URL (access_token, etc.)
+                if (urlParams.has('access_token') || urlParams.has('provider_token')) {
+                    window.history.replaceState({}, '', '/app');
+                }
+
                 const { data: { session } } = await SupabaseClient.auth.getSession();
 
                 if (!session) {
@@ -5607,7 +5612,8 @@ print(response.json())`;
                     const linkGithubBtn = document.getElementById('linkGithubBtn');
 
                     if (githubIdentity) {
-                        githubStatus.textContent = 'Connected as ' + (githubIdentity.user_data.user_name || githubIdentity.user_data.login || 'GitHub user');
+                        const githubUser = githubIdentity.user_data?.user_name || githubIdentity.user_data?.login || githubIdentity.identity_data?.user_name || githubIdentity.identity_data?.login || 'GitHub user';
+                        githubStatus.textContent = 'Connected as ' + githubUser;
                         linkGithubBtn.textContent = 'Unlink';
                         linkGithubBtn.onclick = unlinkGithub;
                     } else {
@@ -6745,6 +6751,12 @@ print(response.json())`;
 
                 cachedUser = session.user;
                 document.getElementById('userEmail').textContent = session.user.email;
+
+                // Clear OAuth parameters from URL if present
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.has('access_token') || urlParams.has('provider_token')) {
+                    window.history.replaceState({}, '', '/app');
+                }
 
                 // Check if user just returned from Stripe Checkout
                 checkStripeReturn();
