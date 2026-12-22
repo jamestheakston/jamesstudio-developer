@@ -5515,47 +5515,8 @@ print(response.json())`;
                 const section = item.dataset.section;
                 if (!section) return;
 
-                // Update sidebar active state
-                document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
-                item.classList.add('active');
-
-                // Show/hide sections
-                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-                document.getElementById(`section-${section}`).classList.add('active');
-
-                // Load analytics if switching to analytics section
-                if (section === 'analytics') {
-                    loadAnalytics();
-                }
-
-                // Load logs if switching to logs section
-                if (section === 'logs') {
-                    loadLogs();
-                }
-
-                // Mark changelog as seen if navigating to it
-                if (section === 'changelog') {
-                    showChangelog();
-                }
+                navigateToSection(section);
             });
-        });
-
-        // Account button handler
-        document.getElementById('accountBtn').addEventListener('click', () => {
-            navigateToSection('account');
-            loadAccountInfo();
-        });
-
-        // Billing button handler
-        document.getElementById('billingBtn').addEventListener('click', () => {
-            navigateToSection('billing');
-            loadAccountInfo();
-        });
-
-        // Notifications button handler
-        document.getElementById('notificationsBtn').addEventListener('click', () => {
-            navigateToSection('notifications');
-            loadNotifications();
         });
 
         // Load notifications
@@ -7557,6 +7518,13 @@ print(response.json())`;
             if (targetItem) {
                 targetItem.classList.add('active');
             }
+
+            // Load the section's data (shared by desktop and mobile menus)
+            if (sectionId === 'analytics') loadAnalytics();
+            if (sectionId === 'logs') loadLogs();
+            if (sectionId === 'notifications') loadNotifications();
+            if (sectionId === 'account' || sectionId === 'billing') loadAccountInfo();
+            if (sectionId === 'changelog') showChangelog();
         }
 
         // Close external connections modal when clicking overlay
