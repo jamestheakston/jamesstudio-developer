@@ -445,12 +445,14 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
             WHEN up.plan = 'enterprise' THEN NULL
             WHEN up.plan = 'lifetime' THEN 50000
             WHEN up.plan = 'pro' THEN 50000
+            WHEN up.plan = 'hobbyist' THEN 25000
             ELSE 10000
         END AS usage_limit,
         CASE
             WHEN up.plan = 'enterprise' THEN false
             WHEN up.plan = 'lifetime' THEN uc.count >= 50000
             WHEN up.plan = 'pro' THEN uc.count >= 50000
+            WHEN up.plan = 'hobbyist' THEN uc.count >= 25000
             ELSE uc.count >= 10000
         END AS exceeded
     FROM usage_count uc, user_plan up;

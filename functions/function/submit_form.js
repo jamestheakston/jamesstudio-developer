@@ -88,7 +88,7 @@ export async function onRequestPost(context) {
       }
     }
 
-    // Check monthly usage limit based on plan (10k free, 50k pro)
+    // Check monthly usage limit based on plan (10k free, 25k hobbyist, 50k pro/lifetime, 100k/day enterprise)
     const usageCheckResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/check_usage_limit`, {
       method: 'POST',
       headers: {
