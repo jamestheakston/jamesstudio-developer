@@ -47,10 +47,32 @@ export async function onRequestPost(context) {
       if (userId) {
         // Determine plan based on plan_type
         let plan = 'pro';
+        let planDetails = {
+          name: 'Pro Plan',
+          requests: '50,000',
+          layover: '5,000',
+          price: '£0.99/month',
+          saleText: 'as part of our Long Distance Sale until May 2027, after which it will revert to £3.99/month'
+        };
+
         if (planType === 'lifetime') {
           plan = 'lifetime';
+          planDetails = {
+            name: 'Pro Plan - Lifetime',
+            requests: '50,000',
+            layover: '5,000',
+            price: '£49.99 one-time',
+            saleText: 'Pay once, own forever'
+          };
         } else if (planType === 'enterprise') {
           plan = 'enterprise';
+          planDetails = {
+            name: 'Enterprise Plan',
+            requests: 'Unlimited',
+            layover: 'Unlimited',
+            price: '£115.99/year',
+            saleText: ''
+          };
         }
 
         // Upgrade user to appropriate plan
@@ -68,6 +90,55 @@ export async function onRequestPost(context) {
             updated_at: new Date().toISOString()
           })
         });
+
+        // Get user email from customer
+        const customerResponse = await fetch(`https://api.stripe.com/v1/customers/${customerId}`, {
+          headers: {
+            'Authorization': `Basic ${btoa(env.STRIPE_SECRET_KEY + ':')}`
+          }
+        });
+
+        const customer = await customerResponse.json();
+        const email = customer.email;
+
+        // Send confirmation email
+        if (email) {
+          await fetch('https://pkqkqijmohbvfxxnzhyy.supabase.co/functions/v1/send-email', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              to: email,
+              subject: `Payment Successful - James Studio ${planDetails.name}`,
+              html: `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                  <div style="background: linear-gradient(135deg, #16b364, #10b981); padding: 30px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+                    <span style="font-size: 48px; font-weight: bold; color: white; display: inline-block;">J</span>
+                  </div>
+                  <h1 style="color: #0b0f0c; margin-bottom: 10px;">Payment Successful</h1>
+                  <p style="color: #4a5568; line-height: 1.6;">Thank you for your payment! Your James Studio ${planDetails.name} is now active.</p>
+                  <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                    <h3 style="color: #0b0f0c; margin-top: 0;">Your Plan</h3>
+                    <ul style="color: #4a5568; line-height: 1.8;">
+                      <li>${planDetails.requests} requests per month</li>
+                      ${planDetails.layover !== 'Unlimited' ? `<li>${planDetails.layover} layover requests</li>` : ''}
+                      ${plan === 'enterprise' ? '<li>Priority support</li>' : ''}
+                    </ul>
+                  </div>
+                  <p style="color: #4a5568; line-height: 1.6;">${planType === 'lifetime' ? 'You paid ' : 'You are charged '}${planDetails.price}${planDetails.saleText ? ` ${planDetails.saleText}` : ''}.</p>
+                  <p style="color: #4a5568; line-height: 1.6;">Visit the <a href="https://developer.jamesstudio.uk/app" style="color: #16b364; text-decoration: none;">developer dashboard</a> to manage your API keys and view your usage.</p>
+                  <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;">
+                  <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 0;">© 2026 James Studio. All rights reserved.</p>
+                  <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 5px 0;">
+                    <a href="https://jamesstudio.uk" style="color: #9aa29c; text-decoration: none;">jamesstudio.uk</a> | 
+                    <a href="https://developer.jamesstudio.uk" style="color: #9aa29c; text-decoration: none;">developer.jamesstudio.uk</a>
+                  </p>
+                </div>
+              `
+            })
+          });
+        }
       }
     }
 
