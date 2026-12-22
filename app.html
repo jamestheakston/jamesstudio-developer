@@ -2969,6 +2969,41 @@
             font-size: 11px;
             color: var(--muted);
         }
+
+        /* Mobile fixes */
+        .key-action-btn, .key-restriction-mode, .usage-alert-dismiss { color: var(--fg); font-family: inherit; }
+        .key-restriction-mode.active { color: var(--accent-ink); }
+
+        @media (max-width: 768px) {
+            .wrap { padding: 0 16px; }
+            .dashboard { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 20px 0; min-height: 0; }
+            .main-content { min-width: 0; }
+            .brand { white-space: nowrap; }
+            .brand small, #userEmail, #headerSignOutBtn { display: none; }
+            .nav-right { margin-left: auto; }
+            .mobile-menu-btn { order: 2; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+            .mobile-sidebar .sidebar-item, .mobile-sidebar .docs-link { min-height: 44px; }
+            .section-header { align-items: stretch; margin-bottom: 16px; }
+            .generate-btn, .csv-export-btn { min-height: 44px; justify-content: center; }
+            .keys-tabs { overflow-x: auto; gap: 6px; }
+            .keys-tab { min-height: 40px; padding: 8px 12px; white-space: nowrap; flex: 1 0 auto; font-family: inherit; }
+            .key-item { padding: 16px; }
+            .key-code { flex: 1 0 calc(100% - 20px); min-width: 0; overflow-wrap: anywhere; }
+            .key-item > div { flex-wrap: wrap; max-width: 100%; }
+            .key-actions { justify-content: stretch; }
+            .key-actions-row .key-action-btn { flex: 1; min-height: 44px; justify-content: center; }
+            .key-restriction-mode { padding: 9px 14px; font-size: 13px; }
+            .tester-row { grid-template-columns: minmax(0, 1fr); }
+            .api-tester, .usage-card, .account-card, .upgrade-card, .analytics-section { padding: 16px; }
+            #billingPlans { grid-template-columns: minmax(0, 1fr) !important; }
+            #currentPlanCard .action-btn { flex: 1 1 100% !important; justify-content: center; }
+            .account-row { gap: 12px; flex-wrap: wrap; }
+            .account-value { overflow-wrap: anywhere; }
+            .logs-table-container { overflow-x: auto; }
+            .logs-table { min-width: 620px; }
+            .toast { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-width: 0; }
+            input:not([type="checkbox"]), select, textarea { font-size: 16px !important; }
+        }
     </style>
 </head>
 <body>
@@ -3004,7 +3039,7 @@
         <header class="nav">
             <a class="brand" href="index.html"><span class="brand-mark">J</span>James Studio <small>Developers</small></a>
             <div class="nav-right">
-                <button class="mobile-menu-btn" id="mobileMenuBtn"><i data-lucide="menu"></i></button>
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
                 <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"><i data-lucide="sun"></i></button>
                 <span id="userEmail" style="font-size: 14px; color: var(--muted);"></span>
                 <button class="btn btn-sm" id="headerSignOutBtn">Sign out</button>
