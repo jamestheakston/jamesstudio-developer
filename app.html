@@ -4808,6 +4808,7 @@
         // Keys that can call every endpoint are capped at 3/5.
         function keySafetyRating(key) {
             const reasons = [];
+            const tips = [];
             let score = 2;
             const funcs = Array.isArray(key.allowed_functions) ? key.allowed_functions : [];
             const scoped = funcs.length > 0 && funcs.length < API_FUNCTIONS.length;
@@ -4816,26 +4817,31 @@
                 reasons.push(`Scoped to ${funcs.length} endpoint${funcs.length === 1 ? '' : 's'}`);
             } else {
                 reasons.push('Can call every endpoint');
+                tips.push('restrict it to specific functions');
             }
             if ((key.restriction_mode || 'unrestricted') === 'restricted') {
                 score += 1;
                 reasons.push('Origin-restricted');
             } else {
                 reasons.push('No origin restriction');
+                tips.push('restrict it to your domains');
             }
             if ((key.allowed_ips || []).length) {
                 score += 1;
                 reasons.push('IP allowlist set');
+            } else {
+                tips.push('add an IP allowlist');
             }
             const ageDays = Math.floor((Date.now() - new Date(key.created_at)) / 86400000);
             if (ageDays > 180) {
                 score -= 1;
                 reasons.push('Older than 6 months');
+                tips.push('rotate it for a fresh key');
             }
             if (!scoped) score = Math.min(score, 3);
             score = Math.max(1, Math.min(5, score));
             const labels = { 5: 'Very safe', 4: 'Safe', 3: 'Moderate', 2: 'Risky', 1: 'Unsafe' };
-            return { score, label: labels[score], reasons };
+            return { score, label: labels[score], reasons, tips };
         }
 
         async function loadApiKeys() {
@@ -4887,7 +4893,8 @@
                         const allowedFunctions = Array.isArray(key.allowed_functions) ? key.allowed_functions : [];
                         const functionsDisplay = allowedFunctions.length ? allowedFunctions.map(escapeHtml).join(', ') : 'All functions';
                         const safety = keySafetyRating(key);
-                        const safetyTooltip = `Safety ${safety.score}/5 (${safety.label}) for hardcoding: ${safety.reasons.join('; ')}.`;
+                        const safetyTooltip = `Safety ${safety.score}/5 (${safety.label}) for hardcoding: ${safety.reasons.join('; ')}.` +
+                            (safety.tips.length ? ` To rate higher: ${safety.tips.join(', ')}.` : '');
 
                         return `
                         <div class="key-item" data-key-id="${escapeHtml(key.id)}">
