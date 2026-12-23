@@ -792,6 +792,28 @@
             margin-bottom: 16px;
         }
 
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 16px;
+            padding: 7px 0;
+        }
+
+        .summary-row + .summary-row {
+            border-top: 1px solid var(--line);
+        }
+
+        .summary-label {
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .summary-value {
+            font-weight: 600;
+            text-align: right;
+        }
+
         .upgrade-note {
             display: flex;
             align-items: center;
@@ -3658,6 +3680,7 @@
                         <div style="display: flex; flex-wrap: wrap; gap: 12px;">
                             <button class="action-btn" style="flex: 1; background: transparent; border: 2px solid var(--line); color: var(--fg);" onclick="openBillingPortal(this)">
                                 Manage billing
+                                <i data-lucide="external-link" style="width: 14px; height: 14px;"></i>
                             </button>
                             <button class="action-btn" style="flex: 1; background: transparent; border: 2px solid var(--line); color: var(--fg);" onclick="showBrowsePlansModal()">
                                 Browse other plans
@@ -4384,15 +4407,15 @@
 
             <div class="upgrade-summary">
                 <div class="summary-row">
-                    <span class="summary-label">Current Plan</span>
+                    <span class="summary-label">Current Plan:</span>
                     <span class="summary-value" id="downgradeCurrentPlan">Pro</span>
                 </div>
                 <div class="summary-row">
-                    <span class="summary-label">New Plan</span>
+                    <span class="summary-label">New Plan:</span>
                     <span class="summary-value">Free</span>
                 </div>
                 <div class="summary-row">
-                    <span class="summary-label">Requests</span>
+                    <span class="summary-label">Requests:</span>
                     <span class="summary-value">10,000/month</span>
                 </div>
                 <div class="summary-row">
