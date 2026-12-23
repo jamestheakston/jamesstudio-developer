@@ -3131,6 +3131,13 @@
             </aside>
 
             <main class="main-content">
+                <div class="usage-alert-banner" id="highLoadBanner" style="display: none;">
+                    <div class="usage-alert-content">
+                        <div class="usage-alert-title">High request volume</div>
+                        <div class="usage-alert-message">The site is experiencing a high level of requests at the moment. The site may be slower than usual.</div>
+                    </div>
+                    <button class="usage-alert-dismiss" id="highLoadLearnMore">Learn more</button>
+                </div>
                 <div class="section active" id="section-api-keys">
                     <div class="section-header">
                         <h1 class="section-title">API Keys</h1>
@@ -4538,6 +4545,25 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="highLoadModal">
+        <div class="modal" style="max-width: 520px;">
+            <div class="modal-title">About high request volume</div>
+            <div style="color: var(--muted); font-size: 14px; line-height: 1.6;">
+                <p style="margin-bottom: 12px;">Your account has logged a very large number of API requests. Some dashboard views have to work harder when usage is this high, which is why parts of the site can feel slower than usual.</p>
+                <p style="margin-bottom: 12px;">A few things worth checking:</p>
+                <ul style="margin: 0 0 12px 20px; padding: 0;">
+                    <li style="margin-bottom: 6px;">Is this traffic expected? Check <strong>Analytics</strong> and <strong>Logs</strong> for unusual endpoints, origins or keys.</li>
+                    <li style="margin-bottom: 6px;">If you see requests you don't recognise, your key may have been exposed — rotate it immediately and restrict it to specific functions, your domains, and an IP allowlist.</li>
+                    <li style="margin-bottom: 6px;">If the traffic is yours, no action is needed — the API itself is unaffected, only dashboard convenience features may be slower.</li>
+                </ul>
+                <p style="margin-bottom: 0;">We're continuously optimising the dashboard to cope with high-volume accounts.</p>
+            </div>
+            <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                <button class="modal-btn" id="highLoadCloseBtn">Close</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="logInfoModal">
         <div class="modal" style="max-width: 600px;">
             <div class="modal-title">Log Information</div>
@@ -5058,6 +5084,9 @@
 
                 // Load usage stats from api_usage table (accurate count)
                 await loadUsageFromTable();
+
+                // Show high-load banner if the account has very high usage
+                checkHighLoadBanner();
 
                 // Mark loading as complete after all data is loaded
                 loadingComplete = true;
@@ -8031,6 +8060,33 @@ print(response.json())`;
             }
         });
 
+        // Show a site-wide banner when the account has >50k logged requests,
+        // since dashboard views get slower at that volume. Result is cached
+        // in sessionStorage for 10 minutes to avoid recounting on every load.
+        async function checkHighLoadBanner() {
+            const banner = document.getElementById('highLoadBanner');
+            if (!banner || !cachedUser) return;
+            try {
+                const cacheKey = 'highLoadCheck';
+                const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+                let count;
+                if (cached && Date.now() - cached.ts < 10 * 60 * 1000) {
+                    count = cached.count;
+                } else {
+                    const { count: c, error } = await SupabaseClient
+                        .from('api_usage')
+                        .select('*', { count: 'exact', head: true })
+                        .eq('user_id', cachedUser.id);
+                    if (error) return;
+                    count = c || 0;
+                    try { sessionStorage.setItem(cacheKey, JSON.stringify({ count, ts: Date.now() })); } catch {}
+                }
+                banner.style.display = count > 50000 ? 'flex' : 'none';
+            } catch (e) {
+                console.error('High-load check failed:', e);
+            }
+        }
+
         // Auto-refresh usage and logs while the page is visible
         function autoRefresh() {
             if (document.hidden || !cachedUser) return;
@@ -9095,8 +9151,82 @@ print(response.json())`;
         // Analytics date range
         let analyticsDateRange = 7; // days
         let analyticsCurrentData = [];
+        let analyticsUseRpc = true; // false until the get_api_analytics migration exists
+        let analyticsRangeStartISO = null;
+
+        function renderAnalyticsAgg(agg) {
+            const total = Number(agg.total) || 0;
+            const errors = Number(agg.errors) || 0;
+            const avgMs = agg.avg_response_ms == null ? 0 : Math.round(Number(agg.avg_response_ms));
+
+            document.getElementById('analyticsTotalRequests').textContent = total.toLocaleString();
+            document.getElementById('analyticsAvgResponseTime').textContent = avgMs + 'ms';
+
+            const errorRate = total > 0 ? ((errors / total) * 100).toFixed(1) : 0;
+            document.getElementById('analyticsErrorRate').textContent = errorRate + '%';
+            document.getElementById('analyticsSuccessRate').textContent = (100 - parseFloat(errorRate)).toFixed(1) + '%';
+
+            drawUsageChartAgg(agg.daily, analyticsDateRange);
+            generateEndpointsListAgg(agg.endpoints);
+            generatePeakTimesListAgg(agg.hours);
+            generateErrorBreakdownAgg(agg.error_codes);
+            generateUsagePerKeyAgg(agg.keys);
+        }
 
         async function loadAnalyticsData() {
+            try {
+                const now = new Date();
+                let startDate;
+
+                if (analyticsDateRange === 'month') {
+                    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                } else {
+                    startDate = new Date(now.getTime() - analyticsDateRange * 24 * 60 * 60 * 1000);
+                }
+
+                const startDateISO = startDate.toISOString();
+                analyticsRangeStartISO = startDateISO;
+                ['analyticsTotalRequests', 'analyticsAvgResponseTime', 'analyticsErrorRate', 'analyticsSuccessRate'].forEach(id => document.getElementById(id).innerHTML = skeletonValue);
+                ['endpointsList', 'peakTimesList', 'errorBreakdown', 'usagePerKey'].forEach(id => document.getElementById(id).innerHTML = skeleton(2));
+
+                // Update range label
+                const rangeLabel = analyticsDateRange === 'month' ? 'This month' : `Last ${analyticsDateRange} days`;
+                document.getElementById('analyticsRangeLabel').textContent = rangeLabel;
+
+                if (!analyticsUseRpc) return loadAnalyticsLegacy();
+
+                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+                const { data: agg, error } = await SupabaseClient
+                    .rpc('get_api_analytics', {
+                        p_user_id: cachedUser.id,
+                        p_start: startDateISO,
+                        p_timezone: tz
+                    })
+                    .abortSignal(AbortSignal.timeout(15000));
+
+                if (error) {
+                    if (isMissingLogsRpc(error)) {
+                        analyticsUseRpc = false;
+                        return loadAnalyticsLegacy();
+                    }
+                    throw error;
+                }
+
+                analyticsCurrentData = [];
+                renderAnalyticsAgg(agg || {});
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+                ['analyticsTotalRequests', 'analyticsAvgResponseTime', 'analyticsErrorRate', 'analyticsSuccessRate'].forEach(id => document.getElementById(id).textContent = '–');
+                ['endpointsList', 'peakTimesList', 'errorBreakdown', 'usagePerKey'].forEach(id => document.getElementById(id).textContent = 'Could not load.');
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                }
+            }
+        }
+
+        // Legacy fallback: downloads raw rows and aggregates client-side.
+        // Only used until the get_api_analytics RPC migration is applied.
+        async function loadAnalyticsLegacy() {
             try {
                 const now = new Date();
                 let startDate;
@@ -9157,6 +9287,21 @@ print(response.json())`;
             document.getElementById('analyticsSuccessRate').textContent = (100 - parseFloat(errorRate)).toFixed(1) + '%';
         }
 
+        function renderErrorBreakdown(sorted) {
+            const container = document.getElementById('errorBreakdown');
+            if (sorted.length === 0) {
+                container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">No errors recorded.</p>';
+                return;
+            }
+
+            container.innerHTML = sorted.map(([code, count]) => `
+                <div class="error-breakdown-item">
+                    <span class="error-code">${escapeHtml(code)}</span>
+                    <span class="error-count">${count}x</span>
+                </div>
+            `).join('');
+        }
+
         function generateErrorBreakdown(requests) {
             const errorCounts = {};
             requests.forEach(r => {
@@ -9164,30 +9309,14 @@ print(response.json())`;
                     errorCounts[r.error_code] = (errorCounts[r.error_code] || 0) + 1;
                 }
             });
-
-            const container = document.getElementById('errorBreakdown');
-            if (Object.keys(errorCounts).length === 0) {
-                container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">No errors recorded.</p>';
-                return;
-            }
-
-            container.innerHTML = Object.entries(errorCounts)
-                .sort((a, b) => b[1] - a[1])
-                .map(([code, count]) => `
-                    <div class="error-breakdown-item">
-                        <span class="error-code">${escapeHtml(code)}</span>
-                        <span class="error-count">${count}x</span>
-                    </div>
-                `).join('');
+            renderErrorBreakdown(Object.entries(errorCounts).sort((a, b) => b[1] - a[1]));
         }
 
-        async function generateUsagePerKey(requests) {
-            const keyCounts = {};
-            requests.forEach(r => {
-                const keyId = r.api_key_id || 'deleted';
-                keyCounts[keyId] = (keyCounts[keyId] || 0) + 1;
-            });
+        function generateErrorBreakdownAgg(errorCodes) {
+            renderErrorBreakdown((errorCodes || []).map(e => [String(e.code), Number(e.count) || 0]));
+        }
 
+        async function renderUsagePerKeyCounts(keyCounts) {
             const container = document.getElementById('usagePerKey');
             if (Object.keys(keyCounts).length === 0) {
                 container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">No usage data yet.</p>';
@@ -9239,14 +9368,55 @@ print(response.json())`;
                 }).join('');
         }
 
-        function exportAnalyticsCSV() {
-            if (!analyticsCurrentData || analyticsCurrentData.length === 0) {
+        function generateUsagePerKey(requests) {
+            const keyCounts = {};
+            requests.forEach(r => {
+                const keyId = r.api_key_id || 'deleted';
+                keyCounts[keyId] = (keyCounts[keyId] || 0) + 1;
+            });
+            renderUsagePerKeyCounts(keyCounts);
+        }
+
+        async function generateUsagePerKeyAgg(keys) {
+            const keyCounts = {};
+            (keys || []).forEach(k => {
+                const id = k.key_id || 'deleted';
+                keyCounts[id] = (keyCounts[id] || 0) + (Number(k.count) || 0);
+            });
+            await renderUsagePerKeyCounts(keyCounts);
+        }
+
+        async function exportAnalyticsCSV() {
+            // In RPC mode fetch the range's rows server-side (capped); in
+            // legacy mode analyticsCurrentData already holds them.
+            let exportData = analyticsCurrentData;
+            if (analyticsUseRpc && cachedUser) {
+                try {
+                    const { data } = await SupabaseClient.rpc('get_api_logs', {
+                        p_user_id: cachedUser.id,
+                        p_status: null,
+                        p_function_name: null,
+                        p_api_key_id: null,
+                        p_search: null,
+                        p_origins: null,
+                        p_sort: 'time',
+                        p_dir: 'desc',
+                        p_limit: 10000,
+                        p_offset: 0,
+                        p_start: analyticsRangeStartISO || null
+                    });
+                    if (data && data.length) exportData = data;
+                } catch (e) {
+                    console.error('Analytics CSV fetch failed:', e);
+                }
+            }
+            if (!exportData || exportData.length === 0) {
                 showModal('No Data', 'There are no analytics to export.');
                 return;
             }
 
             const headers = ['Time', 'Endpoint', 'Status', 'Error Code', 'Error Message', 'Response Time (ms)', 'Origin', 'User Agent'];
-            const rows = analyticsCurrentData.map(log => [
+            const rows = exportData.map(log => [
                 log.request_timestamp,
                 log.function_name,
                 log.status,
@@ -9512,7 +9682,32 @@ print(response.json())`;
         // Draw usage chart using Chart.js
         let usageChartInstance = null;
 
-        function drawUsageChart(requests, dateRange = 7) {
+        // Local-timezone day buckets for the usage chart
+        function usageChartDayList(dateRange = 7) {
+            let numDays = dateRange === 'month' ? 30 : dateRange;
+            if (dateRange === 'month') {
+                const now = new Date();
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                numDays = Math.ceil((now - startOfMonth) / (1000 * 60 * 60 * 24)) + 1;
+            }
+
+            const days = [];
+            const keys = [];
+            for (let i = numDays - 1; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                date.setHours(0, 0, 0, 0);
+                days.push(date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+                keys.push(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`);
+            }
+            return { days, keys };
+        }
+
+        function localDayKey(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function paintUsageChart(days, counts) {
             const canvas = document.getElementById('usageChartCanvas');
             if (!canvas) return;
 
@@ -9524,37 +9719,9 @@ print(response.json())`;
             // Get CSS colors for current theme
             const computedStyle = getComputedStyle(document.documentElement);
             const accentColor = computedStyle.getPropertyValue('--accent').trim();
-            const accentTint = computedStyle.getPropertyValue('--accent-tint').trim();
-            const lineColor = computedStyle.getPropertyValue('--line').trim();
             const fgColor = computedStyle.getPropertyValue('--fg').trim();
             const mutedColor = computedStyle.getPropertyValue('--muted').trim();
-
-            // Determine number of days based on dateRange
-            let numDays = dateRange === 'month' ? 30 : dateRange;
-            if (dateRange === 'month') {
-                // For "this month", calculate days from start of month to today
-                const now = new Date();
-                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-                numDays = Math.ceil((now - startOfMonth) / (1000 * 60 * 60 * 24)) + 1;
-            }
-
-            const days = [];
-            const counts = [];
-            for (let i = numDays - 1; i >= 0; i--) {
-                const date = new Date();
-                date.setDate(date.getDate() - i);
-                date.setHours(0, 0, 0, 0);
-                const nextDate = new Date(date);
-                nextDate.setDate(nextDate.getDate() + 1);
-
-                const dayRequests = requests.filter(r => {
-                    const reqDate = new Date(r.request_timestamp);
-                    return reqDate >= date && reqDate < nextDate;
-                });
-
-                days.push(date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
-                counts.push(dayRequests.length);
-            }
+            const lineColor = computedStyle.getPropertyValue('--line').trim();
 
             // Create Chart.js chart
             usageChartInstance = new Chart(canvas, {
@@ -9616,14 +9783,25 @@ print(response.json())`;
             });
         }
 
-        // Generate most used endpoints list
-        function generateEndpointsList(requests) {
-            const endpointCounts = {};
+        function drawUsageChart(requests, dateRange = 7) {
+            const { days, keys } = usageChartDayList(dateRange);
+            const countByDay = {};
             requests.forEach(r => {
-                endpointCounts[r.function_name] = (endpointCounts[r.function_name] || 0) + 1;
+                const k = localDayKey(new Date(r.request_timestamp));
+                countByDay[k] = (countByDay[k] || 0) + 1;
             });
+            paintUsageChart(days, keys.map(k => countByDay[k] || 0));
+        }
 
-            const sorted = Object.entries(endpointCounts).sort((a, b) => b[1] - a[1]);
+        function drawUsageChartAgg(daily, dateRange = 7) {
+            const { days, keys } = usageChartDayList(dateRange);
+            const countByDay = {};
+            (daily || []).forEach(d => { countByDay[d.day] = Number(d.count) || 0; });
+            paintUsageChart(days, keys.map(k => countByDay[k] || 0));
+        }
+
+        // Generate most used endpoints list
+        function renderEndpointBars(sorted) {
             const maxCount = sorted.length > 0 ? sorted[0][1] : 1;
 
             const list = document.getElementById('endpointsList');
@@ -9648,20 +9826,20 @@ print(response.json())`;
             }).join('');
         }
 
-        // Generate peak usage times list
-        function generatePeakTimesList(requests) {
-            const hourCounts = new Array(24).fill(0);
+        function generateEndpointsList(requests) {
+            const endpointCounts = {};
             requests.forEach(r => {
-                const hour = new Date(r.request_timestamp).getHours();
-                hourCounts[hour]++;
+                endpointCounts[r.function_name] = (endpointCounts[r.function_name] || 0) + 1;
             });
+            renderEndpointBars(Object.entries(endpointCounts).sort((a, b) => b[1] - a[1]));
+        }
 
-            const sorted = hourCounts
-                .map((count, hour) => ({ hour, count }))
-                .filter(h => h.count > 0)
-                .sort((a, b) => b.count - a.count)
-                .slice(0, 5);
+        function generateEndpointsListAgg(endpoints) {
+            renderEndpointBars((endpoints || []).map(e => [e.name, Number(e.count) || 0]));
+        }
 
+        // Generate peak usage times list
+        function renderPeakTimes(sorted) {
             const list = document.getElementById('peakTimesList');
             if (sorted.length === 0) {
                 list.innerHTML = '<p style="color: var(--muted); font-size: 13px;">No usage data yet.</p>';
@@ -9677,6 +9855,26 @@ print(response.json())`;
                     </div>
                 `;
             }).join('');
+        }
+
+        function topPeakTimes(entries) {
+            return entries
+                .filter(h => h.count > 0)
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 5);
+        }
+
+        function generatePeakTimesList(requests) {
+            const hourCounts = new Array(24).fill(0);
+            requests.forEach(r => {
+                const hour = new Date(r.request_timestamp).getHours();
+                hourCounts[hour]++;
+            });
+            renderPeakTimes(topPeakTimes(hourCounts.map((count, hour) => ({ hour, count }))));
+        }
+
+        function generatePeakTimesListAgg(hours) {
+            renderPeakTimes(topPeakTimes((hours || []).map(h => ({ hour: Number(h.hour), count: Number(h.count) || 0 }))));
         }
 
         // Loading screen
@@ -9731,6 +9929,17 @@ print(response.json())`;
 
             // Usage alert dismiss
             document.getElementById('dismissUsageAlert')?.addEventListener('click', dismissUsageAlert);
+
+            // High-load banner + learn more modal
+            document.getElementById('highLoadLearnMore')?.addEventListener('click', () => {
+                document.getElementById('highLoadModal').classList.add('active');
+            });
+            document.getElementById('highLoadCloseBtn')?.addEventListener('click', () => {
+                document.getElementById('highLoadModal').classList.remove('active');
+            });
+            document.getElementById('highLoadModal')?.addEventListener('click', (e) => {
+                if (e.target.id === 'highLoadModal') e.target.classList.remove('active');
+            });
 
             // Date range picker
             document.querySelectorAll('.date-range-btn').forEach(btn => {

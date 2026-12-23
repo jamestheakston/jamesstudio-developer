@@ -590,6 +590,9 @@ GRANT EXECUTE ON FUNCTION delete_connection_history(TEXT) TO authenticated;
 -- SECURITY DEFINER + auth.uid() check so users can only read their own logs.
 -- ---------------------------------------------------------------------
 
+-- Signature changed (added p_start): drop the old overload first
+DROP FUNCTION IF EXISTS public.get_api_logs(UUID, TEXT, TEXT, UUID, TEXT, TEXT[], TEXT, TEXT, INTEGER, INTEGER);
+
 CREATE OR REPLACE FUNCTION public.get_api_logs(
     p_user_id UUID,
     p_status TEXT DEFAULT NULL,
@@ -600,7 +603,8 @@ CREATE OR REPLACE FUNCTION public.get_api_logs(
     p_sort TEXT DEFAULT 'time',
     p_dir TEXT DEFAULT 'desc',
     p_limit INTEGER DEFAULT 25,
-    p_offset INTEGER DEFAULT 0
+    p_offset INTEGER DEFAULT 0,
+    p_start TIMESTAMP WITH TIME ZONE DEFAULT NULL
 )
 RETURNS TABLE (
     id UUID,
@@ -666,6 +670,7 @@ BEGIN
                     u.origin ILIKE '%%' || $5 || '%%'
                  OR u.function_name ILIKE '%%' || $5 || '%%'
                  OR u.user_agent ILIKE '%%' || $5 || '%%'))
+              AND ($11::timestamptz IS NULL OR u.request_timestamp >= $11)
         )
         SELECT b.*, count(*) OVER () AS total_count
         FROM base b
@@ -673,7 +678,7 @@ BEGIN
         ORDER BY %s %s, b.request_timestamp DESC
         LIMIT $7 OFFSET $8
     $f$, v_order, v_dir)
-    USING p_user_id, p_status, p_function_name, p_api_key_id, p_search, p_origins, p_limit, p_offset;
+    USING p_user_id, p_status, p_function_name, p_api_key_id, p_search, p_origins, p_limit, p_offset, p_start;
 END;
 $$;
 
@@ -711,5 +716,82 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.get_api_logs(UUID, TEXT, TEXT, UUID, TEXT, TEXT[], TEXT, TEXT, INTEGER, INTEGER) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_api_logs(UUID, TEXT, TEXT, UUID, TEXT, TEXT[], TEXT, TEXT, INTEGER, INTEGER, TIMESTAMP WITH TIME ZONE) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_api_log_origin_filters(UUID) TO authenticated;
+
+-- ---------------------------------------------------------------------
+-- Dashboard analytics: all aggregates computed in Postgres so the
+-- browser never has to download raw api_usage rows.
+-- p_timezone should be the browser's IANA timezone so day/hour buckets
+-- line up with what the user sees locally.
+-- ---------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.get_api_analytics(
+    p_user_id UUID,
+    p_start TIMESTAMP WITH TIME ZONE,
+    p_timezone TEXT DEFAULT 'UTC'
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_tz TEXT := coalesce(nullif(p_timezone, ''), 'UTC');
+    v_result JSONB;
+BEGIN
+    IF p_user_id IS DISTINCT FROM auth.uid() THEN
+        RAISE EXCEPTION 'not authorized';
+    END IF;
+
+    WITH filtered AS (
+        SELECT * FROM public.api_usage
+        WHERE user_id = p_user_id
+          AND request_timestamp >= p_start
+    ),
+    agg AS (
+        SELECT
+            count(*) AS total,
+            count(*) FILTER (WHERE status = 'error') AS errors,
+            avg(response_time_ms) FILTER (WHERE response_time_ms IS NOT NULL) AS avg_ms
+        FROM filtered
+    ),
+    daily AS (
+        SELECT to_char(date_trunc('day', request_timestamp AT TIME ZONE v_tz), 'YYYY-MM-DD') AS day,
+               count(*) AS count
+        FROM filtered GROUP BY 1
+    ),
+    endpoints AS (
+        SELECT function_name AS name, count(*) AS count
+        FROM filtered GROUP BY 1
+    ),
+    hours AS (
+        SELECT extract(hour FROM request_timestamp AT TIME ZONE v_tz)::int AS hour,
+               count(*) AS count
+        FROM filtered GROUP BY 1
+    ),
+    errcodes AS (
+        SELECT error_code AS code, count(*) AS count
+        FROM filtered WHERE error_code IS NOT NULL GROUP BY 1
+    ),
+    keycounts AS (
+        SELECT api_key_id AS key_id, count(*) AS count
+        FROM filtered GROUP BY 1
+    )
+    SELECT jsonb_build_object(
+        'total', (SELECT total FROM agg),
+        'errors', (SELECT errors FROM agg),
+        'avg_response_ms', (SELECT round(avg_ms) FROM agg),
+        'daily', coalesce((SELECT jsonb_agg(jsonb_build_object('day', day, 'count', count) ORDER BY day) FROM daily), '[]'::jsonb),
+        'endpoints', coalesce((SELECT jsonb_agg(jsonb_build_object('name', name, 'count', count) ORDER BY count DESC) FROM endpoints), '[]'::jsonb),
+        'hours', coalesce((SELECT jsonb_agg(jsonb_build_object('hour', hour, 'count', count) ORDER BY hour) FROM hours), '[]'::jsonb),
+        'error_codes', coalesce((SELECT jsonb_agg(jsonb_build_object('code', code, 'count', count) ORDER BY count DESC) FROM errcodes), '[]'::jsonb),
+        'keys', coalesce((SELECT jsonb_agg(jsonb_build_object('key_id', key_id, 'count', count) ORDER BY count DESC) FROM keycounts), '[]'::jsonb)
+    ) INTO v_result;
+
+    RETURN v_result;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_api_analytics(UUID, TIMESTAMP WITH TIME ZONE, TEXT) TO authenticated;
