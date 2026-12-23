@@ -10077,7 +10077,13 @@ if (urlSection && document.getElementById(`section-${urlSection}`)) {
             document.getElementById('invoiceDownloadBtn').onclick = () => doc.save(name);
             document.getElementById('invoiceModal').classList.add('active');
 
-            const pdfjs = await import(PDFJS + 'pdf.min.mjs');
+            let pdfjs;
+            try {
+                pdfjs = await import(PDFJS + 'pdf.min.mjs');
+            } catch {
+                // CDN hiccup: retry once with a cache-busting query
+                pdfjs = await import(PDFJS + 'pdf.min.mjs?v=' + Date.now());
+            }
             pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
             const pdf = await pdfjs.getDocument({ data: doc.output('arraybuffer') }).promise;
             if (request !== viewRequest) { pdf.destroy(); return; }
