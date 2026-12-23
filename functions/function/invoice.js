@@ -1,11 +1,11 @@
 // Cloudflare Pages Function: GET /function/invoice?month=YYYY-MM
-// Usage statement, not a payment invoice: plans are shown by name and allowance only
+// Usage report document: plans are shown by name and allowance only, never priced
 const PLANS = {
-  free: ['Free', '10,000 requests per month'],
-  hobbyist: ['Hobbyist', '25,000 requests per month'],
-  pro: ['Pro', '50,000 requests per month'],
-  lifetime: ['Pro Lifetime', '50,000 requests per month'],
-  enterprise: ['Enterprise', '100,000 requests per day']
+  free: { name: 'Free', allowance: '10,000 requests per month', limit: 10000 },
+  hobbyist: { name: 'Hobbyist', allowance: '25,000 requests per month', limit: 25000 },
+  pro: { name: 'Pro', allowance: '50,000 requests per month', limit: 50000 },
+  lifetime: { name: 'Pro Lifetime', allowance: '50,000 requests per month', limit: 50000 },
+  enterprise: { name: 'Enterprise', allowance: '100,000 requests per day', limit: null }
 };
 const ENDPOINTS = ['hello_world', 'get_reviews', 'get_review', 'get_projects', 'get_project', 'submit_form', 'ai_chat'];
 
@@ -85,59 +85,113 @@ const WIDTHS = ('278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278
 function makePdf(d) {
   let body = '';
   const width = (s, size) => [...s].reduce((w, c) => w + (WIDTHS[c.charCodeAt(0) - 32] || 556), 0) * size / 1000;
-  const text = (value, x, y, { size = 9.5, bold = false, right = false } = {}) => {
+  const GREEN = [0.086, 0.702, 0.392];
+  const GREEN_DARK = [0.043, 0.478, 0.259];
+  const GREEN_TINT = [0.914, 0.969, 0.937];
+  const GRAY = [0.353, 0.384, 0.361];
+  const PALE = [0.604, 0.635, 0.612];
+  const TRACK = [0.898, 0.902, 0.898];
+  const MINT = [0.82, 0.93, 0.88];
+  const WHITE = [1, 1, 1];
+  const text = (value, x, y, { size = 9.5, bold = false, right = false, color } = {}) => {
     const s = String(value).replace(/[^\x20-\x7e\xa0-\xff]/g, '?');
     const at = right ? x - width(s, size) * (bold ? 1.035 : 1) : x;
-    body += `BT 0 g /${bold ? 'F2' : 'F1'} ${size} Tf ${at} ${y} Td (${s.replace(/[\\()]/g, '\\$&')}) Tj ET\n`;
+    const c = color ? `${color.map(v => v.toFixed(3)).join(' ')} rg` : '0 g';
+    body += `BT ${c} /${bold ? 'F2' : 'F1'} ${size} Tf ${at} ${y} Td (${s.replace(/[\\()]/g, '\\$&')}) Tj ET\n`;
+  };
+  const fill = (x, y, w, h, color) => {
+    body += `${color.map(v => v.toFixed(3)).join(' ')} rg ${x} ${y} ${w} ${h} re f 0 g\n`;
   };
   const rule = (y, weight = 0.5, x = 50) => { body += `0 G ${weight} w ${x} ${y} m 545 ${y} l S\n`; };
   const num = n => n.toLocaleString('en-GB');
   const date = v => new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  const [planName, allowance] = PLANS[d.plan] || PLANS.free;
+  const plan = PLANS[d.plan] || PLANS.free;
   const [y, m] = d.month.split('-').map(Number);
   const end = d.toDate ? d.issued : new Date(Date.UTC(y, m, 0));
   const period = `${date(`${d.month}-01`)} to ${date(end)}`;
+  const total = d.total || 0;
+  const failed = d.failed || 0;
+  const okCount = Math.max(0, total - failed);
+  const successRate = total ? Math.round(okCount / total * 100) : 100;
+  const usedPct = plan.limit ? Math.min(100, total / plan.limit * 100) : null;
 
-  text('James Studio', 50, 775, { size: 16, bold: true });
-  text('jamesstudio.uk', 50, 758);
-  text('hello@jamesstudio.uk', 50, 745);
-  text('USAGE STATEMENT', 545, 772, { size: 22, bold: true, right: true });
+  // Header band
+  fill(0, 768, 595, 74, GREEN);
+  text('James Studio', 50, 816, { size: 15, bold: true, color: WHITE });
+  text('developer.jamesstudio.uk', 50, 800, { size: 8, color: MINT });
+  text('USAGE REPORT', 545, 809, { size: 21, bold: true, right: true, color: WHITE });
 
-  text('Bill to', 50, 695, { bold: true });
+  // Prepared-for and report meta
+  text('Prepared for', 50, 745, { bold: true });
   let email = d.email || '';
   while (width(email, 9.5) > 270) email = email.slice(0, -4) + '...';
-  text(email, 50, 680);
-  [['Statement number', d.number], ['Statement date', date(d.issued)], ['Billing period', period], ['Plan', `${planName} (${allowance})`]]
+  text(email, 50, 731);
+  [['Usage period', period], ['Report generated', date(d.issued)], ['Reference', d.number]]
     .forEach(([label, value], i) => {
-      text(label, 320, 695 - i * 15, { bold: true });
-      text(value, 545, 695 - i * 15, { right: true });
+      text(label, 320, 745 - i * 15, { bold: true });
+      text(value, 545, 745 - i * 15, { right: true });
     });
 
-  const head = (y, cols) => {
-    rule(y + 16, 1);
-    cols.forEach(([label, x, right]) => text(label, x, y + 3, { bold: true, right }));
-    rule(y - 6);
-  };
-  head(610, [['Endpoint', 50], ['Requests', 545, true]]);
-  const rows = [...d.endpoints];
-  const other = d.total - rows.reduce((sum, r) => sum + r[1], 0);
+  // Current plan card
+  fill(50, 592, 250, 106, GREEN_TINT);
+  text('CURRENT PLAN', 62, 680, { size: 8, bold: true, color: GREEN_DARK });
+  text(plan.name, 62, 662, { size: 18, bold: true, color: GREEN_DARK });
+  text(plan.allowance, 62, 647, { size: 8.5, color: GRAY });
+  if (usedPct !== null) {
+    fill(62, 624, 226, 7, TRACK);
+    fill(62, 624, Math.max(0, 226 * usedPct / 100), 7, GREEN);
+    text(`${Math.round(usedPct)}% of allowance used`, 62, 612, { size: 8, color: GRAY });
+    text(`${num(total)} / ${num(plan.limit)}`, 288, 612, { size: 8, bold: true, right: true, color: GREEN_DARK });
+  } else {
+    text(`${num(total)} requests in this period`, 62, 612, { size: 8, color: GRAY });
+  }
+
+  // Usage overview
+  text('USAGE OVERVIEW', 330, 680, { size: 9, bold: true, color: GREEN_DARK });
+  text(num(total), 330, 636, { size: 32, bold: true });
+  text('total requests', 330, 621, { size: 9, color: GRAY });
+  rule(608, 0.5, 330);
+  [['Successful', num(okCount), null], ['Failed', num(failed), failed ? [0.75, 0.25, 0.25] : null], ['Success rate', `${successRate}%`, null]]
+    .forEach(([label, value, color], i) => {
+      const ry = 588 - i * 20;
+      text(label, 330, ry, { size: 9, color: GRAY });
+      text(value, 545, ry, { size: 10, bold: true, right: true, color: color || undefined });
+    });
+
+  // Requests by endpoint
+  text('REQUESTS BY ENDPOINT', 50, 556, { size: 10, bold: true, color: GREEN_DARK });
+  rule(544, 1);
+  text('Endpoint', 50, 530, { bold: true });
+  text('Requests', 360, 530, { bold: true, right: true });
+  text('Share', 545, 530, { bold: true, right: true });
+  rule(520, 0.5);
+  const rows = [...(d.endpoints || [])];
+  const counted = rows.reduce((sum, r) => sum + r[1], 0);
+  const other = total - counted;
   if (other > 0) rows.push(['Other', other]);
   if (!rows.length) rows.push(['No requests in this period', 0]);
-  let at = 586;
+  let at = 500;
   for (const [name, n] of rows) {
     text(name, 50, at);
-    text(num(n), 545, at, { right: true });
-    rule(at - 7, 0.25);
-    at -= 19;
+    text(num(n), 360, at, { right: true });
+    const share = total ? n / total : 0;
+    fill(390, at - 5, 110, 5, TRACK);
+    if (share > 0) fill(390, at - 5, Math.max(3, 110 * share), 5, GREEN);
+    text(`${Math.round(share * 100)}%`, 545, at, { right: true, color: GRAY });
+    rule(at - 9, 0.25);
+    at -= 22;
   }
-  rule(at - 4, 0.5);
-  text('Total requests', 50, at - 12, { bold: true });
-  text(num(d.total), 545, at - 12, { bold: true, right: true });
-  text(`Of which failed: ${num(d.failed)}`, 50, at - 28);
+  rule(at + 9, 0.8);
+  const ty = at - 4;
+  text('Total', 50, ty, { bold: true });
+  text(num(total), 360, ty, { bold: true, right: true });
+  text('100%', 545, ty, { bold: true, right: true });
+  text(`Of which failed: ${num(failed)}`, 50, ty - 18, { size: 8.5, color: GRAY });
+  text('Counts include every request received in the period, successful or failed.', 50, ty - 34, { size: 8, color: PALE });
 
   rule(78, 0.5);
-  text('This is a usage summary, not a payment receipt or a VAT invoice. Payment receipts are issued through Stripe.', 50, 62, { size: 8 });
-  text('Billing period dates are in UTC.', 50, 50, { size: 8 });
+  text('Usage is measured in UTC and covers all API endpoints available on your plan.', 50, 62, { size: 8, color: PALE });
+  text('This document is a usage summary only - it is not an invoice, receipt, or VAT document.', 50, 50, { size: 8, color: PALE });
 
   const font = name => `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`;
   const objects = [
