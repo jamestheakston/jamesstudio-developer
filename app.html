@@ -3535,16 +3535,6 @@
                         <div style="font-weight: 600; margin-bottom: 16px;">Email Notifications</div>
                         <div class="setting-row">
                             <div class="setting-info">
-                                <div class="setting-label">Usage report</div>
-                                <div class="setting-desc">Email your usage report when you generate it</div>
-                            </div>
-                            <label class="toggle-switch">
-                                <input type="checkbox" id="emailUsageReportsToggle" checked>
-                                <span class="toggle-slider"></span>
-                            </label>
-                        </div>
-                        <div class="setting-row">
-                            <div class="setting-info">
                                 <div class="setting-label">Plan changes</div>
                                 <div class="setting-desc">Email confirmations when your plan is upgraded or downgraded</div>
                             </div>
@@ -6073,7 +6063,7 @@ print(response.json())`;
                 rateLimitInputEl.value = '';
                 rateLimitInputEl.disabled = true;
             }
-            ['autoBlockToggle', 'emailUsageReportsToggle', 'emailPlanChangesToggle', 'rateLimitToggle'].forEach(id => {
+            ['autoBlockToggle', 'emailPlanChangesToggle', 'rateLimitToggle'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.disabled = true;
             });
@@ -6084,7 +6074,7 @@ print(response.json())`;
                     rateLimitInputEl.value = rateLimitInputEl.value || currentRateLimit || 120;
                     rateLimitInputEl.disabled = rlToggle ? !rlToggle.checked : false;
                 }
-                ['autoBlockToggle', 'emailUsageReportsToggle', 'emailPlanChangesToggle', 'rateLimitToggle'].forEach(id => {
+                ['autoBlockToggle', 'emailPlanChangesToggle', 'rateLimitToggle'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el) el.disabled = false;
                 });
@@ -6145,7 +6135,7 @@ print(response.json())`;
                     // Load preferences from database
                     let { data: prefs, error } = await SupabaseClient
                         .from('user_preferences')
-                        .select('auto_block_at_limit, plan, email_usage_reports, email_plan_changes, rate_limit_rpm')
+                        .select('auto_block_at_limit, plan, email_plan_changes, rate_limit_rpm')
                         .eq('user_id', cachedUser.id)
                         .single();
 
@@ -6165,7 +6155,6 @@ print(response.json())`;
                         const autoBlockDesc = document.getElementById('autoBlockDesc');
                         const autoBlockToggle = document.getElementById('autoBlockToggle');
                         const enterpriseLimitNote = document.getElementById('enterpriseLimitNote');
-                        const emailUsageToggle = document.getElementById('emailUsageReportsToggle');
                         const emailPlanToggle = document.getElementById('emailPlanChangesToggle');
                         const rateLimitInput = document.getElementById('rateLimitInput');
                         const rateLimitToggle = document.getElementById('rateLimitToggle');
@@ -6179,7 +6168,6 @@ print(response.json())`;
                             rateLimitToggle.checked = rlEnabled;
                             if (rateLimitInput) rateLimitInput.disabled = !rlEnabled;
                         }
-                        if (emailUsageToggle) emailUsageToggle.checked = prefs.email_usage_reports !== false;
                         if (emailPlanToggle) emailPlanToggle.checked = prefs.email_plan_changes !== false;
 
                         // Update auto-block label and description based on plan
@@ -6474,7 +6462,6 @@ print(response.json())`;
                 }
             });
         };
-        emailPrefHandler('emailUsageReportsToggle', 'email_usage_reports', 'Usage report emails');
         emailPrefHandler('emailPlanChangesToggle', 'email_plan_changes', 'Plan change emails');
 
         // Upgrade modal functions (Monthly Pro)

@@ -74,21 +74,6 @@ export function usageReportEmailHtml({ monthName, planName, allowance, data }) {
     </div>`;
 }
 
-// Whether the user wants usage report emails (default on; missing prefs/columns = on)
-export async function usageReportsEnabled(env, userId) {
-  try {
-    const key = env.SUPABASE_SERVICE_ROLE_KEY;
-    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${userId}&select=email_usage_reports`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` }
-    });
-    if (!res.ok) return true;
-    const prefs = await res.json();
-    return !(prefs[0] && prefs[0].email_usage_reports === false);
-  } catch {
-    return true;
-  }
-}
-
 // Dedupe helpers for usage report emails (one per user per month).
 // If the table doesn't exist yet, checks return false and marks are ignored,
 // so emails keep sending rather than breaking.
