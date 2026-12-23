@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="James Studio Developer Dashboard - Manage API keys, view usage, and access the James Studio API.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="apple-touch-icon" href="/icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="JS Developer">
@@ -3498,8 +3496,26 @@
                     </div>
                     <p style="color: var(--muted); margin-bottom: 24px;">Choose the plan that works best for you.</p>
 
+                    <!-- Skeleton shown while the user's plan loads -->
+                    <div id="billingSkeleton" role="status" aria-label="Loading your plan" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
+                        <div style="border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 24px;">
+                            <span class="skel" style="width: 35%;"></span>
+                            <span class="skel" style="width: 55%; height: 20px; margin-top: 14px;"></span>
+                            <span class="skel" style="width: 40%; margin-top: 18px;"></span>
+                            <span class="skel" style="width: 45%; margin-top: 10px;"></span>
+                            <span class="skel" style="width: 100%; height: 42px; border-radius: 10px; margin-top: 20px;"></span>
+                        </div>
+                        <div style="border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 24px;">
+                            <span class="skel" style="width: 35%;"></span>
+                            <span class="skel" style="width: 55%; height: 20px; margin-top: 14px;"></span>
+                            <span class="skel" style="width: 40%; margin-top: 18px;"></span>
+                            <span class="skel" style="width: 45%; margin-top: 10px;"></span>
+                            <span class="skel" style="width: 100%; height: 42px; border-radius: 10px; margin-top: 20px;"></span>
+                        </div>
+                    </div>
+
                     <!-- Upgrade Plans (shown when on free plan) -->
-                    <div id="billingPlans" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
+                    <div id="billingPlans" style="display: none; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
                         <!-- Pro Plan with Tabs -->
                         <div class="upgrade-card" id="upgradeCard">
                             <div class="keys-tabs">
@@ -5963,6 +5979,8 @@ print(response.json())`;
                         const currentPlanCard = document.getElementById('currentPlanCard');
                         const enterpriseCard = document.getElementById('enterpriseCard');
                         const hobbyistCard = document.getElementById('hobbyistCard');
+                        const billingSkeleton = document.getElementById('billingSkeleton');
+                        if (billingSkeleton) billingSkeleton.style.display = 'none';
 
                         if (plan === 'hobbyist' || plan === 'pro' || plan === 'lifetime' || plan === 'enterprise') {
                             accountPlan.innerHTML = `<span class="status-badge" style="background: var(--accent-tint); color: var(--accent-ink);">${plan.charAt(0).toUpperCase() + plan.slice(1)}</span>`;
@@ -6024,13 +6042,33 @@ print(response.json())`;
 
                         // Reload usage to update limits based on new plan
                         await loadUsageFromTable();
-                    } else if (error && error.code !== 'PGRST116') {
+                    } else {
                         // PGRST116 = no rows returned, which is fine for new users
-                        console.error('Error loading preferences:', error);
+                        if (error && error.code !== 'PGRST116') {
+                            console.error('Error loading preferences:', error);
+                        }
+                        // No preferences row or non-fatal error: default to free plan view
+                        const billingSkeleton = document.getElementById('billingSkeleton');
+                        if (billingSkeleton) billingSkeleton.style.display = 'none';
+                        document.getElementById('billingPlans').style.display = 'grid';
+                        document.getElementById('currentPlanCard').style.display = 'none';
                     }
+                } else {
+                    // Session not loaded yet: fall back to the free-plan view
+                    const billingSkeleton = document.getElementById('billingSkeleton');
+                    if (billingSkeleton) billingSkeleton.style.display = 'none';
+                    document.getElementById('billingPlans').style.display = 'grid';
+                    document.getElementById('currentPlanCard').style.display = 'none';
                 }
             } catch (error) {
                 console.error('Error loading account info:', error);
+                // If the plan never resolved, fall back to the free-plan view
+                const billingSkeleton = document.getElementById('billingSkeleton');
+                if (billingSkeleton && billingSkeleton.style.display !== 'none') {
+                    billingSkeleton.style.display = 'none';
+                    document.getElementById('billingPlans').style.display = 'grid';
+                    document.getElementById('currentPlanCard').style.display = 'none';
+                }
                 if (isNetworkError(error)) {
                     showDatabaseMaintenanceModal();
                 }

@@ -1,10 +1,11 @@
 // Cloudflare Pages Function: GET /function/invoice?month=YYYY-MM
+// Usage statement, not a payment invoice: plans are shown by name and allowance only
 const PLANS = {
-  free: ['Free', '£0.00', 'No charge', 10000],
-  hobbyist: ['Hobbyist', '£2.99', 'per month', 25000],
-  pro: ['Pro', '£0.99', 'per month', 50000],
-  lifetime: ['Pro Lifetime', '£49.99', 'one-time', 50000],
-  enterprise: ['Enterprise', '£115.99', 'per year', null] // daily allowance
+  free: ['Free', '10,000 requests per month'],
+  hobbyist: ['Hobbyist', '25,000 requests per month'],
+  pro: ['Pro', '50,000 requests per month'],
+  lifetime: ['Pro Lifetime', '50,000 requests per month'],
+  enterprise: ['Enterprise', '100,000 requests per day']
 };
 const ENDPOINTS = ['hello_world', 'get_reviews', 'get_review', 'get_projects', 'get_project', 'submit_form', 'ai_chat'];
 
@@ -92,67 +93,50 @@ function makePdf(d) {
   const rule = (y, weight = 0.5, x = 50) => { body += `0 G ${weight} w ${x} ${y} m 545 ${y} l S\n`; };
   const num = n => n.toLocaleString('en-GB');
   const date = v => new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  const [plan, price, term] = PLANS[d.plan] || PLANS.free;
+  const [planName, allowance] = PLANS[d.plan] || PLANS.free;
   const [y, m] = d.month.split('-').map(Number);
   const end = d.toDate ? d.issued : new Date(Date.UTC(y, m, 0));
   const period = `${date(`${d.month}-01`)} to ${date(end)}`;
-  // Only monthly plans have a charge that belongs to this month
-  const charge = term === 'per month' ? price : '£0.00';
-  const note = term === 'per year' ? ' (paid annually)' : term === 'one-time' ? ' (paid once)' : '';
 
   text('James Studio', 50, 775, { size: 16, bold: true });
   text('jamesstudio.uk', 50, 758);
   text('hello@jamesstudio.uk', 50, 745);
-  text('INVOICE', 545, 772, { size: 22, bold: true, right: true });
+  text('USAGE STATEMENT', 545, 772, { size: 22, bold: true, right: true });
 
   text('Bill to', 50, 695, { bold: true });
   let email = d.email || '';
   while (width(email, 9.5) > 270) email = email.slice(0, -4) + '...';
   text(email, 50, 680);
-  [['Invoice number', d.number], ['Invoice date', date(d.issued)], ['Billing period', period]].forEach(([label, value], i) => {
-    text(label, 320, 695 - i * 15, { bold: true });
-    text(value, 545, 695 - i * 15, { right: true });
-  });
+  [['Statement number', d.number], ['Statement date', date(d.issued)], ['Billing period', period], ['Plan', `${planName} (${allowance})`]]
+    .forEach(([label, value], i) => {
+      text(label, 320, 695 - i * 15, { bold: true });
+      text(value, 545, 695 - i * 15, { right: true });
+    });
 
   const head = (y, cols) => {
     rule(y + 16, 1);
     cols.forEach(([label, x, right]) => text(label, x, y + 3, { bold: true, right }));
     rule(y - 6);
   };
-  head(610, [['Description', 50], ['Qty', 370, true], ['Unit price', 460, true], ['Amount', 545, true]]);
-  [[`${plan} plan${note}`, '1', charge, charge], ['API requests included in plan', num(d.total), '£0.00', '£0.00']]
-    .forEach(([label, qty, unit, amount], i) => {
-      const at = 586 - i * 24;
-      text(label, 50, at);
-      [[qty, 370], [unit, 460], [amount, 545]].forEach(([v, x]) => text(v, x, at, { right: true }));
-      rule(at - 9, 0.25);
-    });
-  text('Subtotal', 370, 528);
-  text(charge, 545, 528, { right: true });
-  rule(518, 0.5, 370);
-  text('Total (GBP)', 370, 501, { size: 11, bold: true });
-  text(charge, 545, 501, { size: 11, bold: true, right: true });
-  rule(491, 1, 370);
-
-  text('Usage detail', 50, 446, { size: 11, bold: true });
-  head(418, [['Endpoint', 50], ['Requests', 545, true]]);
+  head(610, [['Endpoint', 50], ['Requests', 545, true]]);
   const rows = [...d.endpoints];
   const other = d.total - rows.reduce((sum, r) => sum + r[1], 0);
   if (other > 0) rows.push(['Other', other]);
   if (!rows.length) rows.push(['No requests in this period', 0]);
-  let at = 397;
+  let at = 586;
   for (const [name, n] of rows) {
     text(name, 50, at);
     text(num(n), 545, at, { right: true });
     rule(at - 7, 0.25);
     at -= 19;
   }
-  text('Total requests', 50, at - 2, { bold: true });
-  text(num(d.total), 545, at - 2, { bold: true, right: true });
-  text(`Of which failed: ${num(d.failed)}`, 50, at - 18);
+  rule(at - 4, 0.5);
+  text('Total requests', 50, at - 12, { bold: true });
+  text(num(d.total), 545, at - 12, { bold: true, right: true });
+  text(`Of which failed: ${num(d.failed)}`, 50, at - 28);
 
   rule(78, 0.5);
-  text('This is not a payment receipt or a VAT invoice. Payment receipts are issued through Stripe.', 50, 62, { size: 8 });
+  text('This is a usage summary, not a payment receipt or a VAT invoice. Payment receipts are issued through Stripe.', 50, 62, { size: 8 });
   text('Billing period dates are in UTC.', 50, 50, { size: 8 });
 
   const font = name => `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`;

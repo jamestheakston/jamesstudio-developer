@@ -1,5 +1,5 @@
 // Cloudflare Function: Handle Stripe webhooks for subscription events
-// POST /functions/stripe-webhook
+// POST /internalapi/stripe-webhook
 //
 // Events handled:
 // - checkout.session.completed: Initial subscription creation from Stripe Checkout
