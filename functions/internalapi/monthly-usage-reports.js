@@ -2,7 +2,7 @@
 // Scheduled job: emails last month's usage report to every user.
 // Call monthly (e.g. on the 1st) with: Authorization: Bearer <CRON_SECRET>
 import { getReportData, PLANS } from '../_shared/report.js';
-import { sendEmail, usageReportEmailHtml } from '../_shared/email.js';
+import { sendEmail, usageReportEmailHtml, markReportEmailSent } from '../_shared/email.js';
 
 export async function onRequestPost({ request, env }) {
   const secret = env.CRON_SECRET;
@@ -34,6 +34,12 @@ export async function onRequestPost({ request, env }) {
       ? (await prefsRes.json()).filter(p => p.email_usage_reports === false).map(p => p.user_id)
       : []);
 
+    // Users who already received this month's report email (e.g. by generating it)
+    const logRes = await fetch(`${env.SUPABASE_URL}/rest/v1/report_email_log?month=eq.${month}&select=user_id`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }
+    });
+    const alreadySent = new Set(logRes.ok ? (await logRes.json()).map(r => r.user_id) : []);
+
     let sent = 0, skipped = 0, failed = 0;
     const errors = [];
     for (const u of users) {
@@ -41,7 +47,7 @@ export async function onRequestPost({ request, env }) {
         if (!u.email || !u.id) { skipped++; continue; }
         // Skip users who joined after this reporting month or opted out of report emails
         if (u.created_at && u.created_at.slice(0, 7) > month) { skipped++; continue; }
-        if (optedOut.has(u.id)) { skipped++; continue; }
+        if (optedOut.has(u.id) || alreadySent.has(u.id)) { skipped++; continue; }
 
         const data = await getReportData(env, { id: u.id }, month);
         const plan = PLANS[data.plan] || PLANS.free;
@@ -52,8 +58,10 @@ export async function onRequestPost({ request, env }) {
           subject: `Your ${monthName} Usage Report - James Studio`,
           html
         });
-        if (ok) sent++;
-        else {
+        if (ok) {
+          sent++;
+          await markReportEmailSent(env, u.id, month);
+        } else {
           failed++;
           errors.push(`${u.email}: ${error}`);
         }

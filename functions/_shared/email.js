@@ -87,6 +87,38 @@ export async function usageReportsEnabled(env, userId) {
   }
 }
 
+// Dedupe helpers for usage report emails (one per user per month).
+// If the table doesn't exist yet, checks return false and marks are ignored,
+// so emails keep sending rather than breaking.
+export async function reportEmailSent(env, userId, month) {
+  try {
+    const key = env.SUPABASE_SERVICE_ROLE_KEY;
+    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/report_email_log?user_id=eq.${userId}&month=eq.${month}&select=user_id&limit=1`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }
+    });
+    if (!res.ok) return false;
+    return (await res.json()).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+export async function markReportEmailSent(env, userId, month) {
+  try {
+    const key = env.SUPABASE_SERVICE_ROLE_KEY;
+    await fetch(`${env.SUPABASE_URL}/rest/v1/report_email_log`, {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=ignore-duplicates'
+      },
+      body: JSON.stringify({ user_id: userId, month })
+    });
+  } catch {}
+}
+
 export async function getUserEmail(env, userId) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   const res = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${userId}`, {

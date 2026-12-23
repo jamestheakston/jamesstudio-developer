@@ -86,6 +86,16 @@ CREATE TABLE IF NOT EXISTS public.downgrade_codes (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- Tracks which usage-report emails have been sent (one per user per month).
+-- Service-role only: RLS enabled with no policies.
+CREATE TABLE IF NOT EXISTS public.report_email_log (
+    user_id UUID NOT NULL,
+    month TEXT NOT NULL,
+    sent_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    PRIMARY KEY (user_id, month)
+);
+ALTER TABLE public.report_email_log ENABLE ROW LEVEL SECURITY;
+
 -- ---------------------------------------------------------------------
 -- MIGRATIONS FOR EXISTING DEPLOYMENTS
 -- ---------------------------------------------------------------------
