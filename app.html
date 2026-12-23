@@ -9653,6 +9653,12 @@ window.navigateToSection = id => {
     originalNavigate(id);
     if (id === 'invoices') loadInvoices();
 };
+
+// Deep-link support: app.html?section=invoices (used by report emails)
+const urlSection = new URLSearchParams(window.location.search).get('section');
+if (urlSection && document.getElementById(`section-${urlSection}`)) {
+    window.navigateToSection(urlSection);
+}
         // Usage reports: built in the browser from api_usage
         const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
         let currentInvoice = null; // this month's, once generated

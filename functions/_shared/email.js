@@ -63,7 +63,9 @@ export function usageReportEmailHtml({ monthName, planName, allowance, data }) {
         </table>
       </div>
       ${rows ? `<table style="width: 100%; border-collapse: collapse; font-size: 13px;">${rows}</table>` : ''}
-      <p style="color: #9aa29c; font-size: 12px; margin-top: 20px;">You can view or download the full report any time in your dashboard under Usage Report.</p>
+      <p style="color: #4a5568; line-height: 1.6; margin-top: 20px;">View or download the full report in your dashboard:</p>
+      <p style="margin: 10px 0;"><a href="https://developer.jamesstudio.uk/app.html?section=invoices" style="display: inline-block; background: #16b364; color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 6px; font-weight: bold;">Open Usage Report</a></p>
+      <p style="color: #9aa29c; font-size: 12px;">Or go to <a href="https://developer.jamesstudio.uk/app.html?section=invoices" style="color: #16b364;">developer.jamesstudio.uk</a> &rarr; Usage Report.</p>
       <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;">
       <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 0;">&copy; 2026 James Studio. All rights reserved.</p>
       <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 5px 0;">
