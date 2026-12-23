@@ -2819,6 +2819,14 @@
             border: 1px solid rgba(245, 158, 11, 0.3);
         }
 
+        /* Sortable logs table headers */
+        .logs-table th.logs-sortable { cursor: pointer; user-select: none; }
+        .logs-table th.logs-sortable:hover { color: var(--fg); }
+        .logs-table th .sort-arrow { font-size: 10px; color: var(--faint); margin-left: 4px; }
+        .logs-table th.sorted-asc .sort-arrow::after { content: '▲'; }
+        .logs-table th.sorted-desc .sort-arrow::after { content: '▼'; }
+        .logs-table th.sorted-asc .sort-arrow, .logs-table th.sorted-desc .sort-arrow { color: var(--accent); }
+
         /* Key safety rating badge */
         .key-safety-badge {
             font-size: 11px;
@@ -3416,12 +3424,13 @@
                         <table class="logs-table">
                             <thead>
                                 <tr>
-                                    <th>Time</th>
-                                    <th>Endpoint</th>
-                                    <th>Status</th>
+                                    <th class="logs-sortable" data-sort="time">Time <span class="sort-arrow"></span></th>
+                                    <th class="logs-sortable" data-sort="endpoint">Endpoint <span class="sort-arrow"></span></th>
+                                    <th class="logs-sortable" data-sort="key">API Key <span class="sort-arrow"></span></th>
+                                    <th class="logs-sortable" data-sort="status">Status <span class="sort-arrow"></span></th>
                                     <th>Status Code</th>
-                                    <th>Response Time</th>
-                                    <th>Origin</th>
+                                    <th class="logs-sortable" data-sort="response_time">Response Time <span class="sort-arrow"></span></th>
+                                    <th class="logs-sortable" data-sort="origin">Origin <span class="sort-arrow"></span></th>
                                 </tr>
                             </thead>
                             <tbody id="logsTableBody">
@@ -4548,6 +4557,10 @@
                         <span id="logInfoEndpoint" style="font-weight: 500;"></span>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--muted); font-size: 13px;">API Key</span>
+                        <span id="logInfoKey" style="font-size: 13px;"></span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
                         <span style="color: var(--muted); font-size: 13px;">Status</span>
                         <span id="logInfoStatus" class="log-badge"></span>
                     </div>
@@ -4865,6 +4878,7 @@
 
                 // Cache only active keys for usage tracking
                 cachedKeys = (keys || []).filter(key => key.is_active === true);
+                logsKeyNames = null; // invalidate logs key-name cache
 
                 // Split keys into active and deactivated
                 const activeKeys = (keys || []).filter(key => key.is_active === true);
@@ -8565,6 +8579,37 @@ print(response.json())`;
         let logsFilterKey = '';
         let logsSearchTerm = '';
         let logsFilterOrigins = []; // Array of selected origins
+        let logsSortKey = 'time';
+        let logsSortDir = -1; // -1 desc, 1 asc
+        let logsKeyNames = null; // api_key_id -> display name, lazily loaded
+
+        async function getLogsKeyNames() {
+            if (logsKeyNames) return logsKeyNames;
+            logsKeyNames = {};
+            try {
+                const { data: keys } = await SupabaseClient
+                    .from('api_keys')
+                    .select('id, key_name, key_value')
+                    .eq('user_id', cachedUser.id);
+                (keys || []).forEach(k => {
+                    logsKeyNames[k.id] = k.key_name || `Key ${k.key_value.substring(0, 10)}`;
+                });
+            } catch (e) {
+                console.error('Error loading key names for logs:', e);
+            }
+            return logsKeyNames;
+        }
+
+        function logKeyDisplay(log, names) {
+            if (!log.api_key_id) return 'Deleted key';
+            return (names && names[log.api_key_id]) || 'Unknown key';
+        }
+
+        function logOriginDisplay(log) {
+            if (isTerminal(log.user_agent)) return 'Terminal';
+            const domain = extractDomain(log.origin);
+            return domain && domain !== 'Unknown' ? domain : 'Direct';
+        }
         let logsCurrentData = [];
 
         let logsRequestId = 0;
@@ -8572,7 +8617,7 @@ print(response.json())`;
         async function loadLogs({ quiet = false, attempt = 1 } = {}) {
             const requestId = ++logsRequestId;
             const tableBody = document.getElementById('logsTableBody');
-            if (!quiet) tableBody.innerHTML = ('<tr role="status" aria-label="Loading">' + '<td><span class="skel"></span></td>'.repeat(6) + '</tr>').repeat(6);
+            if (!quiet) tableBody.innerHTML = ('<tr role="status" aria-label="Loading">' + '<td><span class="skel"></span></td>'.repeat(7) + '</tr>').repeat(6);
 
             try {
                 // The tab can be tapped before the page has finished signing in
@@ -8629,13 +8674,29 @@ print(response.json())`;
 
                 // Apply origin filter client-side
                 if (logsFilterOrigins.length > 0) {
-                    logsCurrentData = logsCurrentData.filter(log => {
-                        const domain = extractDomain(log.origin) || 'Unknown';
-                        const isTerminalRequest = isTerminal(log.user_agent);
-                        const originDisplay = isTerminalRequest ? 'Terminal' : domain;
-                        return logsFilterOrigins.includes(originDisplay);
-                    });
+                    logsCurrentData = logsCurrentData.filter(log =>
+                        logsFilterOrigins.includes(logOriginDisplay(log))
+                    );
                 }
+
+                // Sort client-side before pagination
+                const keyNames = await getLogsKeyNames();
+                const dir = logsSortDir;
+                const sortVal = log => {
+                    switch (logsSortKey) {
+                        case 'endpoint': return (log.function_name || '').toLowerCase();
+                        case 'key': return logKeyDisplay(log, keyNames).toLowerCase();
+                        case 'status': return log.status || '';
+                        case 'response_time': return log.response_time_ms ?? -1;
+                        case 'origin': return logOriginDisplay(log).toLowerCase();
+                        default: return new Date(log.request_timestamp).getTime();
+                    }
+                };
+                logsCurrentData = [...logsCurrentData].sort((a, b) => {
+                    const va = sortVal(a), vb = sortVal(b);
+                    const cmp = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb));
+                    return cmp * dir;
+                });
 
                 // Apply pagination client-side after filtering
                 const from = (logsPage - 1) * logsPerPage;
@@ -8643,7 +8704,7 @@ print(response.json())`;
                 const paginatedData = logsCurrentData.slice(from, to);
 
                 if (!paginatedData || paginatedData.length === 0) {
-                    tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--muted);">No logs found.</td></tr>';
+                    tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--muted);">No logs found.</td></tr>';
                     document.getElementById('logsPageInfo').textContent = 'Page 1';
                     document.getElementById('logsPrevBtn').disabled = true;
                     document.getElementById('logsNextBtn').disabled = true;
@@ -8652,16 +8713,17 @@ print(response.json())`;
 
                 tableBody.innerHTML = paginatedData.map(log => {
                     const time = new Date(log.request_timestamp).toLocaleString();
-                    const isTerminalRequest = isTerminal(log.user_agent);
-                    const origin = isTerminalRequest ? 'Terminal' : (extractDomain(log.origin) || 'Unknown');
                     const statusClass = log.status === 'success' ? 'success' : 'error';
                     const responseTime = log.response_time_ms ? `${log.response_time_ms}ms` : 'N/A';
                     const statusCode = log.status === 'success' ? '200' : (log.error_code || 'Error');
+                    const origin = logOriginDisplay(log);
+                    const keyName = logKeyDisplay(log, keyNames);
 
                     return `
                         <tr class="logs-row" data-log-id="${escapeHtml(log.id)}" style="cursor: pointer;">
                             <td>${escapeHtml(time)}</td>
                             <td><code style="font-size: 12px;">${escapeHtml(log.function_name)}</code></td>
+                            <td style="font-size: 12px;">${escapeHtml(keyName)}</td>
                             <td><span class="log-badge ${statusClass}">${escapeHtml(log.status)}</span></td>
                             <td>${escapeHtml(statusCode)}</td>
                             <td>${escapeHtml(responseTime)}</td>
@@ -8669,6 +8731,12 @@ print(response.json())`;
                         </tr>
                     `;
                 }).join('');
+
+                // Reflect current sort in the header
+                document.querySelectorAll('.logs-table th.logs-sortable').forEach(th => {
+                    th.classList.toggle('sorted-asc', th.dataset.sort === logsSortKey && logsSortDir === 1);
+                    th.classList.toggle('sorted-desc', th.dataset.sort === logsSortKey && logsSortDir === -1);
+                });
 
                 // Update pagination (use filtered data length)
                 const totalPages = Math.ceil(logsCurrentData.length / logsPerPage);
@@ -8685,7 +8753,7 @@ print(response.json())`;
                 if (isNetworkError(error)) {
                     showDatabaseMaintenanceModal();
                 } else {
-                    tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px; color: #ef4444;">Failed to load logs.</td></tr>';
+                    tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 24px; color: #ef4444;">Failed to load logs.</td></tr>';
                 }
             }
         }
@@ -8721,7 +8789,7 @@ print(response.json())`;
             } else {
                 faviconContainer.innerHTML = '<i data-lucide="help-circle" style="width:32px;height:32px;color:var(--muted);"></i>';
                 lucide.createIcons();
-                originName.textContent = 'Unknown';
+                originName.textContent = 'Direct';
             }
 
             // Set date
@@ -8730,6 +8798,13 @@ print(response.json())`;
 
             // Set endpoint
             endpoint.textContent = log.function_name;
+
+            // Set API key name (async lookup)
+            const keyEl = document.getElementById('logInfoKey');
+            keyEl.textContent = '…';
+            getLogsKeyNames().then(names => {
+                keyEl.textContent = logKeyDisplay(log, names);
+            });
 
             // Set status
             status.textContent = log.status;
@@ -9526,6 +9601,21 @@ print(response.json())`;
                 }, 300);
             });
 
+            // Sortable column headers
+            document.querySelectorAll('.logs-table th.logs-sortable').forEach(th => {
+                th.addEventListener('click', () => {
+                    const key = th.dataset.sort;
+                    if (logsSortKey === key) {
+                        logsSortDir = -logsSortDir;
+                    } else {
+                        logsSortKey = key;
+                        logsSortDir = key === 'time' ? -1 : 1;
+                    }
+                    logsPage = 1;
+                    loadLogs();
+                });
+            });
+
             // Dropdown triggers: endpointDropdown is wired by initCustomDropdown();
             // the key picker and key-type picker need their own toggle handlers.
             // (Multiple toggle handlers on one trigger cancel each other out.)
@@ -9613,10 +9703,7 @@ print(response.json())`;
 
                 const origins = new Set();
                 logsCurrentData.forEach(log => {
-                    const domain = extractDomain(log.origin) || 'Unknown';
-                    const isTerminalRequest = isTerminal(log.user_agent);
-                    const originDisplay = isTerminalRequest ? 'Terminal' : domain;
-                    origins.add(originDisplay);
+                    origins.add(logOriginDisplay(log));
                 });
 
                 const sortedOrigins = Array.from(origins).sort();
