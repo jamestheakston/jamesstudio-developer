@@ -4878,7 +4878,7 @@
 
                 // Cache only active keys for usage tracking
                 cachedKeys = (keys || []).filter(key => key.is_active === true);
-                logsKeyNames = null; // invalidate logs key-name cache
+                logsKeyNamesPromise = null; // invalidate logs key-name cache
 
                 // Split keys into active and deactivated
                 const activeKeys = (keys || []).filter(key => key.is_active === true);
@@ -8581,23 +8581,27 @@ print(response.json())`;
         let logsFilterOrigins = []; // Array of selected origins
         let logsSortKey = 'time';
         let logsSortDir = -1; // -1 desc, 1 asc
-        let logsKeyNames = null; // api_key_id -> display name, lazily loaded
+        let logsKeyNamesPromise = null; // cached promise resolving to api_key_id -> name map
 
-        async function getLogsKeyNames() {
-            if (logsKeyNames) return logsKeyNames;
-            logsKeyNames = {};
-            try {
-                const { data: keys } = await SupabaseClient
-                    .from('api_keys')
-                    .select('id, key_name, key_value')
-                    .eq('user_id', cachedUser.id);
-                (keys || []).forEach(k => {
-                    logsKeyNames[k.id] = k.key_name || `Key ${k.key_value.substring(0, 10)}`;
-                });
-            } catch (e) {
-                console.error('Error loading key names for logs:', e);
+        function getLogsKeyNames() {
+            if (!logsKeyNamesPromise) {
+                logsKeyNamesPromise = (async () => {
+                    const names = {};
+                    try {
+                        const { data: keys } = await SupabaseClient
+                            .from('api_keys')
+                            .select('id, key_name, key_value')
+                            .eq('user_id', cachedUser.id);
+                        (keys || []).forEach(k => {
+                            names[k.id] = k.key_name || `Key ${k.key_value.substring(0, 10)}`;
+                        });
+                    } catch (e) {
+                        console.error('Error loading key names for logs:', e);
+                    }
+                    return names;
+                })();
             }
-            return logsKeyNames;
+            return logsKeyNamesPromise;
         }
 
         function logKeyDisplay(log, names) {
