@@ -115,7 +115,9 @@ export async function onRequestPost(context) {
           await fetch('https://pkqkqijmohbvfxxnzhyy.supabase.co/functions/v1/send-email', {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json'
+              'Content-Type': 'application/json',
+              'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+              'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
             },
             body: JSON.stringify({
               to: email,
@@ -212,7 +214,9 @@ export async function onRequestPost(context) {
         await fetch('https://pkqkqijmohbvfxxnzhyy.supabase.co/functions/v1/send-email', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+            'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
           },
           body: JSON.stringify({
             to: email,
@@ -284,7 +288,9 @@ export async function onRequestPost(context) {
         await fetch('https://pkqkqijmohbvfxxnzhyy.supabase.co/functions/v1/send-email', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+            'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
           },
           body: JSON.stringify({
             to: email,
@@ -369,7 +375,9 @@ export async function onRequestPost(context) {
         await fetch('https://pkqkqijmohbvfxxnzhyy.supabase.co/functions/v1/send-email', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+            'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
           },
           body: JSON.stringify({
             to: email,

@@ -13,7 +13,11 @@ export async function sendEmail(env, { to, subject, html, attachments }) {
   try {
     const res = await fetch(`${env.SUPABASE_URL}/functions/v1/send-email`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
+        'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+      },
       body: JSON.stringify({ to, subject, html, ...(attachments?.length ? { attachments } : {}) })
     });
     const text = await res.text();
