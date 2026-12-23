@@ -8680,17 +8680,58 @@ print(response.json())`;
 
         function logKeyDisplay(log, names) {
             if (!log.api_key_id) return 'Deleted key';
-            return (names && names[log.api_key_id]) || 'Unknown key';
+            return (names && names[log.api_key_id]) || log.key_name || 'Unknown key';
         }
 
-        function logOriginDisplay(log) {
-            if (isTerminal(log.user_agent)) return 'Terminal';
-            const domain = extractDomain(log.origin);
-            return domain && domain !== 'Unknown' ? domain : 'Direct';
-        }
-        let logsCurrentData = [];
+        function logsRowHtml(log, keyNames) {
+            const time = new Date(log.request_timestamp).toLocaleString();
+            const statusClass = log.status === 'success' ? 'success' : 'error';
+            const responseTime = log.response_time_ms ? `${log.response_time_ms}ms` : 'N/A';
+            const statusCode = log.status === 'success' ? '200' : (log.error_code || 'Error');
+            const origin = log.origin_display || logOriginDisplay(log);
+            const keyName = logKeyDisplay(log, keyNames);
 
-        let logsRequestId = 0;
+            return `
+                <tr class="logs-row" data-log-id="${escapeHtml(log.id)}" style="cursor: pointer;">
+                    <td>${escapeHtml(time)}</td>
+                    <td><code style="font-size: 12px;">${escapeHtml(log.function_name)}</code></td>
+                    <td style="font-size: 12px;">${escapeHtml(keyName)}</td>
+                    <td><span class="log-badge ${statusClass}">${escapeHtml(log.status)}</span></td>
+                    <td>${escapeHtml(statusCode)}</td>
+                    <td>${escapeHtml(responseTime)}</td>
+                    <td>${escapeHtml(origin)}</td>
+                </tr>
+            `;
+        }
+
+        function updateLogsSortHeaders() {
+            document.querySelectorAll('.logs-table th.logs-sortable').forEach(th => {
+                th.classList.toggle('sorted-asc', th.dataset.sort === logsSortKey && logsSortDir === 1);
+                th.classList.toggle('sorted-desc', th.dataset.sort === logsSortKey && logsSortDir === -1);
+            });
+        }
+
+        function logsRpcParams(limit, offset) {
+            return {
+                p_user_id: cachedUser.id,
+                p_status: logsFilterStatus === 'all' ? null : logsFilterStatus,
+                p_function_name: logsFilterEndpoint || null,
+                p_api_key_id: logsFilterKey || null,
+                p_search: logsSearchTerm || null,
+                p_origins: logsFilterOrigins.length ? logsFilterOrigins : null,
+                p_sort: logsSortKey,
+                p_dir: logsSortDir === 1 ? 'asc' : 'desc',
+                p_limit: limit,
+                p_offset: offset
+            };
+        }
+
+        function isMissingLogsRpc(error) {
+            return error && (error.code === 'PGRST202' || /could not find|does not exist|schema cache/i.test(error.message || ''));
+        }
+
+        let logsTotalCount = 0;
+        let logsUseRpc = true; // false once the legacy fallback is needed
 
         async function loadLogs({ quiet = false, attempt = 1 } = {}) {
             const requestId = ++logsRequestId;
@@ -8705,13 +8746,82 @@ print(response.json())`;
                     cachedUser = session.user;
                 }
 
+                if (!logsUseRpc) return loadLogsLegacy({ quiet, attempt });
+
+                const offset = (logsPage - 1) * logsPerPage;
+                const { data, error } = await SupabaseClient
+                    .rpc('get_api_logs', logsRpcParams(logsPerPage, offset))
+                    .abortSignal(AbortSignal.timeout(10000));
+
+                // A newer load has started, so drop this result
+                if (requestId !== logsRequestId) return;
+
+                if (error) {
+                    if (isMissingLogsRpc(error)) {
+                        logsUseRpc = false;
+                        return loadLogsLegacy({ quiet, attempt });
+                    }
+                    throw error;
+                }
+
+                const rows = data || [];
+                logsCurrentData = rows;
+                if (rows.length) logsTotalCount = Number(rows[0].total_count) || 0;
+                else if (logsPage === 1) logsTotalCount = 0;
+
+                const keyNames = await getLogsKeyNames();
+                if (requestId !== logsRequestId) return;
+
+                if (!rows.length) {
+                    tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--muted);">No logs found.</td></tr>';
+                    document.getElementById('logsPageInfo').textContent = 'Page 1';
+                    document.getElementById('logsPrevBtn').disabled = true;
+                    document.getElementById('logsNextBtn').disabled = true;
+                    return;
+                }
+
+                tableBody.innerHTML = rows.map(log => logsRowHtml(log, keyNames)).join('');
+                updateLogsSortHeaders();
+
+                const totalPages = Math.max(1, Math.ceil(logsTotalCount / logsPerPage));
+                document.getElementById('logsPageInfo').textContent = `Page ${logsPage} of ${totalPages}`;
+                document.getElementById('logsPrevBtn').disabled = logsPage === 1;
+                document.getElementById('logsNextBtn').disabled = logsPage >= totalPages;
+
+                lucide.createIcons();
+            } catch (error) {
+                if (requestId !== logsRequestId) return;
+                console.error('Error loading logs:', error);
+                if (attempt < 2) return loadLogs({ quiet, attempt: attempt + 1 });
+                if (quiet) return; // keep what's on screen
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 24px; color: #ef4444;">Failed to load logs.</td></tr>';
+                }
+            }
+        }
+
+        // Legacy fallback: fetches and filters client-side. Only used until the
+        // get_api_logs RPC migration has been applied in Supabase.
+        async function loadLogsLegacy({ quiet = false, attempt = 1 } = {}) {
+            const requestId = ++logsRequestId;
+            const tableBody = document.getElementById('logsTableBody');
+            if (!quiet) tableBody.innerHTML = ('<tr role="status" aria-label="Loading">' + '<td><span class="skel"></span></td>'.repeat(7) + '</tr>').repeat(6);
+
+            try {
+                if (!cachedUser) {
+                    const { data: { session } } = await SupabaseClient.auth.getSession();
+                    if (!session) throw new Error('Not signed in');
+                    cachedUser = session.user;
+                }
+
                 let query = SupabaseClient
                     .from('api_usage')
                     .select('*', { count: 'exact' })
                     .eq('user_id', cachedUser.id)
                     .order('request_timestamp', { ascending: false });
 
-                // Apply filters
                 if (logsFilterStatus === 'success') {
                     query = query.eq('status', 'success');
                 } else if (logsFilterStatus === 'error') {
@@ -8726,18 +8836,14 @@ print(response.json())`;
                     query = query.eq('api_key_id', logsFilterKey);
                 }
 
-                // Fetch all data (no pagination yet, since we need to filter client-side)
-                // Give up after 10 seconds so a stalled request gets retried
                 const { data, error } = await query.abortSignal(AbortSignal.timeout(10000));
 
-                // A newer load has started, so drop this result
                 if (requestId !== logsRequestId) return;
 
                 if (error) throw error;
 
                 logsCurrentData = data || [];
 
-                // Apply search filter client-side
                 if (logsSearchTerm) {
                     const searchTerm = logsSearchTerm.toLowerCase();
                     logsCurrentData = logsCurrentData.filter(log => {
@@ -8750,14 +8856,12 @@ print(response.json())`;
                     });
                 }
 
-                // Apply origin filter client-side
                 if (logsFilterOrigins.length > 0) {
                     logsCurrentData = logsCurrentData.filter(log =>
                         logsFilterOrigins.includes(logOriginDisplay(log))
                     );
                 }
 
-                // Sort client-side before pagination
                 const keyNames = await getLogsKeyNames();
                 const dir = logsSortDir;
                 const sortVal = log => {
@@ -8776,10 +8880,10 @@ print(response.json())`;
                     return cmp * dir;
                 });
 
-                // Apply pagination client-side after filtering
                 const from = (logsPage - 1) * logsPerPage;
                 const to = from + logsPerPage;
                 const paginatedData = logsCurrentData.slice(from, to);
+                logsTotalCount = logsCurrentData.length;
 
                 if (!paginatedData || paginatedData.length === 0) {
                     tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--muted);">No logs found.</td></tr>';
@@ -8789,35 +8893,10 @@ print(response.json())`;
                     return;
                 }
 
-                tableBody.innerHTML = paginatedData.map(log => {
-                    const time = new Date(log.request_timestamp).toLocaleString();
-                    const statusClass = log.status === 'success' ? 'success' : 'error';
-                    const responseTime = log.response_time_ms ? `${log.response_time_ms}ms` : 'N/A';
-                    const statusCode = log.status === 'success' ? '200' : (log.error_code || 'Error');
-                    const origin = logOriginDisplay(log);
-                    const keyName = logKeyDisplay(log, keyNames);
+                tableBody.innerHTML = paginatedData.map(log => logsRowHtml(log, keyNames)).join('');
+                updateLogsSortHeaders();
 
-                    return `
-                        <tr class="logs-row" data-log-id="${escapeHtml(log.id)}" style="cursor: pointer;">
-                            <td>${escapeHtml(time)}</td>
-                            <td><code style="font-size: 12px;">${escapeHtml(log.function_name)}</code></td>
-                            <td style="font-size: 12px;">${escapeHtml(keyName)}</td>
-                            <td><span class="log-badge ${statusClass}">${escapeHtml(log.status)}</span></td>
-                            <td>${escapeHtml(statusCode)}</td>
-                            <td>${escapeHtml(responseTime)}</td>
-                            <td>${escapeHtml(origin)}</td>
-                        </tr>
-                    `;
-                }).join('');
-
-                // Reflect current sort in the header
-                document.querySelectorAll('.logs-table th.logs-sortable').forEach(th => {
-                    th.classList.toggle('sorted-asc', th.dataset.sort === logsSortKey && logsSortDir === 1);
-                    th.classList.toggle('sorted-desc', th.dataset.sort === logsSortKey && logsSortDir === -1);
-                });
-
-                // Update pagination (use filtered data length)
-                const totalPages = Math.ceil(logsCurrentData.length / logsPerPage);
+                const totalPages = Math.ceil(logsTotalCount / logsPerPage);
                 document.getElementById('logsPageInfo').textContent = `Page ${logsPage} of ${totalPages}`;
                 document.getElementById('logsPrevBtn').disabled = logsPage === 1;
                 document.getElementById('logsNextBtn').disabled = logsPage >= totalPages;
@@ -8826,8 +8905,8 @@ print(response.json())`;
             } catch (error) {
                 if (requestId !== logsRequestId) return;
                 console.error('Error loading logs:', error);
-                if (attempt < 2) return loadLogs({ quiet, attempt: attempt + 1 });
-                if (quiet) return; // keep what's on screen
+                if (attempt < 2) return loadLogsLegacy({ quiet, attempt: attempt + 1 });
+                if (quiet) return;
                 if (isNetworkError(error)) {
                     showDatabaseMaintenanceModal();
                 } else {
@@ -8835,6 +8914,15 @@ print(response.json())`;
                 }
             }
         }
+
+        function logOriginDisplay(log) {
+            if (isTerminal(log.user_agent)) return 'Terminal';
+            const domain = extractDomain(log.origin);
+            return domain && domain !== 'Unknown' ? domain : 'Direct';
+        }
+        let logsCurrentData = [];
+
+        let logsRequestId = 0;
 
         function showLogInfoModal(log) {
             const modal = document.getElementById('logInfoModal');
@@ -8949,14 +9037,25 @@ print(response.json())`;
             }
         });
 
-        function exportLogsCSV() {
-            if (!logsCurrentData || logsCurrentData.length === 0) {
+        async function exportLogsCSV() {
+            // In RPC mode fetch every matching row server-side (capped); in
+            // legacy mode logsCurrentData already holds the full filtered set.
+            let exportData = logsCurrentData;
+            if (logsUseRpc && cachedUser) {
+                try {
+                    const { data } = await SupabaseClient.rpc('get_api_logs', logsRpcParams(10000, 0));
+                    if (data && data.length) exportData = data;
+                } catch (e) {
+                    console.error('CSV export fetch failed:', e);
+                }
+            }
+            if (!exportData || exportData.length === 0) {
                 showModal('No Data', 'There are no logs to export.');
                 return;
             }
 
             const headers = ['Time', 'Endpoint', 'Status', 'Error Code', 'Error Message', 'Response Time (ms)', 'Origin', 'User Agent'];
-            const rows = logsCurrentData.map(log => [
+            const rows = exportData.map(log => [
                 log.request_timestamp,
                 log.function_name,
                 log.status,
@@ -9761,30 +9860,41 @@ print(response.json())`;
                 }
             });
 
-            // Populate origin checkboxes from current logs
+            // Populate origin checkboxes from distinct origin labels
             async function populateOriginCheckboxes() {
-                // If no logs loaded, fetch them first
-                if (!logsCurrentData || logsCurrentData.length === 0) {
+                let origins = [];
+
+                if (logsUseRpc) {
+                    try {
+                        const { data, error } = await SupabaseClient
+                            .rpc('get_api_log_origin_filters', { p_user_id: cachedUser.id });
+                        if (error) {
+                            if (isMissingLogsRpc(error)) logsUseRpc = false;
+                            else console.error('Error fetching origin filters:', error);
+                        } else {
+                            origins = (data || []).map(r => r.origin_display).filter(Boolean);
+                        }
+                    } catch (error) {
+                        console.error('Error fetching origin filters:', error);
+                    }
+                }
+
+                if (!logsUseRpc) {
+                    // Legacy fallback before the RPC migration exists
                     try {
                         const { data: allLogs } = await SupabaseClient
                             .from('api_usage')
                             .select('origin, user_agent')
                             .eq('user_id', cachedUser.id);
-                        
-                        if (allLogs) {
-                            logsCurrentData = allLogs;
-                        }
+                        const set = new Set();
+                        (allLogs || []).forEach(log => set.add(logOriginDisplay(log)));
+                        origins = Array.from(set);
                     } catch (error) {
                         console.error('Error fetching logs for origin filter:', error);
                     }
                 }
 
-                const origins = new Set();
-                logsCurrentData.forEach(log => {
-                    origins.add(logOriginDisplay(log));
-                });
-
-                const sortedOrigins = Array.from(origins).sort();
+                const sortedOrigins = Array.from(new Set(origins)).sort();
                 
                 if (sortedOrigins.length === 0) {
                     logsOriginCheckboxes.innerHTML = '<p style="color: var(--muted); font-size: 13px; padding: 8px 0;">No origins available</p>';

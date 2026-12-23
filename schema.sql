@@ -584,3 +584,132 @@ GRANT EXECUTE ON FUNCTION increment_request_count(TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION check_monthly_usage() TO authenticated;
 GRANT EXECUTE ON FUNCTION get_connection_summary() TO authenticated;
 GRANT EXECUTE ON FUNCTION delete_connection_history(TEXT) TO authenticated;
+-- ---------------------------------------------------------------------
+-- Dashboard logs: server-side filtering, sorting and pagination.
+-- Returns one page of api_usage rows plus a total_count window column.
+-- SECURITY DEFINER + auth.uid() check so users can only read their own logs.
+-- ---------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.get_api_logs(
+    p_user_id UUID,
+    p_status TEXT DEFAULT NULL,
+    p_function_name TEXT DEFAULT NULL,
+    p_api_key_id UUID DEFAULT NULL,
+    p_search TEXT DEFAULT NULL,
+    p_origins TEXT[] DEFAULT NULL,
+    p_sort TEXT DEFAULT 'time',
+    p_dir TEXT DEFAULT 'desc',
+    p_limit INTEGER DEFAULT 25,
+    p_offset INTEGER DEFAULT 0
+)
+RETURNS TABLE (
+    id UUID,
+    api_key_id UUID,
+    function_name TEXT,
+    status TEXT,
+    error_code INTEGER,
+    error_message TEXT,
+    request_timestamp TIMESTAMP WITH TIME ZONE,
+    origin TEXT,
+    user_agent TEXT,
+    response_time_ms INTEGER,
+    origin_display TEXT,
+    key_name TEXT,
+    total_count BIGINT
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_order TEXT;
+    v_dir TEXT;
+BEGIN
+    IF p_user_id IS DISTINCT FROM auth.uid() THEN
+        RAISE EXCEPTION 'not authorized';
+    END IF;
+
+    -- Whitelisted sort expressions (never interpolate raw input)
+    v_order := CASE p_sort
+        WHEN 'endpoint' THEN 'function_name'
+        WHEN 'key' THEN 'coalesce(key_name, '''')'
+        WHEN 'status' THEN 'status'
+        WHEN 'response_time' THEN 'coalesce(response_time_ms, -1)'
+        WHEN 'origin' THEN 'origin_display'
+        ELSE 'request_timestamp'
+    END;
+    v_dir := CASE WHEN lower(coalesce(p_dir, 'desc')) = 'asc' THEN 'ASC' ELSE 'DESC' END;
+
+    RETURN QUERY EXECUTE format($f$
+        WITH base AS (
+            SELECT
+                u.id, u.api_key_id, u.function_name, u.status, u.error_code, u.error_message,
+                u.request_timestamp, u.origin, u.user_agent, u.response_time_ms,
+                k.key_name,
+                CASE
+                    WHEN u.user_agent ~* '(curl|wget|httpie|python-requests|urllib|axios|got|node-fetch|undici|http\.rb|resty|okhttp|retrofit|alamofire|java/|postman|insomnia|http-client)'
+                        THEN 'Terminal'
+                    WHEN u.origin IS NULL OR btrim(u.origin) = ''
+                        THEN 'Direct'
+                    WHEN u.origin ~* '^[a-z][a-z0-9+.-]*://'
+                        THEN substring(u.origin from '^[a-z][a-z0-9+.-]*://([^/?#:]+)')
+                    ELSE split_part(split_part(u.origin, '/', 1), ':', 1)
+                END AS origin_display
+            FROM public.api_usage u
+            LEFT JOIN public.api_keys k ON k.id = u.api_key_id
+            WHERE u.user_id = $1
+              AND ($2::text IS NULL OR u.status = $2)
+              AND ($3::text IS NULL OR u.function_name = $3)
+              AND ($4::uuid IS NULL OR u.api_key_id = $4::uuid)
+              AND ($5::text IS NULL OR (
+                    u.origin ILIKE '%%' || $5 || '%%'
+                 OR u.function_name ILIKE '%%' || $5 || '%%'
+                 OR u.user_agent ILIKE '%%' || $5 || '%%'))
+        )
+        SELECT b.*, count(*) OVER () AS total_count
+        FROM base b
+        WHERE ($6::text[] IS NULL OR b.origin_display = ANY ($6))
+        ORDER BY %s %s, b.request_timestamp DESC
+        LIMIT $7 OFFSET $8
+    $f$, v_order, v_dir)
+    USING p_user_id, p_status, p_function_name, p_api_key_id, p_search, p_origins, p_limit, p_offset;
+END;
+$$;
+
+-- Distinct origin labels for the Logs origin filter checkboxes.
+CREATE OR REPLACE FUNCTION public.get_api_log_origin_filters(p_user_id UUID)
+RETURNS TABLE (origin_display TEXT)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    IF p_user_id IS DISTINCT FROM auth.uid() THEN
+        RAISE EXCEPTION 'not authorized';
+    END IF;
+
+    RETURN QUERY
+    WITH base AS (
+        SELECT
+            CASE
+                WHEN u.user_agent ~* '(curl|wget|httpie|python-requests|urllib|axios|got|node-fetch|undici|http\.rb|resty|okhttp|retrofit|alamofire|java/|postman|insomnia|http-client)'
+                    THEN 'Terminal'
+                WHEN u.origin IS NULL OR btrim(u.origin) = ''
+                    THEN 'Direct'
+                WHEN u.origin ~* '^[a-z][a-z0-9+.-]*://'
+                    THEN substring(u.origin from '^[a-z][a-z0-9+.-]*://([^/?#:]+)')
+                ELSE split_part(split_part(u.origin, '/', 1), ':', 1)
+            END AS origin_display
+        FROM public.api_usage u
+        WHERE u.user_id = p_user_id
+    )
+    SELECT DISTINCT b.origin_display
+    FROM base b
+    ORDER BY b.origin_display;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_api_logs(UUID, TEXT, TEXT, UUID, TEXT, TEXT[], TEXT, TEXT, INTEGER, INTEGER) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_api_log_origin_filters(UUID) TO authenticated;
