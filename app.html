@@ -4874,7 +4874,7 @@
                         const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
                         const timeAgo = getTimeAgo(key.created_at);
                         const keyName = key.key_name || 'API Key';
-                        const lastUsed = key.last_used_at ? getTimeAgo(key.last_used_at) : 'Never used';
+                        const lastUsed = key.last_used_at ? `Last used ${formatDateTime(key.last_used_at)}` : 'Never used';
                         const keyAge = Math.floor((Date.now() - new Date(key.created_at)) / (1000 * 60 * 60 * 24));
                         const isOld = keyAge > 90;
                         const lastUsedMs = key.last_used_at ? new Date(key.last_used_at).getTime() : null;
@@ -4956,7 +4956,7 @@
                         const createdDate = new Date(key.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
                         const timeAgo = getTimeAgo(key.created_at);
                         const keyName = key.key_name || 'API Key';
-                        const lastUsed = key.last_used_at ? getTimeAgo(key.last_used_at) : 'Never used';
+                        const lastUsed = key.last_used_at ? `Last used ${formatDateTime(key.last_used_at)}` : 'Never used';
                         const keyAge = Math.floor((Date.now() - new Date(key.created_at)) / (1000 * 60 * 60 * 24));
                         const restrictionMode = key.restriction_mode || 'unrestricted';
                         const allowedOrigins = key.allowed_origins || [];
@@ -5315,6 +5315,13 @@
             if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
             if (seconds < 604800) return Math.floor(seconds / 86400) + 'd ago';
             return Math.floor(seconds / 604800) + 'w ago';
+        }
+
+        // Absolute timestamp, e.g. "12 Mar, 14:32"
+        function formatDateTime(dateString) {
+            return new Date(dateString).toLocaleString('en-GB', {
+                day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+            });
         }
 
         // Generate new API key
@@ -5746,7 +5753,7 @@ print(response.json())`;
             container.innerHTML = requestHistory.map((item, index) => `
                 <div class="request-history-item" onclick="restoreFromHistory(${index})">
                     <span class="request-history-endpoint">${escapeHtml(item.endpoint)}</span>
-                    <span class="request-history-time">${getTimeAgo(item.timestamp)}</span>
+                    <span class="request-history-time">${formatDateTime(item.timestamp)}</span>
                 </div>
             `).join('');
         }
@@ -9496,91 +9503,20 @@ print(response.json())`;
                 }, 300);
             });
 
-            // Setup custom dropdowns
-            document.querySelectorAll('.custom-dropdown-trigger').forEach(trigger => {
-                trigger.addEventListener('click', (e) => {
+            // Dropdown triggers: endpointDropdown is wired by initCustomDropdown();
+            // the key picker and key-type picker need their own toggle handlers.
+            // (Multiple toggle handlers on one trigger cancel each other out.)
+            const toggleDropdown = (triggerId, menuId) => {
+                document.getElementById(triggerId).addEventListener('click', (e) => {
                     e.stopPropagation();
-                    const dropdown = trigger.parentElement;
-                    const menu = dropdown.querySelector('.custom-dropdown-menu');
+                    const menu = document.getElementById(menuId);
                     const isActive = menu.classList.contains('active');
-                    
-                    // Close all other dropdowns
                     document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.remove('active'));
-                    
-                    // Toggle this one
-                    if (!isActive) {
-                        menu.classList.add('active');
-                    }
+                    if (!isActive) menu.classList.add('active');
                 });
-            });
-
-            // Handle endpoint dropdown specifically
-            document.getElementById('endpointDropdownMenu').addEventListener('click', (e) => {
-                const item = e.target.closest('.custom-dropdown-item');
-                if (item) {
-                    e.stopPropagation();
-                    const menu = document.getElementById('endpointDropdownMenu');
-                    const triggerSpan = document.getElementById('endpointDropdownText');
-                    
-                    // Update trigger text
-                    triggerSpan.textContent = item.textContent;
-                    
-                    // Update selection
-                    menu.querySelectorAll('.custom-dropdown-item').forEach(i => i.classList.remove('selected'));
-                    item.classList.add('selected');
-                    
-                    // Store selected value
-                    menu.dataset.selectedValue = item.dataset.value;
-                    
-                    // Close menu
-                    menu.classList.remove('active');
-                }
-            });
-
-            // Handle key type dropdown in modal
-            document.getElementById('keyTypeDropdownTrigger').addEventListener('click', (e) => {
-                e.stopPropagation();
-                const menu = document.getElementById('keyTypeDropdownMenu');
-                const isActive = menu.classList.contains('active');
-                
-                // Close all other dropdowns
-                document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.remove('active'));
-                
-                // Toggle this one
-                if (!isActive) {
-                    menu.classList.add('active');
-                }
-            });
-
-            // Handle key dropdown in Test section
-            document.getElementById('keyDropdownTrigger').addEventListener('click', (e) => {
-                e.stopPropagation();
-                const menu = document.getElementById('keyDropdownMenu');
-                const isActive = menu.classList.contains('active');
-                
-                // Close all other dropdowns
-                document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.remove('active'));
-                
-                // Toggle this one
-                if (!isActive) {
-                    menu.classList.add('active');
-                }
-            });
-
-            // Handle endpoint dropdown trigger
-            document.getElementById('endpointDropdownTrigger').addEventListener('click', (e) => {
-                e.stopPropagation();
-                const menu = document.getElementById('endpointDropdownMenu');
-                const isActive = menu.classList.contains('active');
-                
-                // Close all other dropdowns
-                document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.remove('active'));
-                
-                // Toggle this one
-                if (!isActive) {
-                    menu.classList.add('active');
-                }
-            });
+            };
+            toggleDropdown('keyDropdownTrigger', 'keyDropdownMenu');
+            toggleDropdown('keyTypeDropdownTrigger', 'keyTypeDropdownMenu');
 
             // Handle key type dropdown menu
             document.getElementById('keyTypeDropdownMenu').addEventListener('click', (e) => {
