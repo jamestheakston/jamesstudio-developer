@@ -8788,7 +8788,7 @@ print(response.json())`;
                 originName.textContent = 'Terminal';
             } else if (domain && domain !== 'Unknown') {
                 const faviconUrl = domain === 'developer.jamesstudio.uk' ? '/favicon.svg' : getFaviconUrl(domain);
-                faviconContainer.innerHTML = `<img id="logInfoFaviconImg" src="${faviconUrl}" alt="" style="width: 64px; height: 64px; object-fit: cover; display: none;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><span id="logInfoFaviconText" style="font-size: 24px; font-weight: 600; color: var(--muted); display: none;">${domain.charAt(0).toUpperCase()}</span>`;
+                faviconContainer.innerHTML = `<img id="logInfoFaviconImg" src="${faviconUrl}" alt="" style="width: 64px; height: 64px; object-fit: cover; display: none;" onload="this.style.display='block'" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><span id="logInfoFaviconText" style="font-size: 24px; font-weight: 600; color: var(--muted); display: none;">${domain.charAt(0).toUpperCase()}</span>`;
                 originName.textContent = domain;
             } else {
                 faviconContainer.innerHTML = '<i data-lucide="help-circle" style="width:32px;height:32px;color:var(--muted);"></i>';
