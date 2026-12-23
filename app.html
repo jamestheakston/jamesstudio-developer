@@ -3495,8 +3495,8 @@
                         <div style="font-weight: 600; margin-bottom: 16px;">Email Notifications</div>
                         <div class="setting-row">
                             <div class="setting-info">
-                                <div class="setting-label">Monthly usage report</div>
-                                <div class="setting-desc">Email your usage report when you generate it and at the start of each month</div>
+                                <div class="setting-label">Usage report</div>
+                                <div class="setting-desc">Email your usage report when you generate it</div>
                             </div>
                             <label class="toggle-switch">
                                 <input type="checkbox" id="emailUsageReportsToggle" checked>
@@ -6237,7 +6237,7 @@ print(response.json())`;
                 }
             });
         };
-        emailPrefHandler('emailUsageReportsToggle', 'email_usage_reports', 'Monthly usage report emails');
+        emailPrefHandler('emailUsageReportsToggle', 'email_usage_reports', 'Usage report emails');
         emailPrefHandler('emailPlanChangesToggle', 'email_plan_changes', 'Plan change emails');
 
         // Upgrade modal functions (Monthly Pro)
