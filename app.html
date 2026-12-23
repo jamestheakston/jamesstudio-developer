@@ -5978,11 +5978,20 @@ print(response.json())`;
                     }
 
                     // Load preferences from database
-                    const { data: prefs, error } = await SupabaseClient
+                    let { data: prefs, error } = await SupabaseClient
                         .from('user_preferences')
                         .select('auto_block_at_limit, plan, email_usage_reports, email_plan_changes')
                         .eq('user_id', cachedUser.id)
                         .single();
+
+                    if (error && error.code === '42703') {
+                        // Notification columns not migrated yet: fall back to the original set
+                        ({ data: prefs, error } = await SupabaseClient
+                            .from('user_preferences')
+                            .select('auto_block_at_limit, plan')
+                            .eq('user_id', cachedUser.id)
+                            .single());
+                    }
 
                     if (prefs) {
                         const plan = prefs.plan || 'free';
