@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
     restriction_mode TEXT DEFAULT 'unrestricted' CHECK (restriction_mode IN ('unrestricted', 'restricted')),
     allowed_origins TEXT[],
     allowed_ips TEXT[],
+    allowed_functions TEXT[],
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     last_used_at TIMESTAMP WITH TIME ZONE,
     request_count INTEGER DEFAULT 0
@@ -69,6 +70,7 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     auto_block_at_limit BOOLEAN DEFAULT false,
     email_usage_reports BOOLEAN DEFAULT true,
     email_plan_changes BOOLEAN DEFAULT true,
+    rate_limit_rpm INTEGER DEFAULT 120,
     plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'hobbyist', 'pro', 'lifetime', 'enterprise')),
     stripe_customer_id TEXT,
     stripe_subscription_id TEXT,
@@ -158,6 +160,28 @@ BEGIN
         WHERE table_schema = 'public' AND table_name = 'api_keys' AND column_name = 'allowed_ips'
     ) THEN
         ALTER TABLE public.api_keys ADD COLUMN allowed_ips TEXT[];
+    END IF;
+END $$;
+
+-- allowed_functions on api_keys (null/empty = all endpoints)
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'api_keys' AND column_name = 'allowed_functions'
+    ) THEN
+        ALTER TABLE public.api_keys ADD COLUMN allowed_functions TEXT[];
+    END IF;
+END $$;
+
+-- rate_limit_rpm on user_preferences
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'rate_limit_rpm'
+    ) THEN
+        ALTER TABLE public.user_preferences ADD COLUMN rate_limit_rpm INTEGER DEFAULT 120;
     END IF;
 END $$;
 

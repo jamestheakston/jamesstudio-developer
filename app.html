@@ -2819,6 +2819,20 @@
             border: 1px solid rgba(245, 158, 11, 0.3);
         }
 
+        /* Key safety rating badge */
+        .key-safety-badge {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--bg-soft);
+            color: var(--muted);
+        }
+        .key-safety-badge.s5 { color: #16a34a; background: rgba(22, 163, 74, 0.1); border: 1px solid rgba(22, 163, 74, 0.3); }
+        .key-safety-badge.s4 { color: #65a30d; background: rgba(101, 163, 13, 0.1); border: 1px solid rgba(101, 163, 13, 0.3); }
+        .key-safety-badge.s3 { color: #d97706; background: rgba(217, 119, 6, 0.1); border: 1px solid rgba(217, 119, 6, 0.3); }
+        .key-safety-badge.s2 { color: #ea580c; background: rgba(234, 88, 12, 0.1); border: 1px solid rgba(234, 88, 12, 0.3); }
+        .key-safety-badge.s1 { color: #dc2626; background: rgba(220, 38, 38, 0.1); border: 1px solid rgba(220, 38, 38, 0.3); }
+
         /* Usage alert banner */
         .usage-alert-banner {
             background: rgba(245, 158, 11, 0.1);
@@ -3487,6 +3501,16 @@
                                 <input type="checkbox" id="autoBlockToggle">
                                 <span class="toggle-slider"></span>
                             </label>
+                        </div>
+                        <div class="setting-row" id="rateLimitRow">
+                            <div class="setting-info">
+                                <div class="setting-label">Rate limit</div>
+                                <div class="setting-desc">Maximum API requests per minute across all your keys</div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <input type="number" id="rateLimitInput" min="1" max="1000" step="1" style="width: 90px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px;">
+                                <span style="color: var(--muted); font-size: 14px;">req/min</span>
+                            </div>
                         </div>
 
                     </div>
@@ -4477,6 +4501,22 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="keyFunctionsModal">
+        <div class="modal">
+            <div class="modal-title">Allowed Functions</div>
+            <div class="modal-message">Choose which API endpoints this key can call. Leave "All functions" checked for full access.</div>
+            <label style="display: flex; align-items: center; gap: 10px; padding: 8px 0 12px; font-size: 14px; font-weight: 600; cursor: pointer; border-bottom: 1px solid var(--line); margin-bottom: 8px;">
+                <input type="checkbox" id="keyFunctionsAll" checked>
+                All functions
+            </label>
+            <div id="keyFunctionsList" style="margin-bottom: 16px;"></div>
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="hideKeyFunctionsModal()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveKeyFunctions()">Save</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="dontRecognizeModal">
         <div class="modal">
             <div class="modal-title">Don't recognize a connection?</div>
@@ -4761,6 +4801,40 @@
         // Load API keys from Supabase
         let activeKeysTab = 'getting-started';
 
+        const API_FUNCTIONS = ['hello_world', 'get_reviews', 'get_review', 'get_projects', 'get_project', 'submit_form', 'ai_chat'];
+
+        // Safety rating (1-5) for hardcoding a key in client-side code.
+        // Higher = smaller blast radius if the key leaks.
+        function keySafetyRating(key) {
+            const reasons = [];
+            let score = 3;
+            const funcs = Array.isArray(key.allowed_functions) ? key.allowed_functions : [];
+            if (funcs.length) {
+                score += 1;
+                reasons.push(`Scoped to ${funcs.length} endpoint${funcs.length === 1 ? '' : 's'}`);
+            } else {
+                reasons.push('Can call every endpoint');
+            }
+            if ((key.restriction_mode || 'unrestricted') === 'restricted') {
+                score += 1;
+                reasons.push('Origin-restricted');
+            } else {
+                reasons.push('No origin restriction');
+            }
+            if ((key.allowed_ips || []).length) {
+                score += 1;
+                reasons.push('IP allowlist set');
+            }
+            const ageDays = Math.floor((Date.now() - new Date(key.created_at)) / 86400000);
+            if (ageDays > 180) {
+                score -= 1;
+                reasons.push('Older than 6 months');
+            }
+            score = Math.max(1, Math.min(5, score));
+            const labels = { 5: 'Very safe', 4: 'Safe', 3: 'Moderate', 2: 'Risky', 1: 'Unsafe' };
+            return { score, label: labels[score], reasons };
+        }
+
         async function loadApiKeys() {
             const keysList = document.getElementById('keysList');
             const deactivatedKeysList = document.getElementById('deactivatedKeysList');
@@ -4807,6 +4881,10 @@
                         const originsDisplay = allowedOrigins.length > 0 ? allowedOrigins.map(escapeHtml).join(', ') : 'None';
                         const allowedIps = key.allowed_ips || [];
                         const ipsDisplay = allowedIps.length > 0 ? allowedIps.map(escapeHtml).join(', ') : 'None';
+                        const allowedFunctions = Array.isArray(key.allowed_functions) ? key.allowed_functions : [];
+                        const functionsDisplay = allowedFunctions.length ? allowedFunctions.map(escapeHtml).join(', ') : 'All functions';
+                        const safety = keySafetyRating(key);
+                        const safetyTooltip = `Safety ${safety.score}/5 (${safety.label}) for hardcoding: ${safety.reasons.join('; ')}.`;
 
                         return `
                         <div class="key-item" data-key-id="${escapeHtml(key.id)}">
@@ -4823,6 +4901,7 @@
                                 ${isUnused ? '<span class="key-unused-badge">Unused for 30+ days</span>' : ''}
                                 ${isOld ? '<span class="key-unused-badge rotate">Consider rotating</span>' : ''}
                                 <span class="key-age-badge ${isOld ? 'rotate' : ''}">${keyAge}d old</span>
+                                <span class="key-safety-badge s${safety.score}" data-tooltip="${escapeHtml(safetyTooltip)}" tabindex="0">Safety ${safety.score}/5</span>
                             </div>
                             <span class="key-date">Created ${timeAgo}</span>
                             <div class="key-actions-row">
@@ -4848,7 +4927,11 @@
                                 </div>
                                 ${restrictionMode === 'restricted' ? `<div class="key-allowed-domains">Allowed: ${originsDisplay}</div>` : ''}
                                 <div class="key-allowed-domains">Allowed IPs: ${ipsDisplay}</div>
-                                <button class="key-action-btn" style="margin-top: 8px;" data-action="edit-ips" data-key-id="${escapeHtml(key.id)}" data-ips="${escapeHtml(allowedIps.join(','))}" data-tooltip="Edit allowed IPs" tabindex="0" aria-label="Edit allowed IPs"><i data-lucide="shield"></i> Edit IPs</button>
+                                <div class="key-allowed-domains">Functions: ${functionsDisplay}</div>
+                                <div style="display: flex; gap: 8px; margin-top: 8px;">
+                                    <button class="key-action-btn" data-action="edit-functions" data-key-id="${escapeHtml(key.id)}" data-functions="${escapeHtml(allowedFunctions.join(','))}" data-tooltip="Edit allowed functions" tabindex="0" aria-label="Edit allowed functions"><i data-lucide="code"></i> Functions</button>
+                                    <button class="key-action-btn" data-action="edit-ips" data-key-id="${escapeHtml(key.id)}" data-ips="${escapeHtml(allowedIps.join(','))}" data-tooltip="Edit allowed IPs" tabindex="0" aria-label="Edit allowed IPs"><i data-lucide="shield"></i> Edit IPs</button>
+                                </div>
                             </div>
                             ` : ''}
                         </div>
@@ -5403,7 +5486,7 @@
                 // Copy settings from original key
                 const { data: originalKey } = await SupabaseClient
                     .from('api_keys')
-                    .select('restriction_mode, allowed_origins, allowed_ips')
+                    .select('restriction_mode, allowed_origins, allowed_ips, allowed_functions')
                     .eq('id', originalKeyId)
                     .single();
 
@@ -5420,6 +5503,7 @@
                     insertPayload.restriction_mode = originalKey.restriction_mode;
                     insertPayload.allowed_origins = originalKey.allowed_origins;
                     insertPayload.allowed_ips = originalKey.allowed_ips;
+                    insertPayload.allowed_functions = originalKey.allowed_functions;
                 }
 
                 // Insert and check for error
@@ -5980,7 +6064,7 @@ print(response.json())`;
                     // Load preferences from database
                     let { data: prefs, error } = await SupabaseClient
                         .from('user_preferences')
-                        .select('auto_block_at_limit, plan, email_usage_reports, email_plan_changes')
+                        .select('auto_block_at_limit, plan, email_usage_reports, email_plan_changes, rate_limit_rpm')
                         .eq('user_id', cachedUser.id)
                         .single();
 
@@ -6002,6 +6086,9 @@ print(response.json())`;
                         const enterpriseLimitNote = document.getElementById('enterpriseLimitNote');
                         const emailUsageToggle = document.getElementById('emailUsageReportsToggle');
                         const emailPlanToggle = document.getElementById('emailPlanChangesToggle');
+                        const rateLimitInput = document.getElementById('rateLimitInput');
+                        currentRateLimit = prefs.rate_limit_rpm || 120;
+                        if (rateLimitInput) rateLimitInput.value = currentRateLimit;
                         if (emailUsageToggle) emailUsageToggle.checked = prefs.email_usage_reports !== false;
                         if (emailPlanToggle) emailPlanToggle.checked = prefs.email_plan_changes !== false;
 
@@ -6211,6 +6298,34 @@ print(response.json())`;
                 console.error('Error saving preference:', error);
                 // Revert toggle on error
                 e.target.checked = !e.target.checked;
+            }
+        });
+
+        // Rate limit input handler
+        let currentRateLimit = 120;
+        document.getElementById('rateLimitInput').addEventListener('change', async (e) => {
+            const input = e.target;
+            let value = parseInt(input.value, 10);
+            if (!Number.isFinite(value) || value < 1) value = 1;
+            if (value > 1000) value = 1000;
+            input.value = value;
+            try {
+                const { error } = await SupabaseClient
+                    .from('user_preferences')
+                    .upsert({
+                        user_id: cachedUser.id,
+                        rate_limit_rpm: value,
+                        updated_at: new Date().toISOString()
+                    }, {
+                        onConflict: 'user_id'
+                    });
+
+                if (error) throw error;
+                currentRateLimit = value;
+                showToast('Settings saved', `Rate limit set to ${value} requests per minute`);
+            } catch (error) {
+                console.error('Error saving rate limit:', error);
+                input.value = currentRateLimit;
             }
         });
 
@@ -7966,6 +8081,8 @@ print(response.json())`;
                 showRenameKeyModal(keyId, btn.dataset.keyName);
             } else if (action === 'edit-ips') {
                 showIpAllowlistModal(keyId, btn.dataset.ips);
+            } else if (action === 'edit-functions') {
+                showKeyFunctionsModal(keyId, btn.dataset.functions);
             } else if (action === 'create-replacement') {
                 createReplacementKey(keyId, btn.dataset.keyName, keyType);
             }
@@ -8233,6 +8350,68 @@ print(response.json())`;
                     showDatabaseMaintenanceModal();
                 } else {
                     showModal('Error', 'Failed to save IP allowlist. Please try again.');
+                }
+            }
+        }
+
+        // Allowed functions picker
+        let currentEditingFunctionsKeyId = null;
+
+        function renderKeyFunctionsList(selected) {
+            const all = document.getElementById('keyFunctionsAll');
+            const isAll = selected.length === 0 || selected.length === API_FUNCTIONS.length;
+            all.checked = isAll;
+            document.getElementById('keyFunctionsList').innerHTML = API_FUNCTIONS.map(fn => `
+                <label style="display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 14px; cursor: pointer;">
+                    <input type="checkbox" class="key-function-check" value="${fn}" ${isAll || selected.includes(fn) ? 'checked' : ''} ${isAll ? 'disabled' : ''}>
+                    <code style="font-size: 13px;">${fn}</code>
+                </label>
+            `).join('');
+            all.onchange = () => {
+                document.querySelectorAll('.key-function-check').forEach(cb => {
+                    cb.checked = all.checked;
+                    cb.disabled = all.checked;
+                });
+            };
+        }
+
+        function showKeyFunctionsModal(keyId, currentFunctions) {
+            currentEditingFunctionsKeyId = keyId;
+            const selected = (currentFunctions || '').split(',').map(s => s.trim()).filter(Boolean);
+            renderKeyFunctionsList(selected);
+            document.getElementById('keyFunctionsModal').classList.add('active');
+        }
+
+        function hideKeyFunctionsModal() {
+            document.getElementById('keyFunctionsModal').classList.remove('active');
+            currentEditingFunctionsKeyId = null;
+        }
+
+        async function saveKeyFunctions() {
+            const all = document.getElementById('keyFunctionsAll').checked;
+            const selected = all
+                ? []
+                : [...document.querySelectorAll('.key-function-check:checked')].map(cb => cb.value);
+            // null = all functions; a partial selection restricts the key
+            const value = selected.length && selected.length < API_FUNCTIONS.length ? selected : null;
+
+            try {
+                const { error } = await SupabaseClient
+                    .from('api_keys')
+                    .update({ allowed_functions: value })
+                    .eq('id', currentEditingFunctionsKeyId);
+
+                if (error) throw error;
+
+                showToast('Functions Updated', value ? `Key restricted to ${value.length} endpoint(s).` : 'Key can now call all endpoints.');
+                hideKeyFunctionsModal();
+                loadApiKeys();
+            } catch (error) {
+                console.error('Error saving functions:', error);
+                if (isNetworkError(error)) {
+                    showDatabaseMaintenanceModal();
+                } else {
+                    showModal('Error', 'Failed to save allowed functions. Please try again.');
                 }
             }
         }
@@ -9554,6 +9733,12 @@ print(response.json())`;
             document.getElementById('ipAllowlistModal').addEventListener('click', (e) => {
                 if (e.target.id === 'ipAllowlistModal') {
                     hideIpAllowlistModal();
+                }
+            });
+
+            document.getElementById('keyFunctionsModal').addEventListener('click', (e) => {
+                if (e.target.id === 'keyFunctionsModal') {
+                    hideKeyFunctionsModal();
                 }
             });
 

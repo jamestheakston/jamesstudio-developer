@@ -1,3 +1,5 @@
+import { checkFunctionScope, enforceRateLimit } from '../_shared/api.js';
+
 // ai_chat - Send a message to the James Studio AI
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -18,7 +20,7 @@ export async function onRequestPost(context) {
 
   try {
     // Validate API key
-    const validateResponse = await fetch(`${supabaseUrl}/rest/v1/api_keys?key_value=eq.${apiKey}&is_active=eq.true&select=id,user_id,restriction_mode,allowed_origins`, {
+    const validateResponse = await fetch(`${supabaseUrl}/rest/v1/api_keys?key_value=eq.${apiKey}&is_active=eq.true&select=id,user_id,restriction_mode,allowed_origins,allowed_functions`, {
       headers: {
         'apikey': supabaseKey,
         'Authorization': `Bearer ${supabaseKey}`
@@ -64,6 +66,12 @@ export async function onRequestPost(context) {
     const userId = keys[0].user_id;
     const restrictionMode = keys[0].restriction_mode || 'unrestricted';
     const allowedOrigins = keys[0].allowed_origins || [];
+
+    // Function scope + per-user rate limit
+    const scopeError = checkFunctionScope(keys[0], 'ai_chat');
+    if (scopeError) return scopeError;
+    const rateError = await enforceRateLimit(env, userId);
+    if (rateError) return rateError;
 
     // Check origin restriction
     if (restrictionMode === 'restricted') {
