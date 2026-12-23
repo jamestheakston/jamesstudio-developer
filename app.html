@@ -3513,10 +3513,11 @@
                         </div>
                         <div class="setting-row" id="rateLimitRow">
                             <div class="setting-info">
-                                <div class="setting-label">Rate limit</div>
-                                <div class="setting-desc">Maximum API requests per minute across all your keys — turn off for no limit</div>
+                                <div class="setting-label" id="rateLimitLabel">Rate limit</div>
+                                <div class="setting-desc" id="rateLimitDesc">Maximum API requests per minute across all your keys — turn off for no limit</div>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="display: flex; align-items: center; gap: 12px; position: relative;" id="rateLimitRight">
+                                <div id="rateLimitSkel" role="status" aria-label="Loading" style="position: absolute; inset: 0; background: var(--card); display: flex; align-items: center; padding: 0 8px; z-index: 1;"><span class="skel" style="width: 70px; height: 20px;"></span></div>
                                 <div style="display: flex; align-items: center; gap: 8px;" id="rateLimitControls">
                                     <input type="number" id="rateLimitInput" min="1" max="1000" step="1" style="width: 90px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px;">
                                     <span style="color: var(--muted); font-size: 14px;">req/min</span>
@@ -6060,12 +6061,14 @@ print(response.json())`;
         // Load account info
         async function loadAccountInfo() {
             // Skeleton placeholders while settings load
-            const accountSkeletonIds = ['accountEmail', 'accountCreated', 'githubStatus', 'autoBlockLabel', 'autoBlockDesc', 'accountPlan'];
+            const accountSkeletonIds = ['accountEmail', 'accountCreated', 'githubStatus', 'autoBlockLabel', 'autoBlockDesc', 'accountPlan', 'rateLimitLabel', 'rateLimitDesc'];
             accountSkeletonIds.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.innerHTML = skeletonValue;
             });
             const rateLimitInputEl = document.getElementById('rateLimitInput');
+            const rateLimitSkel = document.getElementById('rateLimitSkel');
+            if (rateLimitSkel) rateLimitSkel.style.display = 'flex';
             if (rateLimitInputEl) {
                 rateLimitInputEl.value = '';
                 rateLimitInputEl.disabled = true;
@@ -6075,6 +6078,7 @@ print(response.json())`;
                 if (el) el.disabled = true;
             });
             const enableAccountSettings = () => {
+                if (rateLimitSkel) rateLimitSkel.style.display = 'none';
                 const rlToggle = document.getElementById('rateLimitToggle');
                 if (rateLimitInputEl) {
                     rateLimitInputEl.value = rateLimitInputEl.value || currentRateLimit || 120;
@@ -6088,6 +6092,9 @@ print(response.json())`;
             const showFreePlanDefaults = () => {
                 document.getElementById('autoBlockLabel').textContent = 'Auto-block at 10,000';
                 document.getElementById('autoBlockDesc').textContent = 'Block API requests at 10,000 instead of allowing layover usage';
+                document.getElementById('rateLimitLabel').textContent = 'Rate limit';
+                document.getElementById('rateLimitDesc').textContent = 'Maximum API requests per minute across all your keys — turn off for no limit';
+                document.getElementById('rateLimitToggle').checked = true;
                 document.getElementById('autoBlockToggle').checked = false;
                 document.getElementById('accountPlan').innerHTML = '<span class="status-badge">Free</span>';
             };
