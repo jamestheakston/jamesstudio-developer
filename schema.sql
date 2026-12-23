@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS public.api_usage (
     function_name TEXT NOT NULL,
     status TEXT DEFAULT 'success' CHECK (status IN ('success', 'error')),
     error_code INTEGER,
+    error_message TEXT,
     request_timestamp TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     origin TEXT,
     user_agent TEXT,
@@ -134,6 +135,17 @@ BEGIN
         WHERE table_schema = 'public' AND table_name = 'api_usage' AND column_name = 'response_time_ms'
     ) THEN
         ALTER TABLE public.api_usage ADD COLUMN response_time_ms INTEGER;
+    END IF;
+END $$;
+
+-- error_message on api_usage
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'api_usage' AND column_name = 'error_message'
+    ) THEN
+        ALTER TABLE public.api_usage ADD COLUMN error_message TEXT;
     END IF;
 END $$;
 

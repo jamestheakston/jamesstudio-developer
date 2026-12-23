@@ -31,6 +31,19 @@ export async function onRequest(context) {
     const rows = await keyRes.json();
     if (!rows.length) return response;
 
+    // Pull the exact error info out of the response body (cloned, so the
+    // client still receives the untouched response)
+    let errorMessage = null;
+    try {
+      const body = await response.clone().text();
+      try {
+        const parsed = JSON.parse(body);
+        errorMessage = parsed?.message || parsed?.error || null;
+      } catch {
+        errorMessage = body.slice(0, 500) || null;
+      }
+    } catch {}
+
     await fetch(`${context.env.SUPABASE_URL}/rest/v1/api_usage`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
@@ -39,6 +52,8 @@ export async function onRequest(context) {
         user_id: rows[0].user_id,
         function_name: fn,
         status: 'error',
+        error_code: response.status,
+        error_message: errorMessage ? String(errorMessage).slice(0, 1000) : null,
         origin: context.request.headers.get('origin') || context.request.headers.get('referer') || null,
         user_agent: context.request.headers.get('user-agent') || null,
         response_time_ms: Date.now() - start

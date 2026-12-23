@@ -4555,6 +4555,10 @@
                         <span style="color: var(--muted); font-size: 13px;">Status Code</span>
                         <span id="logInfoErrorCode"></span>
                     </div>
+                    <div id="logInfoErrorRow" style="display: none; flex-direction: column; gap: 4px;">
+                        <span style="color: var(--muted); font-size: 13px;">Error</span>
+                        <span id="logInfoErrorMessage" style="font-size: 12px; color: #ef4444; word-break: break-word;"></span>
+                    </div>
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <span style="color: var(--muted); font-size: 13px;">Response Time</span>
                         <span id="logInfoResponseTime"></span>
@@ -8740,6 +8744,16 @@ print(response.json())`;
                 errorCode.style.color = '#ef4444';
             }
 
+            // Show the exact error message for failed requests
+            const errorRow = document.getElementById('logInfoErrorRow');
+            const errorMessage = document.getElementById('logInfoErrorMessage');
+            if (log.status === 'error' && log.error_message) {
+                errorMessage.textContent = log.error_message;
+                errorRow.style.display = 'flex';
+            } else {
+                errorRow.style.display = 'none';
+            }
+
             // Set response time
             responseTime.textContent = log.response_time_ms ? `${log.response_time_ms}ms` : 'N/A';
 
@@ -8788,12 +8802,13 @@ print(response.json())`;
                 return;
             }
 
-            const headers = ['Time', 'Endpoint', 'Status', 'Error Code', 'Response Time (ms)', 'Origin', 'User Agent'];
+            const headers = ['Time', 'Endpoint', 'Status', 'Error Code', 'Error Message', 'Response Time (ms)', 'Origin', 'User Agent'];
             const rows = logsCurrentData.map(log => [
                 log.request_timestamp,
                 log.function_name,
                 log.status,
                 log.error_code || '',
+                log.error_message || '',
                 log.response_time_ms || '',
                 log.origin || '',
                 log.user_agent || ''
@@ -8978,12 +8993,13 @@ print(response.json())`;
                 return;
             }
 
-            const headers = ['Time', 'Endpoint', 'Status', 'Error Code', 'Response Time (ms)', 'Origin', 'User Agent'];
+            const headers = ['Time', 'Endpoint', 'Status', 'Error Code', 'Error Message', 'Response Time (ms)', 'Origin', 'User Agent'];
             const rows = analyticsCurrentData.map(log => [
                 log.request_timestamp,
                 log.function_name,
                 log.status,
                 log.error_code || '',
+                log.error_message || '',
                 log.response_time_ms || '',
                 log.origin || '',
                 log.user_agent || ''
