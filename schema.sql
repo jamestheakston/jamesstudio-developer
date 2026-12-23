@@ -343,6 +343,10 @@ CREATE INDEX IF NOT EXISTS idx_api_keys_user_id ON public.api_keys(user_id);
 CREATE INDEX IF NOT EXISTS idx_api_usage_api_key_id ON public.api_usage(api_key_id);
 CREATE INDEX IF NOT EXISTS idx_api_usage_timestamp ON public.api_usage(request_timestamp);
 CREATE INDEX IF NOT EXISTS idx_api_usage_user_timestamp ON public.api_usage(user_id, request_timestamp DESC);
+-- Composite indexes for the dashboard's filtered log/analytics queries
+CREATE INDEX IF NOT EXISTS idx_api_usage_user_status_time ON public.api_usage(user_id, status, request_timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_api_usage_user_function_time ON public.api_usage(user_id, function_name, request_timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_api_usage_user_errors ON public.api_usage(user_id, error_code) WHERE error_code IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_conversations_user_id ON public.conversations(user_id);
 CREATE INDEX IF NOT EXISTS idx_messages_conversation_id ON public.messages(conversation_id);
 CREATE INDEX IF NOT EXISTS idx_messages_created_at ON public.messages(created_at);
