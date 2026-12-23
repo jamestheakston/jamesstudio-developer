@@ -6053,6 +6053,38 @@ print(response.json())`;
 
         // Load account info
         async function loadAccountInfo() {
+            // Skeleton placeholders while settings load
+            const accountSkeletonIds = ['accountEmail', 'accountCreated', 'githubStatus', 'autoBlockLabel', 'autoBlockDesc', 'accountPlan'];
+            accountSkeletonIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = skeletonValue;
+            });
+            const rateLimitInputEl = document.getElementById('rateLimitInput');
+            if (rateLimitInputEl) {
+                rateLimitInputEl.value = '';
+                rateLimitInputEl.disabled = true;
+            }
+            ['autoBlockToggle', 'emailUsageReportsToggle', 'emailPlanChangesToggle'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = true;
+            });
+            const enableAccountSettings = () => {
+                if (rateLimitInputEl) {
+                    rateLimitInputEl.value = rateLimitInputEl.value || currentRateLimit || 120;
+                    rateLimitInputEl.disabled = false;
+                }
+                ['autoBlockToggle', 'emailUsageReportsToggle', 'emailPlanChangesToggle'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.disabled = false;
+                });
+            };
+            const showFreePlanDefaults = () => {
+                document.getElementById('autoBlockLabel').textContent = 'Auto-block at 10,000';
+                document.getElementById('autoBlockDesc').textContent = 'Block API requests at 10,000 instead of allowing layover usage';
+                document.getElementById('autoBlockToggle').checked = false;
+                document.getElementById('accountPlan').innerHTML = '<span class="status-badge">Free</span>';
+            };
+
             try {
                 if (cachedUser) {
                     document.getElementById('accountEmail').textContent = cachedUser.email;
@@ -6224,12 +6256,15 @@ print(response.json())`;
 
                         // Reload usage to update limits based on new plan
                         await loadUsageFromTable();
+                        enableAccountSettings();
                     } else {
                         // PGRST116 = no rows returned, which is fine for new users
                         if (error && error.code !== 'PGRST116') {
                             console.error('Error loading preferences:', error);
                         }
                         // No preferences row or non-fatal error: default to free plan view
+                        showFreePlanDefaults();
+                        enableAccountSettings();
                         const billingSkeleton = document.getElementById('billingSkeleton');
                         if (billingSkeleton) billingSkeleton.style.display = 'none';
                         document.getElementById('billingPlans').style.display = 'grid';
@@ -6237,6 +6272,8 @@ print(response.json())`;
                     }
                 } else {
                     // Session not loaded yet: fall back to the free-plan view
+                    showFreePlanDefaults();
+                    enableAccountSettings();
                     const billingSkeleton = document.getElementById('billingSkeleton');
                     if (billingSkeleton) billingSkeleton.style.display = 'none';
                     document.getElementById('billingPlans').style.display = 'grid';
@@ -6244,6 +6281,8 @@ print(response.json())`;
                 }
             } catch (error) {
                 console.error('Error loading account info:', error);
+                showFreePlanDefaults();
+                enableAccountSettings();
                 // If the plan never resolved, fall back to the free-plan view
                 const billingSkeleton = document.getElementById('billingSkeleton');
                 if (billingSkeleton && billingSkeleton.style.display !== 'none') {
