@@ -4805,11 +4805,13 @@
 
         // Safety rating (1-5) for hardcoding a key in client-side code.
         // Higher = smaller blast radius if the key leaks.
+        // Keys that can call every endpoint are capped at 3/5.
         function keySafetyRating(key) {
             const reasons = [];
-            let score = 3;
+            let score = 2;
             const funcs = Array.isArray(key.allowed_functions) ? key.allowed_functions : [];
-            if (funcs.length) {
+            const scoped = funcs.length > 0 && funcs.length < API_FUNCTIONS.length;
+            if (scoped) {
                 score += 1;
                 reasons.push(`Scoped to ${funcs.length} endpoint${funcs.length === 1 ? '' : 's'}`);
             } else {
@@ -4830,6 +4832,7 @@
                 score -= 1;
                 reasons.push('Older than 6 months');
             }
+            if (!scoped) score = Math.min(score, 3);
             score = Math.max(1, Math.min(5, score));
             const labels = { 5: 'Very safe', 4: 'Safe', 3: 'Moderate', 2: 'Risky', 1: 'Unsafe' };
             return { score, label: labels[score], reasons };
