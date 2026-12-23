@@ -23,7 +23,7 @@ export function checkFunctionScope(keyRow, functionName) {
 }
 
 // Per-user rate limit (requests per minute, sliding 60s window over api_usage).
-// Pref comes from user_preferences.rate_limit_rpm (default 120, 1-1000).
+// Pref comes from user_preferences.rate_limit_rpm (default 120, 1-1000; 0 disables).
 // Returns { limited, limit, used, retryAfter }.
 export async function checkRateLimit(env, userId) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
@@ -39,11 +39,15 @@ export async function checkRateLimit(env, userId) {
   ]);
 
   let limit = 120;
+  let disabled = false;
   if (prefRes.ok) {
     const prefs = await prefRes.json();
     const rpm = Number(prefs?.[0]?.rate_limit_rpm);
-    if (Number.isFinite(rpm) && rpm >= 1 && rpm <= 1000) limit = rpm;
+    if (rpm === 0) disabled = true;
+    else if (Number.isFinite(rpm) && rpm >= 1 && rpm <= 1000) limit = rpm;
   }
+
+  if (disabled) return { limited: false, limit: null, used: 0, retryAfter: 60 };
 
   let used = 0;
   if (countRes.ok) {

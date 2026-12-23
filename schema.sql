@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     auto_block_at_limit BOOLEAN DEFAULT false,
     email_usage_reports BOOLEAN DEFAULT true,
     email_plan_changes BOOLEAN DEFAULT true,
-    rate_limit_rpm INTEGER DEFAULT 120,
+    rate_limit_rpm INTEGER DEFAULT 120, -- requests/minute; 0 disables the rate limit
     plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'hobbyist', 'pro', 'lifetime', 'enterprise')),
     stripe_customer_id TEXT,
     stripe_subscription_id TEXT,

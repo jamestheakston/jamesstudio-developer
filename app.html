@@ -3514,11 +3514,17 @@
                         <div class="setting-row" id="rateLimitRow">
                             <div class="setting-info">
                                 <div class="setting-label">Rate limit</div>
-                                <div class="setting-desc">Maximum API requests per minute across all your keys</div>
+                                <div class="setting-desc">Maximum API requests per minute across all your keys — turn off for no limit</div>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <input type="number" id="rateLimitInput" min="1" max="1000" step="1" style="width: 90px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px;">
-                                <span style="color: var(--muted); font-size: 14px;">req/min</span>
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div style="display: flex; align-items: center; gap: 8px;" id="rateLimitControls">
+                                    <input type="number" id="rateLimitInput" min="1" max="1000" step="1" style="width: 90px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px;">
+                                    <span style="color: var(--muted); font-size: 14px;">req/min</span>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="rateLimitToggle" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
                             </div>
                         </div>
 
@@ -6064,16 +6070,17 @@ print(response.json())`;
                 rateLimitInputEl.value = '';
                 rateLimitInputEl.disabled = true;
             }
-            ['autoBlockToggle', 'emailUsageReportsToggle', 'emailPlanChangesToggle'].forEach(id => {
+            ['autoBlockToggle', 'emailUsageReportsToggle', 'emailPlanChangesToggle', 'rateLimitToggle'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.disabled = true;
             });
             const enableAccountSettings = () => {
+                const rlToggle = document.getElementById('rateLimitToggle');
                 if (rateLimitInputEl) {
                     rateLimitInputEl.value = rateLimitInputEl.value || currentRateLimit || 120;
-                    rateLimitInputEl.disabled = false;
+                    rateLimitInputEl.disabled = rlToggle ? !rlToggle.checked : false;
                 }
-                ['autoBlockToggle', 'emailUsageReportsToggle', 'emailPlanChangesToggle'].forEach(id => {
+                ['autoBlockToggle', 'emailUsageReportsToggle', 'emailPlanChangesToggle', 'rateLimitToggle'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el) el.disabled = false;
                 });
@@ -6154,8 +6161,17 @@ print(response.json())`;
                         const emailUsageToggle = document.getElementById('emailUsageReportsToggle');
                         const emailPlanToggle = document.getElementById('emailPlanChangesToggle');
                         const rateLimitInput = document.getElementById('rateLimitInput');
-                        currentRateLimit = prefs.rate_limit_rpm || 120;
+                        const rateLimitToggle = document.getElementById('rateLimitToggle');
+                        const rpmPref = Number(prefs.rate_limit_rpm);
+                        const rlEnabled = !Number.isFinite(rpmPref) || rpmPref !== 0;
+                        if (Number.isFinite(rpmPref) && rpmPref >= 1 && rpmPref <= 1000) {
+                            currentRateLimit = rpmPref;
+                        }
                         if (rateLimitInput) rateLimitInput.value = currentRateLimit;
+                        if (rateLimitToggle) {
+                            rateLimitToggle.checked = rlEnabled;
+                            if (rateLimitInput) rateLimitInput.disabled = !rlEnabled;
+                        }
                         if (emailUsageToggle) emailUsageToggle.checked = prefs.email_usage_reports !== false;
                         if (emailPlanToggle) emailPlanToggle.checked = prefs.email_plan_changes !== false;
 
@@ -6377,24 +6393,49 @@ print(response.json())`;
 
         // Rate limit input handler
         let currentRateLimit = 120;
+        const saveRateLimit = async (rpm) => {
+            const { error } = await SupabaseClient
+                .from('user_preferences')
+                .upsert({
+                    user_id: cachedUser.id,
+                    rate_limit_rpm: rpm,
+                    updated_at: new Date().toISOString()
+                }, {
+                    onConflict: 'user_id'
+                });
+            if (error) throw error;
+        };
+
+        document.getElementById('rateLimitToggle').addEventListener('change', async (e) => {
+            const toggle = e.target;
+            const input = document.getElementById('rateLimitInput');
+            const enabled = toggle.checked;
+            input.disabled = !enabled;
+            const rpm = enabled ? (parseInt(input.value, 10) || currentRateLimit || 120) : 0;
+            try {
+                await saveRateLimit(rpm);
+                if (enabled) {
+                    input.value = rpm;
+                    currentRateLimit = rpm;
+                }
+                showToast('Settings saved', enabled ? `Rate limit set to ${rpm} requests per minute` : 'Rate limit disabled');
+            } catch (error) {
+                console.error('Error saving rate limit:', error);
+                toggle.checked = !enabled;
+                input.disabled = enabled;
+            }
+        });
+
         document.getElementById('rateLimitInput').addEventListener('change', async (e) => {
+            const toggle = document.getElementById('rateLimitToggle');
+            if (toggle && !toggle.checked) return;
             const input = e.target;
             let value = parseInt(input.value, 10);
             if (!Number.isFinite(value) || value < 1) value = 1;
             if (value > 1000) value = 1000;
             input.value = value;
             try {
-                const { error } = await SupabaseClient
-                    .from('user_preferences')
-                    .upsert({
-                        user_id: cachedUser.id,
-                        rate_limit_rpm: value,
-                        updated_at: new Date().toISOString()
-                    }, {
-                        onConflict: 'user_id'
-                    });
-
-                if (error) throw error;
+                await saveRateLimit(value);
                 currentRateLimit = value;
                 showToast('Settings saved', `Rate limit set to ${value} requests per minute`);
             } catch (error) {
