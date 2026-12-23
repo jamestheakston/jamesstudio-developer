@@ -12,6 +12,6 @@ jobs:
     steps:
       - name: Trigger usage report emails
         run: |
-          curl -fsS -X POST "https://developer.jamesstudio.uk/internalapi/monthly-usage-reports" \
+          curl -fsS --retry 2 --retry-delay 5 -X POST "https://developer.jamesstudio.uk/internalapi/monthly-usage-reports" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json"
