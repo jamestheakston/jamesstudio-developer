@@ -9540,6 +9540,13 @@ document.head.insertAdjacentHTML('beforeend', `<style>
         .invoice-modal { max-width: 720px; max-height: 90vh; display: flex; flex-direction: column; padding: 20px; }
         #invoicePages { overflow-y: auto; min-height: 120px; margin-bottom: 16px; }
         #invoicePages canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); margin-bottom: 12px; }
+        .pdf-toolbar { display: flex; align-items: center; gap: 8px; padding: 10px 0; }
+        .pdf-tool-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; font-size: 16px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+        .pdf-tool-btn:hover { border-color: var(--faint); }
+        .pdf-tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pdf-zoom-level { font-size: 13px; color: var(--muted); min-width: 44px; text-align: center; }
+        .pdf-page-info { font-size: 12px; color: var(--faint); margin-left: 8px; }
+        .pdf-print-btn { margin-left: auto; }
 </style>`);
 document.querySelector('.main-content').insertAdjacentHTML('beforeend',
     `<div class="section" id="section-invoices">
@@ -9553,6 +9560,13 @@ document.querySelector('.main-content').insertAdjacentHTML('beforeend',
 document.body.insertAdjacentHTML('beforeend', `    <div class="modal-overlay" id="invoiceModal">
         <div class="modal invoice-modal" role="dialog" aria-label="Report preview">
             <div id="invoicePages"></div>
+            <div class="pdf-toolbar" id="pdfToolbar" style="display: none;">
+                <button class="pdf-tool-btn" id="pdfZoomOut" title="Zoom out" aria-label="Zoom out">&minus;</button>
+                <span class="pdf-zoom-level" id="pdfZoomLevel">100%</span>
+                <button class="pdf-tool-btn" id="pdfZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+                <span class="pdf-page-info" id="pdfPageInfo"></span>
+                <button class="modal-btn pdf-print-btn" id="pdfPrintBtn">Print</button>
+            </div>
             <div class="modal-actions">
                 <button class="modal-btn" id="invoiceCloseBtn">Close</button>
                 <button class="modal-btn modal-btn-primary" id="invoiceDownloadBtn">Download</button>
@@ -9653,37 +9667,75 @@ window.navigateToSection = id => {
         }
 
         let viewRequest = 0;
+        let pdfDoc = null;
+        let pdfScale = 2;
+        let currentView = null;
+
+        async function renderPdfPages() {
+            const pages = document.getElementById('invoicePages');
+            pages.textContent = '';
+            for (let i = 1; i <= pdfDoc.numPages; i++) {
+                const page = await pdfDoc.getPage(i);
+                const viewport = page.getViewport({ scale: pdfScale });
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                if (!pdfDoc) return;
+                pages.appendChild(canvas);
+            }
+            document.getElementById('pdfPageInfo').textContent = `${pdfDoc.numPages} page${pdfDoc.numPages === 1 ? '' : 's'}`;
+            document.getElementById('pdfZoomLevel').textContent = `${Math.round(pdfScale / 2 * 100)}%`;
+        }
 
         async function viewInvoice({ doc, name }) {
             const request = ++viewRequest;
             const pages = document.getElementById('invoicePages');
-            pages.textContent = 'Loading preview...';
+            pages.innerHTML = skeleton(4);
+            document.getElementById('pdfToolbar').style.display = 'none';
             document.getElementById('invoiceDownloadBtn').onclick = () => doc.save(name);
             document.getElementById('invoiceModal').classList.add('active');
 
             const pdfjs = await import(PDFJS + 'pdf.min.mjs');
             pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
             const pdf = await pdfjs.getDocument({ data: doc.output('arraybuffer') }).promise;
-            if (request !== viewRequest) return;
-            pages.textContent = '';
-            for (let i = 1; i <= pdf.numPages; i++) {
-                const page = await pdf.getPage(i);
-                const viewport = page.getViewport({ scale: 2 });
-                const canvas = document.createElement('canvas');
-                canvas.width = viewport.width;
-                canvas.height = viewport.height;
-                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-                if (request !== viewRequest) return;
-                pages.appendChild(canvas);
-            }
+            if (request !== viewRequest) { pdf.destroy(); return; }
+            pdfDoc = pdf;
+            pdfScale = 2;
+            currentView = { doc, name };
+            document.getElementById('pdfToolbar').style.display = 'flex';
+            await renderPdfPages();
         }
 
         function hideInvoice() {
             viewRequest++;
+            pdfDoc = null;
+            currentView = null;
+            document.getElementById('pdfToolbar').style.display = 'none';
+            document.getElementById('invoicePages').textContent = '';
             document.getElementById('invoiceModal').classList.remove('active');
         }
         document.getElementById('invoiceCloseBtn').onclick = hideInvoice;
         document.getElementById('invoiceModal').onclick = e => { if (e.target.id === 'invoiceModal') hideInvoice(); };
+
+        const zoomPdf = delta => {
+            if (!pdfDoc) return;
+            pdfScale = Math.min(3, Math.max(1.5, pdfScale + delta));
+            renderPdfPages();
+        };
+        document.getElementById('pdfZoomIn').onclick = () => zoomPdf(0.5);
+        document.getElementById('pdfZoomOut').onclick = () => zoomPdf(-0.5);
+
+        document.getElementById('pdfPrintBtn').onclick = () => {
+            if (!currentView) return;
+            const bytes = currentView.doc.output('arraybuffer');
+            const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+            const win = window.open(url, '_blank');
+            if (!win) {
+                showToast('Pop-up blocked', 'Allow pop-ups for this site to print the report.', 'alert-triangle');
+            }
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+        };
 
         document.getElementById('generateInvoiceBtn').onclick = async e => {
             const btn = e.currentTarget;
