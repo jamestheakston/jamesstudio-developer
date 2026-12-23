@@ -1,5 +1,6 @@
 // Cloudflare Pages Function: GET /function/invoice?month=YYYY-MM
-import { getReportData, makePdf } from '../_shared/report.js';
+import { getReportData, makePdf, PLANS } from '../_shared/report.js';
+import { sendEmail, usageReportEmailHtml, usageReportsEnabled } from '../_shared/email.js';
 
 export async function onRequestGet({ request, env }) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
@@ -23,6 +24,18 @@ export async function onRequestGet({ request, env }) {
     const data = await getReportData(env, user, month);
     const pdf = makePdf({ ...data, month, email: user.email, toDate: month === current,
       number: `JS-${month.replace('-', '')}-${user.id.slice(0, 8).toUpperCase()}` });
+
+    // Email a copy of the report (best-effort; respects the usage report email preference)
+    if (user.email && await usageReportsEnabled(env, user.id)) {
+      const plan = PLANS[data.plan] || PLANS.free;
+      const monthName = new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      sendEmail(env, {
+        to: user.email,
+        subject: `Your ${monthName} Usage Report - James Studio`,
+        html: usageReportEmailHtml({ monthName, planName: plan.name, allowance: plan.allowance, data })
+      }).catch(() => {});
+    }
+
     return new Response(pdf, {
       headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store' }
     });

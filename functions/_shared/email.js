@@ -41,6 +41,52 @@ export function bytesToBase64(bytes) {
   return btoa(s);
 }
 
+export function usageReportEmailHtml({ monthName, planName, allowance, data }) {
+  const total = data.total || 0;
+  const failed = data.failed || 0;
+  const okCount = total - failed;
+  const rate = total ? Math.round(okCount / total * 100) : 100;
+  const rows = (data.endpoints || []).map(([name, n]) =>
+    `<tr><td style="padding:6px 12px;border-bottom:1px solid #e2e8f0;">${name}</td><td style="padding:6px 12px;border-bottom:1px solid #e2e8f0;text-align:right;">${n.toLocaleString('en-GB')}</td></tr>`).join('');
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      <div style="background: linear-gradient(135deg, #16b364, #10b981); padding: 30px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+        <span style="font-size: 48px; font-weight: bold; color: white; display: inline-block;">J</span>
+      </div>
+      <h1 style="color: #0b0f0c; margin-bottom: 10px;">Your ${monthName} Usage Report</h1>
+      <p style="color: #4a5568; line-height: 1.6;">Here is your API usage summary for <strong>${monthName}</strong> on the <strong>${planName}</strong> plan (${allowance}).</p>
+      <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+          <tr><td style="padding:6px 12px;"><strong>Total requests</strong></td><td style="padding:6px 12px;text-align:right;"><strong>${total.toLocaleString('en-GB')}</strong></td></tr>
+          <tr><td style="padding:6px 12px;"><strong>Failed</strong></td><td style="padding:6px 12px;text-align:right;">${failed.toLocaleString('en-GB')}</td></tr>
+          <tr><td style="padding:6px 12px;"><strong>Success rate</strong></td><td style="padding:6px 12px;text-align:right;">${rate}%</td></tr>
+        </table>
+      </div>
+      ${rows ? `<table style="width: 100%; border-collapse: collapse; font-size: 13px;">${rows}</table>` : ''}
+      <p style="color: #9aa29c; font-size: 12px; margin-top: 20px;">You can view or download the full report any time in your dashboard under Usage Report.</p>
+      <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;">
+      <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 0;">&copy; 2026 James Studio. All rights reserved.</p>
+      <p style="color: #9aa29c; font-size: 12px; text-align: center; margin: 5px 0;">
+        <a href="https://developer.jamesstudio.uk" style="color: #9aa29c; text-decoration: none;">developer.jamesstudio.uk</a>
+      </p>
+    </div>`;
+}
+
+// Whether the user wants usage report emails (default on; missing prefs/columns = on)
+export async function usageReportsEnabled(env, userId) {
+  try {
+    const key = env.SUPABASE_SERVICE_ROLE_KEY;
+    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${userId}&select=email_usage_reports`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }
+    });
+    if (!res.ok) return true;
+    const prefs = await res.json();
+    return !(prefs[0] && prefs[0].email_usage_reports === false);
+  } catch {
+    return true;
+  }
+}
+
 export async function getUserEmail(env, userId) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   const res = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${userId}`, {

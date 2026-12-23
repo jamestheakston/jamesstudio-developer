@@ -3496,7 +3496,7 @@
                         <div class="setting-row">
                             <div class="setting-info">
                                 <div class="setting-label">Monthly usage report</div>
-                                <div class="setting-desc">Email your usage report PDF at the start of each month</div>
+                                <div class="setting-desc">Email your usage report when you generate it and at the start of each month</div>
                             </div>
                             <label class="toggle-switch">
                                 <input type="checkbox" id="emailUsageReportsToggle" checked>
@@ -9632,7 +9632,6 @@ document.body.insertAdjacentHTML('beforeend', `    <div class="modal-overlay" id
             </div>
             <div class="modal-actions">
                 <button class="modal-btn" id="invoiceCloseBtn">Close</button>
-                <button class="modal-btn" id="invoiceEmailBtn">Email</button>
                 <button class="modal-btn modal-btn-primary" id="invoiceDownloadBtn">Download</button>
             </div>
         </div>
@@ -9799,27 +9798,6 @@ window.navigateToSection = id => {
                 showToast('Pop-up blocked', 'Allow pop-ups for this site to print the report.', 'alert-triangle');
             }
             setTimeout(() => URL.revokeObjectURL(url), 60000);
-        };
-
-        document.getElementById('invoiceEmailBtn').onclick = async e => {
-            if (!currentView?.month) return;
-            const btn = e.currentTarget;
-            btn.disabled = true;
-            btn.textContent = 'Sending...';
-            try {
-                const { data: { session } } = await SupabaseClient.auth.getSession();
-                const res = await fetch(`/function/email-usage-report?month=${currentView.month}`, {
-                    headers: { Authorization: `Bearer ${session.access_token}` }
-                });
-                if (!res.ok) throw new Error(await res.text());
-                showToast('Report emailed', 'Check your inbox for the usage report.', 'check-circle');
-            } catch (error) {
-                console.error('Email report error:', error);
-                showModal('Email not sent', 'The report could not be emailed. Check your connection and try again.');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Email';
-            }
         };
 
         document.getElementById('generateInvoiceBtn').onclick = async e => {
