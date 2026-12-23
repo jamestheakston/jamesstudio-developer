@@ -16,11 +16,15 @@ export async function sendEmail(env, { to, subject, html, attachments }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ to, subject, html, ...(attachments?.length ? { attachments } : {}) })
     });
-    if (!res.ok) console.error('send-email failed:', res.status, await res.text());
-    return res.ok;
+    const text = await res.text();
+    if (!res.ok) {
+      console.error('send-email failed:', res.status, text);
+      return { ok: false, error: `${res.status}: ${text.slice(0, 300)}` };
+    }
+    return { ok: true };
   } catch (error) {
     console.error('send-email error:', error);
-    return false;
+    return { ok: false, error: String(error?.message || error) };
   }
 }
 

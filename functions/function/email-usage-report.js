@@ -56,7 +56,7 @@ export async function onRequestGet({ request, env }) {
         </p>
       </div>`;
 
-    const sent = await sendEmail(env, {
+    const { ok: sent } = await sendEmail(env, {
       to: user.email,
       subject: `Your ${monthName} Usage Report - James Studio`,
       html,

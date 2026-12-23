@@ -35,6 +35,7 @@ export async function onRequestPost({ request, env }) {
       : []);
 
     let sent = 0, skipped = 0, failed = 0;
+    const errors = [];
     for (const u of users) {
       try {
         if (!u.email || !u.id) { skipped++; continue; }
@@ -71,20 +72,25 @@ export async function onRequestPost({ request, env }) {
             </p>
           </div>`;
 
-        const ok = await sendEmail(env, {
+        const { ok, error } = await sendEmail(env, {
           to: u.email,
           subject: `Your ${monthName} Usage Report - James Studio`,
           html,
           attachments: [{ filename: `usage-report-${month}.pdf`, content: bytesToBase64(pdf) }]
         });
-        ok ? sent++ : failed++;
+        if (ok) sent++;
+        else {
+          failed++;
+          errors.push(`${u.email}: ${error}`);
+        }
       } catch (e) {
         failed++;
+        errors.push(`${u.email || u.id}: ${e?.message || e}`);
         console.error(`report email failed for ${u.id}:`, e);
       }
     }
 
-    return new Response(JSON.stringify({ month, users: users.length, sent, skipped, failed }), {
+    return new Response(JSON.stringify({ month, users: users.length, sent, skipped, failed, errors: errors.slice(0, 10) }), {
       status: 200, headers: { 'Content-Type': 'application/json' }
     });
   } catch (error) {
