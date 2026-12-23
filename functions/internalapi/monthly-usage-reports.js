@@ -26,12 +26,21 @@ export async function onRequestPost({ request, env }) {
     const j = await res.json();
     const users = Array.isArray(j) ? j : (j.users || []);
 
+    // Users who turned off monthly report emails
+    const prefsRes = await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?select=user_id,email_usage_reports`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }
+    });
+    const optedOut = new Set(prefsRes.ok
+      ? (await prefsRes.json()).filter(p => p.email_usage_reports === false).map(p => p.user_id)
+      : []);
+
     let sent = 0, skipped = 0, failed = 0;
     for (const u of users) {
       try {
         if (!u.email || !u.id) { skipped++; continue; }
-        // Skip users who joined after this reporting month
+        // Skip users who joined after this reporting month or opted out of report emails
         if (u.created_at && u.created_at.slice(0, 7) > month) { skipped++; continue; }
+        if (optedOut.has(u.id)) { skipped++; continue; }
 
         const data = await getReportData(env, { id: u.id }, month);
         const pdf = makePdf({ ...data, month, email: u.email, toDate: false,

@@ -59,8 +59,17 @@ const emailShell = (title, bodyHtml) => `
   </div>`;
 
 // Best-effort plan change notification. Never throws.
+// Respects the user's email_plan_changes preference (default on).
 export async function sendPlanChangeEmail(env, userId, plan, action) {
   try {
+    const key = env.SUPABASE_SERVICE_ROLE_KEY;
+    const prefRes = await fetch(`${env.SUPABASE_URL}/rest/v1/user_preferences?user_id=eq.${userId}&select=email_plan_changes`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }
+    });
+    if (prefRes.ok) {
+      const prefs = await prefRes.json();
+      if (prefs[0] && prefs[0].email_plan_changes === false) return;
+    }
     const email = await getUserEmail(env, userId);
     if (!email) return;
     const info = PLAN_INFO[plan] || PLAN_INFO.free;

@@ -67,6 +67,8 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     auto_block_at_limit BOOLEAN DEFAULT false,
+    email_usage_reports BOOLEAN DEFAULT true,
+    email_plan_changes BOOLEAN DEFAULT true,
     plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'hobbyist', 'pro', 'lifetime', 'enterprise')),
     stripe_customer_id TEXT,
     stripe_subscription_id TEXT,
@@ -168,6 +170,24 @@ BEGIN
 EXCEPTION
     WHEN OTHERS THEN
         NULL;
+END $$;
+
+-- Email notification preferences on user_preferences
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'email_usage_reports'
+    ) THEN
+        ALTER TABLE public.user_preferences ADD COLUMN email_usage_reports BOOLEAN DEFAULT true;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'user_preferences' AND column_name = 'email_plan_changes'
+    ) THEN
+        ALTER TABLE public.user_preferences ADD COLUMN email_plan_changes BOOLEAN DEFAULT true;
+    END IF;
 END $$;
 
 -- Remove old auto-purchase columns if they exist

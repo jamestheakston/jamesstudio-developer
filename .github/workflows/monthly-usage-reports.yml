@@ -1,0 +1,17 @@
+name: Monthly usage report emails
+
+on:
+  schedule:
+    # 08:00 UTC on the 1st of every month
+    - cron: '0 8 1 * *'
+  workflow_dispatch: # allows manual runs from the Actions tab
+
+jobs:
+  send-reports:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger usage report emails
+        run: |
+          curl -fsS -X POST "https://developer.jamesstudio.uk/internalapi/monthly-usage-reports" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json"

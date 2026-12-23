@@ -3491,6 +3491,30 @@
 
                     </div>
 
+                    <div class="account-card">
+                        <div style="font-weight: 600; margin-bottom: 16px;">Email Notifications</div>
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <div class="setting-label">Monthly usage report</div>
+                                <div class="setting-desc">Email your usage report PDF at the start of each month</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="emailUsageReportsToggle" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <div class="setting-label">Plan changes</div>
+                                <div class="setting-desc">Email confirmations when your plan is upgraded or downgraded</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="emailPlanChangesToggle" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
                     <button class="action-btn" style="width: 100%; margin-bottom: 8px; background: transparent; border: 2px solid var(--accent); color: var(--accent);" id="externalConnectionsBtn">
                         <i data-lucide="globe" style="width:16px;height:16px;"></i> External Connections
                     </button>
@@ -5956,7 +5980,7 @@ print(response.json())`;
                     // Load preferences from database
                     const { data: prefs, error } = await SupabaseClient
                         .from('user_preferences')
-                        .select('auto_block_at_limit, plan')
+                        .select('auto_block_at_limit, plan, email_usage_reports, email_plan_changes')
                         .eq('user_id', cachedUser.id)
                         .single();
 
@@ -5967,6 +5991,10 @@ print(response.json())`;
                         const autoBlockDesc = document.getElementById('autoBlockDesc');
                         const autoBlockToggle = document.getElementById('autoBlockToggle');
                         const enterpriseLimitNote = document.getElementById('enterpriseLimitNote');
+                        const emailUsageToggle = document.getElementById('emailUsageReportsToggle');
+                        const emailPlanToggle = document.getElementById('emailPlanChangesToggle');
+                        if (emailUsageToggle) emailUsageToggle.checked = prefs.email_usage_reports !== false;
+                        if (emailPlanToggle) emailPlanToggle.checked = prefs.email_plan_changes !== false;
 
                         // Update auto-block label and description based on plan
                         if (plan === 'free') {
@@ -6176,6 +6204,32 @@ print(response.json())`;
                 e.target.checked = !e.target.checked;
             }
         });
+
+        // Email notification preference toggles
+        const emailPrefHandler = (id, field, label) => {
+            document.getElementById(id).addEventListener('change', async (e) => {
+                try {
+                    const { error } = await SupabaseClient
+                        .from('user_preferences')
+                        .upsert({
+                            user_id: cachedUser.id,
+                            [field]: e.target.checked,
+                            updated_at: new Date().toISOString()
+                        }, {
+                            onConflict: 'user_id'
+                        });
+
+                    if (error) throw error;
+
+                    showToast('Settings saved', `${label} ${e.target.checked ? 'enabled' : 'disabled'}`);
+                } catch (error) {
+                    console.error('Error saving preference:', error);
+                    e.target.checked = !e.target.checked;
+                }
+            });
+        };
+        emailPrefHandler('emailUsageReportsToggle', 'email_usage_reports', 'Monthly usage report emails');
+        emailPrefHandler('emailPlanChangesToggle', 'email_plan_changes', 'Plan change emails');
 
         // Upgrade modal functions (Monthly Pro)
         let upgradeCurrentStep = 1;
