@@ -1,6 +1,8 @@
 // Cloudflare Function: Downgrade user to Free plan
 // POST /functions/downgrade-plan
 
+import { sendPlanChangeEmail } from '../_shared/email.js';
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -52,6 +54,9 @@ export async function onRequestPost(context) {
         updated_at: new Date().toISOString()
       })
     });
+
+    // Best-effort downgrade confirmation email
+    await sendPlanChangeEmail(env, user_id, 'free', 'downgraded');
 
     return new Response(
       JSON.stringify({ success: true }),

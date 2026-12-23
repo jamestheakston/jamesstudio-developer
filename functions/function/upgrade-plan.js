@@ -4,6 +4,8 @@
 // This is called when user returns from Stripe Checkout as a fallback
 // in case the webhook didn't update the plan in the database
 
+import { sendPlanChangeEmail } from '../_shared/email.js';
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -82,6 +84,9 @@ export async function onRequestPost(context) {
       const error = await response.json();
       throw new Error(error.message || 'Failed to update plan');
     }
+
+    // Best-effort plan confirmation email (webhook may also send one)
+    await sendPlanChangeEmail(env, user_id, plan, 'upgraded');
 
     return new Response(
       JSON.stringify({ success: true, plan }),

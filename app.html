@@ -9569,6 +9569,7 @@ document.body.insertAdjacentHTML('beforeend', `    <div class="modal-overlay" id
             </div>
             <div class="modal-actions">
                 <button class="modal-btn" id="invoiceCloseBtn">Close</button>
+                <button class="modal-btn" id="invoiceEmailBtn">Email</button>
                 <button class="modal-btn modal-btn-primary" id="invoiceDownloadBtn">Download</button>
             </div>
         </div>
@@ -9623,7 +9624,7 @@ window.navigateToSection = id => {
                     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
                 }
             };
-            return { doc, name };
+            return { doc, name, month: id };
         }
 
         async function loadInvoices() {
@@ -9688,7 +9689,7 @@ window.navigateToSection = id => {
             document.getElementById('pdfZoomLevel').textContent = `${Math.round(pdfScale / 2 * 100)}%`;
         }
 
-        async function viewInvoice({ doc, name }) {
+        async function viewInvoice({ doc, name, month }) {
             const request = ++viewRequest;
             const pages = document.getElementById('invoicePages');
             pages.innerHTML = skeleton(4);
@@ -9702,7 +9703,7 @@ window.navigateToSection = id => {
             if (request !== viewRequest) { pdf.destroy(); return; }
             pdfDoc = pdf;
             pdfScale = 2;
-            currentView = { doc, name };
+            currentView = { doc, name, month };
             document.getElementById('pdfToolbar').style.display = 'flex';
             await renderPdfPages();
         }
@@ -9735,6 +9736,27 @@ window.navigateToSection = id => {
                 showToast('Pop-up blocked', 'Allow pop-ups for this site to print the report.', 'alert-triangle');
             }
             setTimeout(() => URL.revokeObjectURL(url), 60000);
+        };
+
+        document.getElementById('invoiceEmailBtn').onclick = async e => {
+            if (!currentView?.month) return;
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            try {
+                const { data: { session } } = await SupabaseClient.auth.getSession();
+                const res = await fetch(`/function/email-usage-report?month=${currentView.month}`, {
+                    headers: { Authorization: `Bearer ${session.access_token}` }
+                });
+                if (!res.ok) throw new Error(await res.text());
+                showToast('Report emailed', 'Check your inbox for the usage report.', 'check-circle');
+            } catch (error) {
+                console.error('Email report error:', error);
+                showModal('Email not sent', 'The report could not be emailed. Check your connection and try again.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Email';
+            }
         };
 
         document.getElementById('generateInvoiceBtn').onclick = async e => {
