@@ -210,43 +210,54 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14
       <div class="mock" aria-label="Dashboard preview">
         <aside class="m-side">
           <div class="m-logo"><span class="brand-mark" style="width:18px;height:18px;font-size:10px;border-radius:6px">J</span>Dashboard</div>
-          <div class="m-label">Overview</div>
+          <div class="m-label">Build</div>
           <div class="m-item on">API Keys</div>
-          <div class="m-item">Reviews</div>
-          <div class="m-item">Projects</div>
-          <div class="m-item">Forms</div>
-          <div class="m-item">AI Chat</div>
-          <div class="m-label">Settings</div>
-          <div class="m-item">Profile</div>
+          <div class="m-item">Test</div>
+          <div class="m-item">Analytics</div>
+          <div class="m-item">Logs</div>
+          <div class="m-item">Notifications</div>
+          <div class="m-label">Manage</div>
+          <div class="m-item">Usage Report</div>
           <div class="m-item">Billing</div>
-          <div class="m-item">Team</div>
+          <div class="m-item">Account</div>
         </aside>
         <div class="m-main">
           <div class="m-title">API Keys</div>
           <div class="m-desc">Manage your API keys for accessing the James Studio API.</div>
-          
+
           <div style="display:flex;justify-content:space-between;align-items:center;margin:24px 0 16px;">
             <div style="font-size:12px;color:var(--muted);">2 active keys</div>
             <button style="background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;">+ Generate API key</button>
           </div>
 
           <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;">
-            <div style="padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;">
-              <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>
-              <div style="flex:1;font:400 13px var(--mono);color:var(--fg);">js_prod_••••••••••••••</div>
-              <span style="font-size:11px;color:var(--muted);padding:4px 8px;background:var(--bg-soft);border-radius:6px;">Production</span>
-              <span style="font-size:11px;color:var(--faint);">Created 2d ago</span>
+            <div style="padding:14px 16px;border-bottom:1px solid var(--line);">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>
+                <div style="flex:1;font:400 13px var(--mono);color:var(--fg);">js_prod_••••••••••••••</div>
+                <span style="font-size:11px;color:#16a34a;padding:2px 6px;border-radius:4px;background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.3);">Safety 5/5</span>
+                <span style="font-size:11px;color:var(--muted);padding:4px 8px;background:var(--bg-soft);border-radius:6px;">Production</span>
+                <span style="font-size:11px;color:var(--faint);">2d old</span>
+              </div>
+              <div style="margin-top:8px;font-size:11px;color:var(--muted);">Functions: get_projects, get_project &nbsp;·&nbsp; Origin restricted &nbsp;·&nbsp; Last used 1h ago</div>
             </div>
-            <div style="padding:14px 16px;display:flex;align-items:center;gap:12px;">
-              <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>
-              <div style="flex:1;font:400 13px var(--mono);color:var(--fg);">js_dev_••••••••••••••</div>
-              <span style="font-size:11px;color:var(--muted);padding:4px 8px;background:var(--bg-soft);border-radius:6px;">Development</span>
-              <span style="font-size:11px;color:var(--faint);">Created 1w ago</span>
+            <div style="padding:14px 16px;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>
+                <div style="flex:1;font:400 13px var(--mono);color:var(--fg);">js_dev_••••••••••••••</div>
+                <span style="font-size:11px;color:#d97706;padding:2px 6px;border-radius:4px;background:rgba(217,119,6,.1);border:1px solid rgba(217,119,6,.3);">Safety 3/5</span>
+                <span style="font-size:11px;color:var(--muted);padding:4px 8px;background:var(--bg-soft);border-radius:6px;">Development</span>
+                <span style="font-size:11px;color:var(--faint);">1w old</span>
+              </div>
+              <div style="margin-top:8px;font-size:11px;color:var(--muted);">Functions: All functions &nbsp;·&nbsp; Last used 3d ago</div>
             </div>
           </div>
 
           <div style="margin-top:20px;padding:16px;background:var(--bg-soft);border-radius:10px;border:1px solid var(--line);">
-            <div style="font-size:12px;font-weight:500;color:var(--fg);margin-bottom:8px;">Usage this month</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <div style="font-size:12px;font-weight:500;color:var(--fg);">Usage this month</div>
+              <div style="font-size:11px;color:var(--muted);">Rate limit: 120 req/min</div>
+            </div>
             <div style="display:flex;align-items:end;gap:8px;">
               <span style="font-size:28px;font-weight:600;font-family:var(--serif);color:var(--fg);">2,847</span>
               <span style="font-size:13px;color:var(--muted);margin-bottom:4px;">/ 10,000 requests</span>
